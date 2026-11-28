@@ -14,15 +14,17 @@ type TProps = {
   bold?: boolean;
   color?: string;
   numberOfLines?: number;
+  maxScale?: number; // cap on system font scaling
   style?: StyleProp<TextStyle>;
   children: ReactNode;
 };
 
 /** The only text component: 4 sizes, 2 weights, tabular digits. */
-export function T({ size = 'md', bold, color = colors.text, numberOfLines, style, children }: TProps) {
+export function T({ size = 'md', bold, color = colors.text, numberOfLines, maxScale, style, children }: TProps) {
   return (
     <Text
       numberOfLines={numberOfLines}
+      maxFontSizeMultiplier={maxScale}
       style={[{ fontSize: font[size], lineHeight: Math.round(font[size] * 1.3), fontWeight: bold ? weight.bold : weight.regular, color, fontVariant: ['tabular-nums'] }, style]}
     >
       {children}
@@ -79,7 +81,7 @@ const PLATE: Record<Rule['type'], { color: string; big: (r: Rule) => string; rin
   clearway: { color: colors.signNo, big: () => 'S', ring: true },
 };
 
-/** 40x48 sign plate, read at a glance in rule lists. Decorative: RuleRow carries the label. */
+/** 40x48 sign plate, read at a glance in rule lists. Decorative: RuleRow carries the label, which scales. The plate mirrors a physical sign, so its text doesn't. */
 export function SignGlyph({ rule }: { rule: Rule }) {
   const p = PLATE[rule.type];
   const text = p.big(rule);
@@ -91,11 +93,11 @@ export function SignGlyph({ rule }: { rule: Rule }) {
     >
       {p.ring ? (
         <View style={[s.ring, { borderColor: p.color }]}>
-          <T size="sm" bold>{text}</T>
+          <T size="sm" bold maxScale={1}>{text}</T>
           <View style={[s.slash, { backgroundColor: p.color }]} />
         </View>
       ) : (
-        <T size={text.length > 3 ? 'sm' : 'lg'} bold color={p.filled ? colors.onAccent : p.color}>{text}</T>
+        <T size={text.length > 3 ? 'sm' : 'lg'} bold maxScale={1} color={p.filled ? colors.onAccent : p.color}>{text}</T>
       )}
     </View>
   );
@@ -136,6 +138,7 @@ export const ICONS = {
   plus: sym('plus', 'add'),
   list: sym('list.bullet', 'list'),
   map: sym('map', 'map'),
+  chevron: sym('chevron.right', 'chevron_right'),
 };
 
 /** 44 pt square tap target with a platform icon. */
@@ -179,6 +182,15 @@ export function Header({ onBack, close, title, right }: { onBack: () => void; cl
       <IconButton icon={close ? 'close' : 'back'} label={close ? 'Close' : 'Back'} onPress={onBack} />
       {title ? <T size="lg" bold style={{ flex: 1 }} numberOfLines={1}>{title}</T> : <View style={{ flex: 1 }} />}
       {right}
+    </View>
+  );
+}
+
+/** Inline error. Neutral ink, not red: red means can't park. Announced by screen readers. */
+export function ErrorText({ children }: { children: ReactNode }) {
+  return (
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <T size="sm" bold>{children}</T>
     </View>
   );
 }

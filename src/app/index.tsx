@@ -1,7 +1,7 @@
 // Map home: search, pins coloured by how long you could park now, sheet for the selected spot.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { checkInUntil, useCheckInFlow, useRequireAuth } from '../features/actions.ts';
@@ -34,9 +34,20 @@ export default function MapScreen() {
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [topH, setTopH] = useState(0); // top bar incl. toast + parked chip; the list starts below it
   const spots = useSpots(bbox);
   const requireAuth = useRequireAuth();
   const checkIn = useCheckInFlow();
+
+  // Android Back closes the topmost layer (list, then sheet) before leaving the app.
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (listOpen) { setListOpen(false); return true; }
+      if (selected !== null) { setSelected(null); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [listOpen, selected]));
 
   const verdicts = useMemo(() => {
     const m = new globalThis.Map<number, Verdict>();
@@ -102,7 +113,7 @@ export default function MapScreen() {
       />
 
       {listOpen && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: insets.top + space(8) }]}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: topH }]}>
           <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && 'No spots in this area. Move the map or search a street.'}>
             <FlatList
               data={nearby}
@@ -116,7 +127,8 @@ export default function MapScreen() {
         </View>
       )}
 
-      <View style={[s.top, { paddingTop: insets.top + space(1) }]} pointerEvents="box-none">
+      <View style={[s.top, { paddingTop: insets.top + space(1) }]} pointerEvents="box-none"
+        onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
         <View style={[s.search, shared.shadow]}>
           <TextInput
             value={query}
@@ -141,7 +153,7 @@ export default function MapScreen() {
       </View>
 
       <View style={[s.bottom, listOpen && { display: 'none' }]} pointerEvents="box-none">
-        <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
+        <View style={[s.fabs, { paddingBottom: spot ? space(2) : insets.bottom + space(2) }]} pointerEvents="box-none">
           <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={s.pill}
             onPress={() => { if (requireAuth()) router.push('/post'); }}>
             <T bold color={colors.onAccent}>Post spot</T>

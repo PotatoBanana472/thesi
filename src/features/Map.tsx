@@ -5,7 +5,7 @@ import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { Image, type ImageRef } from 'expo-image';
 import { bboxOf } from '../geo.ts';
 import type { Bbox } from '../queries.ts';
-import { colors, space } from '../theme.ts';
+import { colors, scheme, space } from '../theme.ts';
 import { T } from '../ui/index.tsx';
 
 export type LatLng = { lat: number; lng: number };
@@ -38,7 +38,7 @@ const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
   const h = 28, w = Math.round(16 + p.label.length * 7.5); // ponytail: width estimated from char count, not measured
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * PIN_SCALE}" height="${h * PIN_SCALE}" viewBox="0 0 ${w} ${h}">`
-    + `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(h - 2) / 2}" fill="${p.color}" stroke="#fff" stroke-width="1.5"/>`
+    + `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(h - 2) / 2}" fill="${p.color}" stroke="${colors.onAccent}" stroke-width="1.5"/>`
     + `<text x="${w / 2}" y="${h / 2 + 4.5}" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="${p.textColor}">${esc(p.label)}</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -51,7 +51,7 @@ export function Map({ ref, pins = [], center = MELBOURNE, zoom = 16, showUser, o
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // Google markers can't show text or colour, so each pin becomes a pill image (loaded once per colour + label).
-  const [, setLoaded] = useState(0);
+  const [shown, setShown] = useState(() => new globalThis.Map<string, ImageRef>()); // per pin id: kept while a new label loads
   const live = useRef(true);
   useEffect(() => () => { live.current = false; }, []);
   useEffect(() => {
@@ -62,8 +62,12 @@ export function Map({ ref, pins = [], center = MELBOURNE, zoom = 16, showUser, o
       if (icons.has(k) || loading.has(k)) continue;
       loading.add(k);
       Image.loadAsync(pillSvg(p))
-        .then((img) => { icons.set(k, img); if (live.current) setLoaded((n) => n + 1); })
-        .catch(() => {}) // falls back to the default marker
+        .then((img) => {
+          icons.set(k, img);
+          if (!live.current) return;
+          setShown((m) => { const n = new globalThis.Map(m); for (const q of pins) if (iconKey(q) === k) n.set(q.id, img); return n; });
+        })
+        .catch(() => {}) // ponytail: a pin whose icon fails stays hidden on the map; the list view still has it
         .finally(() => loading.delete(k));
     }
   }, [pins]);
@@ -113,9 +117,13 @@ export function Map({ ref, pins = [], center = MELBOURNE, zoom = 16, showUser, o
         ref={google}
         style={[{ flex: 1 }, style]}
         cameraPosition={camera}
-        markers={pins.map((p) => ({
-          id: p.id, coordinates: toCoords(p), title: p.label, icon: icons.get(iconKey(p)), anchor: { x: 0.5, y: 0.5 },
-        }))}
+        colorScheme={scheme === 'dark' ? GoogleMaps.MapColorScheme.DARK : GoogleMaps.MapColorScheme.LIGHT}
+        // A pin waits for its pill icon: the default marker is red, which reads as can't-park.
+        markers={pins.flatMap((p) => {
+          const icon = icons.get(iconKey(p)) ?? shown.get(p.id);
+          if (!icon) return [];
+          return [{ id: p.id, coordinates: toCoords(p), title: p.label, icon, anchor: { x: 0.5, y: 0.5 } }];
+        })}
         onMarkerClick={(m) => { if (m.id) onPinPress?.(m.id); }}
         onCameraMove={onCameraMove}
         onMapClick={onMapClick}

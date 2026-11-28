@@ -5,7 +5,7 @@ import { distanceLabel, distanceM } from '../geo.ts';
 import type { SpotCard } from '../queries.ts';
 import { verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Disclaimer, SignGlyph, T } from '../ui/index.tsx';
+import { Button, Disclaimer, SignGlyph, T, ErrorText } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
 
 type Props = {
@@ -39,7 +39,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
           <T size="sm" color={colors.textMuted}>{meta}</T>
         </View>
       </View>
-      {error && <T size="sm" color={colors.signNo}>{error}</T>}
+      {error && <ErrorText>{error}</ErrorText>}
       <View style={s.actions}>
         <Button kind="secondary" label="Rules" onPress={onRules} style={{ flex: 1 }} />
         <Button label="Check in" onPress={onCheckIn} loading={checkingIn} disabled={!verdict.canPark} style={{ flex: 2 }} />

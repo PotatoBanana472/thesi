@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { RULE_TYPES, RuleSchema, stayLabel, type Rule, type RuleType } from '../rules.ts';
 import { colors, space } from '../theme.ts';
-import { Button, Card, Chip, Input, T } from '../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Input, T } from '../ui/index.tsx';
 
 const TYPE: Record<RuleType, string> = {
   timed: 'Time limit', metered: 'Meter', permit: 'Permit', loading: 'Loading zone', disabled: 'Disabled',
@@ -84,7 +84,7 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
           accessibilityLabel="Not on public holidays" trackColor={{ true: colors.accent, false: colors.border }} />
       </View>
 
-      {error && <T size="sm" color={colors.signNo}>{error}</T>}
+      {error && <ErrorText>{error}</ErrorText>}
       <View style={{ flexDirection: 'row', gap: space(1) }}>
         {onDelete && <Button kind="secondary" label="Remove" onPress={onDelete} style={{ flex: 1 }} />}
         <Button kind="secondary" label="Cancel" onPress={onCancel} style={{ flex: 1 }} />

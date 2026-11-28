@@ -1,6 +1,7 @@
 // Checked-in view: countdown, move-car reminder, where the car is (device only), check out.
 import { useState } from 'react';
-import { Image, Linking, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { checkInUntil, errorText, takePhoto, useCheckOutFlow } from '../features/actions.ts';
 import { distanceM, walkMin } from '../geo.ts';
@@ -11,7 +12,7 @@ import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.t
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { duration, formatUntil, reminderAt } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Card, Header, shared, StateView, T } from '../ui/index.tsx';
+import { Button, Card, ErrorText, Header, shared, StateView, T } from '../ui/index.tsx';
 
 function walkUrl(p: Parked) {
   const ll = `${p.lat},${p.lng}`;
@@ -52,7 +53,7 @@ export default function ParkedScreen() {
           {parked && <CarCard parked={parked} />}
           {active ? (
             <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
-              {checkOut.error && <T size="sm" color={colors.signNo}>{checkOut.error}</T>}
+              {checkOut.error && <ErrorText>{checkOut.error}</ErrorText>}
               <Button kind="secondary" label="Check out" loading={checkOut.busy}
                 onPress={() => checkOut.run().then(back, () => {})} />
               <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>Auto check-out after 4 h.</T>
@@ -105,7 +106,7 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
         <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Move-car reminder"
           trackColor={{ true: colors.accent, false: colors.border }} />
       </View>
-      {error && <T size="sm" color={colors.signNo}>{error}</T>}
+      {error && <ErrorText>{error}</ErrorText>}
     </Card>
   );
 }
@@ -128,9 +129,9 @@ function CarCard({ parked }: { parked: Parked }) {
   return (
     <Card>
       <T bold>Your car</T>
-      {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} accessibilityLabel="Photo of where you parked" />}
+      {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of where you parked" />}
       <T size="sm" color={colors.textMuted}>{`Saved on this phone only · ${formatUntil(new Date(parked.at))}`}</T>
-      {error && <T size="sm" color={colors.signNo}>{error}</T>}
+      {error && <ErrorText>{error}</ErrorText>}
       <View style={{ flexDirection: 'row', gap: space(1) }}>
         <Button kind="secondary" label={parked.photo ? 'Retake photo' : 'Add photo'} onPress={photo} style={{ flex: 1 }} />
         <Button label={mins ? `Walk back · ${mins} min` : 'Walk back'} style={{ flex: 1 }}

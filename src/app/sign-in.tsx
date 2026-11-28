@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { errorText, sendEmailCode, signInWithApple, verifyEmailCode } from '../features/actions.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Header, Input, T } from '../ui/index.tsx';
+import { Button, Header, Input, T, ErrorText } from '../ui/index.tsx';
 
 const isCancel = (e: unknown) => (e as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED';
 
@@ -25,7 +25,7 @@ export default function SignInScreen() {
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Header onBack={() => router.back()} close title="Sign in" />
       <View style={{ padding: space(2), gap: space(2) }}>
         <T color={colors.textMuted}>Sign in to post spots, check in, vote and save.</T>
@@ -54,7 +54,7 @@ export default function SignInScreen() {
             <Button kind="secondary" label="Use a different email" onPress={() => { setSent(false); setCode(''); }} />
           </>
         )}
-        {error && <T size="sm" color={colors.signNo}>{error}</T>}
+        {error && <ErrorText>{error}</ErrorText>}
       </View>
     </KeyboardAvoidingView>
   );

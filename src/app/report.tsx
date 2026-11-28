@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { errorText } from '../features/actions.ts';
 import { useBlock, useReport, useSession, type ReportReason } from '../queries.ts';
 import { colors, space } from '../theme.ts';
-import { Button, Card, Chip, Header, Input, T } from '../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Header, Input, T } from '../ui/index.tsx';
 
 const REASONS: [ReportReason, string][] = [
   ['wrong_rules', 'Rules are wrong'], ['wrong_location', 'Wrong place on the map'], ['not_a_spot', 'Not a parking spot'],
@@ -52,14 +52,14 @@ export default function ReportScreen() {
           </View>
           <Input value={details} onChangeText={setDetails} maxLength={500} multiline placeholder="Details (optional)"
             accessibilityLabel="Details" style={s.input} />
-          {report.error && <T size="sm" color={colors.signNo}>{errorText(report.error)}</T>}
+          {report.error && <ErrorText>{errorText(report.error)}</ErrorText>}
           <Button label="Send report" disabled={!reason} loading={report.isPending}
             onPress={() => report.mutate({ spotId, userId: spotId ? undefined : poster, reason: reason!, details: details.trim() })} />
         </Card>
         {poster && poster !== userId && (
           <Card>
             <T size="sm" color={colors.textMuted}>Blocking hides every spot this person posts, for you only.</T>
-            {block.error && <T size="sm" color={colors.signNo}>{errorText(block.error)}</T>}
+            {block.error && <ErrorText>{errorText(block.error)}</ErrorText>}
             <Button kind="secondary" label="Block poster" loading={block.isPending} onPress={confirmBlock} />
           </Card>
         )}

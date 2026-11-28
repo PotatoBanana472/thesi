@@ -4,13 +4,14 @@ import { router } from 'expo-router';
 import { deleteAccount, errorText, signOut } from '../features/actions.ts';
 import { useSession } from '../queries.ts';
 import { colors, space } from '../theme.ts';
-import { Button, Card, Disclaimer, Header, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
+import { SymbolView } from 'expo-symbols';
+import { Button, Card, ErrorText, Disclaimer, Header, ICONS, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
 
 function Row({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, { opacity: pressed ? 0.6 : 1 }]}>
       <T style={{ flex: 1 }}>{label}</T>
-      <T color={colors.textMuted}>›</T>
+      <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
     </Pressable>
   );
 }
@@ -54,7 +55,7 @@ export default function SettingsScreen() {
               <Button label="Sign in" onPress={() => router.push('/sign-in')} />
             </>
           )}
-          {error && <T size="sm" color={colors.signNo}>{error}</T>}
+          {error && <ErrorText>{error}</ErrorText>}
         </Card>
         <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
           <Disclaimer />

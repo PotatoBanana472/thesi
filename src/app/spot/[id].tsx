@@ -9,7 +9,7 @@ import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useMyCheckIn, useMyVote, useSavedIds, useSession, useSpot, useToggleSave, useVote } from '../../queries.ts';
 import { confirmedLabel, evaluate, formatUntil, moveBy, verdictText } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
-import { Button, Card, Chip, Disclaimer, Header, IconButton, OFFICIAL_DISCLAIMER, RuleRow, shared, StateView, T } from '../../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Disclaimer, Header, IconButton, OFFICIAL_DISCLAIMER, RuleRow, shared, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 const AUTO_CHECKOUT_MS = 4 * 3600_000;
@@ -101,7 +101,7 @@ export default function SpotScreen() {
       </ScrollView>
 
       <View style={[shared.bar, { paddingBottom: insets.bottom + space(1) }]}>
-        {checkIn.error && <T size="sm" color={colors.signNo}>{checkIn.error}</T>}
+        {checkIn.error && <ErrorText>{checkIn.error}</ErrorText>}
         <View style={{ flexDirection: 'row', gap: space(1) }}>
           <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flex: 1 }}
             onPress={() => { if (requireAuth()) toggleSave.mutate({ spotId: sp.id, saved }); }} />
