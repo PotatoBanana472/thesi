@@ -1,11 +1,11 @@
 // Report a spot (and optionally block whoever posted it).
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { errorText } from '../features/actions.ts';
 import { useBlock, useReport, useSession, type ReportReason } from '../queries.ts';
-import { colors, font, radius, space } from '../theme.ts';
-import { Button, Card, Chip, Header, T } from '../ui/index.tsx';
+import { colors, space } from '../theme.ts';
+import { Button, Card, Chip, Header, Input, T } from '../ui/index.tsx';
 
 const REASONS: [ReportReason, string][] = [
   ['wrong_rules', 'Rules are wrong'], ['wrong_location', 'Wrong place on the map'], ['not_a_spot', 'Not a parking spot'],
@@ -50,8 +50,8 @@ export default function ReportScreen() {
           <View style={s.wrap}>
             {REASONS.map(([r, label]) => <Chip key={r} label={label} selected={reason === r} onPress={() => setReason(r)} />)}
           </View>
-          <TextInput value={details} onChangeText={setDetails} maxLength={500} multiline placeholder="Details (optional)"
-            placeholderTextColor={colors.textMuted} accessibilityLabel="Details" style={s.input} />
+          <Input value={details} onChangeText={setDetails} maxLength={500} multiline placeholder="Details (optional)"
+            accessibilityLabel="Details" style={s.input} />
           {report.error && <T size="sm" color={colors.signNo}>{errorText(report.error)}</T>}
           <Button label="Send report" disabled={!reason} loading={report.isPending}
             onPress={() => report.mutate({ spotId, userId: spotId ? undefined : poster, reason: reason!, details: details.trim() })} />
@@ -70,8 +70,5 @@ export default function ReportScreen() {
 
 const s = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
-  input: {
-    minHeight: 96, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, padding: space(1.5),
-    fontSize: font.md, color: colors.text, textAlignVertical: 'top',
-  },
+  input: { minHeight: 96, paddingVertical: space(1.5), textAlignVertical: 'top' },
 });

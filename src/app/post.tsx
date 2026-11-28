@@ -1,6 +1,6 @@
 // Post a spot: sign photo, pin, label, bays, the sign's rules.
 import { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorText, takePhoto, uploadSignPhoto } from '../features/actions.ts';
@@ -9,8 +9,8 @@ import { NEW_RULE, RuleEditor } from '../features/RuleEditor.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useCreateSpot, useSession } from '../queries.ts';
 import type { Rule } from '../rules.ts';
-import { colors, font, radius, space } from '../theme.ts';
-import { Button, Card, Header, IconButton, RuleRow, T } from '../ui/index.tsx';
+import { colors, radius, space } from '../theme.ts';
+import { Button, Card, Header, IconButton, Input, RuleRow, shared, T } from '../ui/index.tsx';
 
 const MAX_RULES = 10;
 
@@ -89,14 +89,14 @@ export default function PostScreen() {
 
         <Card>
           <T bold>Name</T>
-          <TextInput value={label} onChangeText={setLabel} maxLength={120} placeholder="e.g. Rathdowne St, east side, near Faraday"
-            placeholderTextColor={colors.textMuted} accessibilityLabel="Spot name" style={s.input} />
+          <Input value={label} onChangeText={setLabel} maxLength={120} placeholder="e.g. Rathdowne St, east side, near Faraday"
+            accessibilityLabel="Spot name" />
           <View style={s.between}>
             <T bold>Bays (about)</T>
             <View style={s.stepper}>
-              <IconButton glyph="−" label="Fewer bays" onPress={() => setBays((b) => Math.max(1, b - 1))} />
+              <IconButton icon="minus" label="Fewer bays" onPress={() => setBays((b) => Math.max(1, b - 1))} />
               <T size="lg" bold>{String(bays)}</T>
-              <IconButton glyph="+" label="More bays" onPress={() => setBays((b) => Math.min(50, b + 1))} />
+              <IconButton icon="plus" label="More bays" onPress={() => setBays((b) => Math.min(50, b + 1))} />
             </View>
           </View>
         </Card>
@@ -124,7 +124,7 @@ export default function PostScreen() {
         </Card>
       </ScrollView>
 
-      <View style={[s.bar, { paddingBottom: insets.bottom + space(1) }]}>
+      <View style={[shared.bar, { paddingBottom: insets.bottom + space(1) }]}>
         {error && <T size="sm" color={colors.signNo}>{error}</T>}
         <Button label="Post" onPress={post} loading={busy} disabled={editing !== null} />
         <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>Others will see this. Copy the sign exactly.</T>
@@ -140,15 +140,10 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   movePin: {
-    position: 'absolute', bottom: space(1), minHeight: 44, paddingHorizontal: space(2), borderRadius: 22,
+    position: 'absolute', bottom: space(1), minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.pill,
     backgroundColor: colors.surface, justifyContent: 'center',
-  },
-  input: {
-    minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
-    fontSize: font.md, color: colors.text,
   },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   edit: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-  bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
 });

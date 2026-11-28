@@ -158,6 +158,10 @@ const shortTime = (s: string) => s.slice(0, 5)
 export const stayLabel = (r: Rule) =>
   r.max_stay_min === null ? '' : r.max_stay_min % 60 === 0 ? `${r.max_stay_min / 60}P` : `${r.max_stay_min}min`
 
+/** The rule to draw for a verdict: the limiting one if you can park, else the one stopping you. */
+export const verdictRule = (v: Verdict, rules: Rule[]): Rule | undefined =>
+  v.canPark ? v.limitedBy ?? rules[0] : rules.find((r) => r.type === v.because)
+
 /** Reads like the sign: "2P Meter 08:00–18:00 Mon–Fri" */
 export function formatRule(r: Rule): string {
   const stay = stayLabel(r)

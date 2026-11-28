@@ -10,16 +10,11 @@ import { cancelMoveCarReminder, scheduleMoveCarReminder } from '../hooks/useNoti
 import { clearParked, setParked } from '../parked.ts';
 import { useCheckIn, useCheckOut, useSession, type CheckIn, type SpotCard } from '../queries.ts';
 import { evaluate, moveBy, type Rule } from '../rules.ts';
-import { supabase } from '../supabase.ts';
+import { must, supabase } from '../supabase.ts';
 
 /** Readable text for a Supabase/JS error. RPCs raise user-facing messages (e.g. the 150 m check-in rule). */
 export const errorText = (e: unknown) =>
   (e as { message?: string } | null)?.message || 'Something went wrong. Try again.';
-
-function must<T extends { error: unknown }>(r: T): T {
-  if (r.error) throw r.error;
-  return r;
-}
 
 // ---------- auth ----------
 
@@ -55,7 +50,7 @@ export async function signOut() {
 /** Sign photos first (SQL can't delete storage objects), then the account, then this device's data. */
 export async function deleteAccount(userId: string) {
   const bucket = supabase.storage.from('sign-photos');
-  const { data } = must(await bucket.list(userId, { limit: 1000 }));
+  const data = must(await bucket.list(userId, { limit: 1000 }));
   if (data?.length) must(await bucket.remove(data.map((f) => `${userId}/${f.name}`)));
   must(await supabase.rpc('delete_account'));
   await cancelMoveCarReminder();

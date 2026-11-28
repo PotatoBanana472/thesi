@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { distanceLabel, distanceM } from '../geo.ts';
 import type { SpotCard } from '../queries.ts';
-import { verdictText, type Verdict } from '../rules.ts';
+import { verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Disclaimer, SignGlyph, T } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
@@ -22,7 +22,7 @@ type Props = {
 export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checkingIn, error }: Props) {
   const bottom = useSafeAreaInsets().bottom;
   const { head } = verdictText(verdict, now);
-  const glyph = verdict.canPark ? verdict.limitedBy ?? spot.rules[0] : spot.rules.find((r) => r.type === verdict.because);
+  const glyph = verdictRule(verdict, spot.rules);
   const meta = [
     `~${spot.approx_bays} bays`,
     spot.occupied ? `${spot.occupied} checked in` : null,
@@ -53,7 +53,7 @@ const s = StyleSheet.create({
   sheet: {
     backgroundColor: colors.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
     paddingHorizontal: space(2), paddingTop: space(2), gap: space(1.5),
-    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8,
+    shadowColor: colors.shadow, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8,
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   actions: { flexDirection: 'row', gap: space(1) },

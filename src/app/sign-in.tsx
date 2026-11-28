@@ -1,11 +1,11 @@
 // Sign in: Apple on iOS, 6-digit email code everywhere.
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { errorText, sendEmailCode, signInWithApple, verifyEmailCode } from '../features/actions.ts';
-import { colors, font, radius, space } from '../theme.ts';
-import { Button, Header, T } from '../ui/index.tsx';
+import { colors, radius, space } from '../theme.ts';
+import { Button, Header, Input, T } from '../ui/index.tsx';
 
 const isCancel = (e: unknown) => (e as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED';
 
@@ -40,17 +40,16 @@ export default function SignInScreen() {
         )}
         {!sent ? (
           <>
-            <TextInput value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor={colors.textMuted}
-              autoCapitalize="none" autoComplete="email" keyboardType="email-address" accessibilityLabel="Email" style={s.input} />
+            <Input value={email} onChangeText={setEmail} placeholder="Email"
+              autoCapitalize="none" autoComplete="email" keyboardType="email-address" accessibilityLabel="Email" />
             <Button label="Email me a code" kind={Platform.OS === 'ios' ? 'secondary' : 'primary'} loading={busy} disabled={!validEmail}
               onPress={() => run(() => sendEmailCode(email.trim()), () => setSent(true))} />
           </>
         ) : (
           <>
             <T>{`Enter the 6-digit code sent to ${email.trim()}.`}</T>
-            <TextInput value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="123456" maxLength={6}
-              placeholderTextColor={colors.textMuted} keyboardType="number-pad" autoComplete="one-time-code"
-              accessibilityLabel="Code" style={s.input} />
+            <Input value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="123456" maxLength={6}
+              keyboardType="number-pad" autoComplete="one-time-code" accessibilityLabel="Code" />
             <Button label="Sign in" loading={busy} disabled={code.length !== 6} onPress={() => run(() => verifyEmailCode(email.trim(), code))} />
             <Button kind="secondary" label="Use a different email" onPress={() => { setSent(false); setCode(''); }} />
           </>
@@ -60,10 +59,3 @@ export default function SignInScreen() {
     </KeyboardAvoidingView>
   );
 }
-
-const s = StyleSheet.create({
-  input: {
-    minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
-    fontSize: font.md, color: colors.text, backgroundColor: colors.surface,
-  },
-});

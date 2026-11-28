@@ -1,9 +1,9 @@
 // Edit one sign rule. Validates with RuleSchema so the server never sees a rule the app can't evaluate.
 import { useState } from 'react';
-import { StyleSheet, Switch, TextInput, View } from 'react-native';
-import { RULE_TYPES, RuleSchema, type Rule, type RuleType } from '../rules.ts';
-import { colors, font, radius, space } from '../theme.ts';
-import { Button, Card, Chip, T } from '../ui/index.tsx';
+import { StyleSheet, Switch, View } from 'react-native';
+import { RULE_TYPES, RuleSchema, stayLabel, type Rule, type RuleType } from '../rules.ts';
+import { colors, space } from '../theme.ts';
+import { Button, Card, Chip, Input, T } from '../ui/index.tsx';
 
 const TYPE: Record<RuleType, string> = {
   timed: 'Time limit', metered: 'Meter', permit: 'Permit', loading: 'Loading zone', disabled: 'Disabled',
@@ -11,7 +11,6 @@ const TYPE: Record<RuleType, string> = {
 };
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STAYS = [15, 30, 60, 120, 180, 240];
-const stayText = (m: number) => (m % 60 ? `${m}min` : `${m / 60}P`);
 
 export const NEW_RULE: Rule = {
   type: 'timed', days: [1, 2, 3, 4, 5], start_time: '08:00', end_time: '18:00', max_stay_min: 120, public_holidays_excepted: false,
@@ -74,7 +73,7 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
           <T bold>Max stay</T>
           <View style={s.wrap}>
             {r.type === 'metered' && <Chip label="None" selected={r.max_stay_min === null} onPress={() => set({ max_stay_min: null })} />}
-            {STAYS.map((m) => <Chip key={m} label={stayText(m)} selected={r.max_stay_min === m} onPress={() => set({ max_stay_min: m })} />)}
+            {STAYS.map((m) => <Chip key={m} label={stayLabel({ ...r, max_stay_min: m })} selected={r.max_stay_min === m} onPress={() => set({ max_stay_min: m })} />)}
           </View>
         </>
       )}
@@ -99,8 +98,8 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
   return (
     <View style={{ flex: 1, gap: space(0.5) }}>
       <T size="sm" color={colors.textMuted}>{label}</T>
-      <TextInput value={value.slice(0, 5)} onChangeText={onChange} placeholder="HH:MM" maxLength={5}
-        keyboardType="numbers-and-punctuation" accessibilityLabel={`${label} time`} style={s.input} />
+      <Input value={value.slice(0, 5)} onChangeText={onChange} placeholder="HH:MM" maxLength={5}
+        keyboardType="numbers-and-punctuation" accessibilityLabel={`${label} time`} style={{ fontVariant: ['tabular-nums'] }} />
     </View>
   );
 }
@@ -109,8 +108,4 @@ const s = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   times: { flexDirection: 'row', gap: space(2) },
-  input: {
-    minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
-    fontSize: font.md, color: colors.text, fontVariant: ['tabular-nums'],
-  },
 });

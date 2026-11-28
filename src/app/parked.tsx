@@ -9,14 +9,9 @@ import { cancelMoveCarReminder, hasMoveCarReminder, scheduleMoveCarReminder } fr
 import { useNow } from '../hooks/useNow.ts';
 import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.ts';
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
-import { formatUntil, reminderAt } from '../rules.ts';
+import { duration, formatUntil, reminderAt } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Card, Header, StateView, T } from '../ui/index.tsx';
-
-const left = (ms: number) => {
-  const m = Math.max(0, Math.round(ms / 60_000));
-  return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
-};
+import { Button, Card, Header, shared, StateView, T } from '../ui/index.tsx';
 
 function walkUrl(p: Parked) {
   const ll = `${p.lat},${p.lng}`;
@@ -45,9 +40,9 @@ export default function ParkedScreen() {
         <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
           {active && (
             <>
-              <View style={s.hero}>
+              <View style={shared.hero}>
                 <T size="sm" color={colors.accentInkMuted} numberOfLines={1}>{`Checked in · ${active.spot.label}`}</T>
-                <T size="xl" bold color={colors.accentInk}>{`${left(active.until.getTime() - now.getTime())} left`}</T>
+                <T size="xl" bold color={colors.accentInk}>{`${duration(active.until, now)} left`}</T>
                 <T color={colors.accentInkMuted}>{`Move by ${formatUntil(active.until, now)}`}</T>
                 <Progress start={new Date(active.ci.started_at)} end={active.until} now={now} />
               </View>
@@ -146,8 +141,7 @@ function CarCard({ parked }: { parked: Parked }) {
 }
 
 const s = StyleSheet.create({
-  hero: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.accentTint, gap: space(0.5) },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.surface, overflow: 'hidden', marginTop: space(1) },
+  track: { height: 8, borderRadius: radius.plate, backgroundColor: colors.surface, overflow: 'hidden', marginTop: space(1) },
   fill: { height: 8, backgroundColor: colors.accent },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.control, backgroundColor: colors.sunken },

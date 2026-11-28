@@ -1,6 +1,6 @@
-// Palette from the design canvas colour pass (2026-11-28).
+// Palette from the design canvas colour pass (2026-11-28), plus a dark scheme.
 // Red is reserved for no stopping, clearway and can't-park.
-export const colors = {
+const light = {
   bg: '#F2F1EC',
   map: '#ECEBE6',
   surface: '#FFFFFF',
@@ -10,6 +10,7 @@ export const colors = {
   text: '#16181A',
   textMuted: '#5C6166',
   onAccent: '#FFFFFF',
+  shadow: '#000000', // shadows and the photo viewer backdrop
 
   accent: '#0B6E75', // primary buttons, selected pin, countdown bar
   accentTint: '#E1F0F0', // hero card, bar track
@@ -26,12 +27,55 @@ export const colors = {
   signDisabled: '#1E5AA8',
 
   userDot: '#1F5FBF',
-} as const;
+};
 
-export const font = { sm: 13, md: 15, lg: 20, xl: 28 } as const;
+const dark: typeof light = {
+  bg: '#121416',
+  map: '#1A1D20',
+  surface: '#1E2124',
+  sunken: '#2A2E32',
+  line: '#2C3034',
+  border: '#474C51',
+  text: '#ECEDEE',
+  textMuted: '#A3A9AE',
+  onAccent: '#FFFFFF',
+  shadow: '#000000',
+
+  accent: '#0F7F87',
+  accentTint: '#163436',
+  accentInk: '#A9E2E5',
+  accentInkMuted: '#80B9BC',
+
+  pinLong: '#237A4E',
+  pinShort: '#A86400',
+  pinFull: '#3A3E42',
+  pinNo: '#C2362C',
+
+  signPermit: '#4CB582',
+  signNo: '#F2766B',
+  signDisabled: '#2F6FC4',
+
+  userDot: '#5B93E8',
+};
+
+// Read once at launch; theme.ts also runs under `node --test`, where react-native isn't loadable.
+// ponytail: switching the system theme needs an app restart; move colors into a hook if that matters.
+function isDark(): boolean {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('react-native').Appearance.getColorScheme() === 'dark';
+  } catch {
+    return false;
+  }
+}
+
+export const colors = isDark() ? dark : light;
+export const scheme = colors === dark ? 'dark' : 'light';
+
+export const font = { sm: 13, md: 16, lg: 20, xl: 28 } as const;
 export const weight = { regular: '400', bold: '600' } as const;
 export const space = (n: number) => n * 8;
-export const radius = { chip: 16, control: 12, button: 14, card: 16, sheet: 20 } as const;
+export const radius = { plate: 4, thumb: 8, chip: 16, control: 12, button: 14, card: 16, sheet: 20, pill: 999 } as const;
 
 /** Pin fill for minutes you could park now; null = can't park. */
 export function pinColor(minutes: number | null, full: boolean): string {

@@ -1,7 +1,8 @@
 // One map for iOS (Apple Maps) and Android (Google Maps). Web has no map: the share page covers web.
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
+import { Image, type ImageRef } from 'expo-image';
 import { bboxOf } from '../geo.ts';
 import type { Bbox } from '../queries.ts';
 import { colors, space } from '../theme.ts';
@@ -28,12 +29,44 @@ type Props = {
 type Coordinates = { latitude?: number; longitude?: number };
 const toCoords = (c: LatLng) => ({ latitude: c.lat, longitude: c.lng });
 
+const icons = new globalThis.Map<string, ImageRef>();
+const loading = new Set<string>();
+const iconKey = (p: Pin) => `${p.color}|${p.textColor}|${p.label}`;
+// Calibration knob: if pins look 3x too big/small on the phone, set this to 1 (or raise it).
+const PIN_SCALE = PixelRatio.get();
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
+  const h = 28, w = Math.round(16 + p.label.length * 7.5); // ponytail: width estimated from char count, not measured
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * PIN_SCALE}" height="${h * PIN_SCALE}" viewBox="0 0 ${w} ${h}">`
+    + `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(h - 2) / 2}" fill="${p.color}" stroke="#fff" stroke-width="1.5"/>`
+    + `<text x="${w / 2}" y="${h / 2 + 4.5}" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="${p.textColor}">${esc(p.label)}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 export function Map({ ref, pins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onPress, style }: Props) {
   const apple = useRef<AppleMaps.MapView>(null);
   const google = useRef<GoogleMaps.MapView>(null);
   const [camera] = useState(() => ({ coordinates: toCoords(center), zoom })); // initial only; moveTo after that
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Google markers can't show text or colour, so each pin becomes a pill image (loaded once per colour + label).
+  const [, setLoaded] = useState(0);
+  const live = useRef(true);
+  useEffect(() => () => { live.current = false; }, []);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    if (icons.size > 500) icons.clear(); // labels tick with time; don't keep every old one
+    for (const p of pins) {
+      const k = iconKey(p);
+      if (icons.has(k) || loading.has(k)) continue;
+      loading.add(k);
+      Image.loadAsync(pillSvg(p))
+        .then((img) => { icons.set(k, img); if (live.current) setLoaded((n) => n + 1); })
+        .catch(() => {}) // falls back to the default marker
+        .finally(() => loading.delete(k));
+    }
+  }, [pins]);
 
   useImperativeHandle(ref, () => ({
     moveTo: (c, z = 17) => {
@@ -80,8 +113,9 @@ export function Map({ ref, pins = [], center = MELBOURNE, zoom = 16, showUser, o
         ref={google}
         style={[{ flex: 1 }, style]}
         cameraPosition={camera}
-        // ponytail: default markers with the label as title; draw coloured text icons with expo-image if Android pins need colour.
-        markers={pins.map((p) => ({ id: p.id, coordinates: toCoords(p), title: p.label }))}
+        markers={pins.map((p) => ({
+          id: p.id, coordinates: toCoords(p), title: p.label, icon: icons.get(iconKey(p)), anchor: { x: 0.5, y: 0.5 },
+        }))}
         onMarkerClick={(m) => { if (m.id) onPinPress?.(m.id); }}
         onCameraMove={onCameraMove}
         onMapClick={onMapClick}

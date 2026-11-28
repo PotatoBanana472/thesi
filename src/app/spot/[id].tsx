@@ -1,6 +1,7 @@
 // Spot detail: verdict if you park now, the sign's rules, votes, save, check in.
 import { useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image'; // downsamples the 1280 px sign photo to the 48x56 thumb
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
@@ -8,7 +9,7 @@ import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useMyCheckIn, useMyVote, useSavedIds, useSession, useSpot, useToggleSave, useVote } from '../../queries.ts';
 import { confirmedLabel, evaluate, formatUntil, moveBy, verdictText } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
-import { Button, Card, Chip, Disclaimer, Header, IconButton, OFFICIAL_DISCLAIMER, RuleRow, StateView, T } from '../../ui/index.tsx';
+import { Button, Card, Chip, Disclaimer, Header, IconButton, OFFICIAL_DISCLAIMER, RuleRow, shared, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 const AUTO_CHECKOUT_MS = 4 * 3600_000;
@@ -31,7 +32,7 @@ export default function SpotScreen() {
 
   const sp = spot.data;
   const share = SHARE_BASE && sp
-    ? <IconButton glyph="↗" label="Share" onPress={() => Share.share({ message: `${sp.label}: ${SHARE_BASE}${sp.id}` })} />
+    ? <IconButton icon="share" label="Share" onPress={() => Share.share({ message: `${sp.label}: ${SHARE_BASE}${sp.id}` })} />
     : undefined;
 
   if (!sp) {
@@ -64,7 +65,7 @@ export default function SpotScreen() {
           <T color={colors.textMuted}>{`~${sp.approx_bays} bays · ${sp.occupied} checked in now`}</T>
         </View>
 
-        <View style={s.hero}>
+        <View style={shared.hero}>
           <T size="sm" color={colors.accentInkMuted}>If you park now</T>
           <T size="xl" bold color={v.canPark ? colors.accentInk : colors.signNo}>{head}</T>
           <T color={colors.accentInkMuted}>{sub}</T>
@@ -78,7 +79,7 @@ export default function SpotScreen() {
             </View>
             {photo && (
               <Pressable accessibilityRole="imagebutton" accessibilityLabel="View sign photo" onPress={() => setPhotoOpen(true)}>
-                <Image source={{ uri: photo }} style={s.thumb} />
+                <Image source={{ uri: photo }} style={s.thumb} contentFit="cover" />
               </Pressable>
             )}
           </View>
@@ -99,7 +100,7 @@ export default function SpotScreen() {
         <View style={{ paddingHorizontal: space(2) }}><Disclaimer text={sp.official ? OFFICIAL_DISCLAIMER : undefined} /></View>
       </ScrollView>
 
-      <View style={[s.bar, { paddingBottom: insets.bottom + space(1) }]}>
+      <View style={[shared.bar, { paddingBottom: insets.bottom + space(1) }]}>
         {checkIn.error && <T size="sm" color={colors.signNo}>{checkIn.error}</T>}
         <View style={{ flexDirection: 'row', gap: space(1) }}>
           <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flex: 1 }}
@@ -112,8 +113,8 @@ export default function SpotScreen() {
       {photo && (
         <Modal visible={photoOpen} animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
           <View style={s.full}>
-            <Image source={{ uri: photo }} style={{ flex: 1 }} resizeMode="contain" accessibilityLabel="Sign photo" />
-            <IconButton glyph="✕" label="Close" color={colors.onAccent} onPress={() => setPhotoOpen(false)}
+            <Image source={{ uri: photo }} style={{ flex: 1 }} contentFit="contain" accessibilityLabel="Sign photo" />
+            <IconButton icon="close" label="Close" color={colors.onAccent} onPress={() => setPhotoOpen(false)}
               style={{ position: 'absolute', top: insets.top + space(1), left: space(1) }} />
           </View>
         </Modal>
@@ -123,10 +124,8 @@ export default function SpotScreen() {
 }
 
 const s = StyleSheet.create({
-  hero: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.accentTint, gap: space(0.5) },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
-  thumb: { width: 48, height: 56, borderRadius: 6, backgroundColor: colors.sunken },
+  thumb: { width: 48, height: 56, borderRadius: radius.thumb, backgroundColor: colors.sunken },
   votes: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(2) },
-  bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
-  full: { flex: 1, backgroundColor: '#000' },
+  full: { flex: 1, backgroundColor: colors.shadow },
 });

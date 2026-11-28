@@ -15,6 +15,12 @@ export const supabase = createClient(url, key, {
   },
 });
 
+/** Throw a Supabase result's error, else return its data. */
+export function must<R extends { data?: unknown; error: unknown }>(r: R): NonNullable<R & { error: null }>['data'] {
+  if (r.error) throw r.error;
+  return r.data;
+}
+
 // Refresh tokens only while the app is in the foreground (supabase-js docs).
 if (Platform.OS !== 'web') {
   AppState.addEventListener('change', (state) => {

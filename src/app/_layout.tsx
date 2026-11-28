@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setupNotifications, useNotificationTaps } from '../hooks/useNotifications.ts';
-import { colors } from '../theme.ts';
+import { colors, scheme } from '../theme.ts';
 
 setupNotifications();
 
@@ -14,7 +14,7 @@ export default function RootLayout() {
   useNotificationTaps();
   return (
     <QueryClientProvider client={client}>
-      <StatusBar style="dark" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="post" options={modal} />
         <Stack.Screen name="sign-in" options={modal} />

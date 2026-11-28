@@ -1,18 +1,19 @@
 // Map home: search, pins coloured by how long you could park now, sheet for the selected spot.
-import { useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { checkInUntil, useCheckInFlow, useRequireAuth } from '../features/actions.ts';
-import { Map, type MapHandle, type Pin } from '../features/Map.tsx';
+import { Map, MELBOURNE, type LatLng, type MapHandle, type Pin } from '../features/Map.tsx';
+import { distanceM } from '../geo.ts';
 import { SpotSheet } from '../features/SpotSheet.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
 import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
 import { colors, font, pinColor, radius, space } from '../theme.ts';
-import { IconButton, T } from '../ui/index.tsx';
+import { IconButton, shared, SpotRow, StateView, T } from '../ui/index.tsx';
 
 /** Minutes you could park now for pin colour; null = can't park. Metered with no limit reads as 1 h (white). */
 function pinMinutes(v: Verdict, now: Date): number | null {
@@ -28,6 +29,8 @@ export default function MapScreen() {
   const { userId } = useSession();
   const { coords, locate, error: locError } = useLocation();
   const [bbox, setBbox] = useState<Bbox | null>(null);
+  const [center, setCenter] = useState<LatLng>(MELBOURNE);
+  const [listOpen, setListOpen] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -41,19 +44,32 @@ export default function MapScreen() {
     return m;
   }, [spots.data, now]);
 
-  const pins: Pin[] = (spots.data ?? []).map((sp) => {
+  const pins: Pin[] = useMemo(() => (spots.data ?? []).map((sp) => {
     const v = verdicts.get(sp.id)!;
     const full = sp.occupied >= sp.approx_bays;
     const fill = sp.id === selected ? colors.accent : pinColor(pinMinutes(v, now), full);
     const textColor = sp.id === selected ? colors.onAccent : fill === colors.surface ? colors.text : full && v.canPark ? colors.textMuted : colors.onAccent;
     return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' · full' : ''), color: fill, textColor };
-  });
+  }), [spots.data, verdicts, selected, now]);
+
+  // Same spots as the pins, nearest the map centre first: the screen-reader path to every spot.
+  const nearby = useMemo(() => [...(spots.data ?? [])].sort((a, b) => distanceM(center, a) - distanceM(center, b)), [spots.data, center]);
 
   const spot: SpotCard | undefined = spots.data?.find((sp) => sp.id === selected);
+
+  // Toast hides after 5 s or on tap; a new message shows again.
+  const toast = searchError ?? locError ?? (spots.error ? "Couldn't load spots. Check your connection." : null);
+  const [hiddenToast, setHiddenToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setHiddenToast(toast), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   async function search() {
     const q = query.trim();
     setSearchError(null);
+    setHiddenToast(null);
     if (!q) return;
     try {
       const [hit] = await Location.geocodeAsync(`${q}, Melbourne VIC`);
@@ -80,13 +96,28 @@ export default function MapScreen() {
         ref={map}
         pins={pins}
         showUser={!!coords}
-        onRegion={(b) => setBbox(b)}
+        onRegion={(b, c) => { setBbox(b); setCenter(c); }}
         onPinPress={(id) => setSelected(Number(id))}
         onPress={() => setSelected(null)}
       />
 
+      {listOpen && (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: insets.top + space(8) }]}>
+          <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && 'No spots in this area. Move the map or search a street.'}>
+            <FlatList
+              data={nearby}
+              keyExtractor={(sp) => String(sp.id)}
+              contentContainerStyle={{ gap: space(1), paddingTop: space(1), paddingBottom: insets.bottom + space(2) }}
+              renderItem={({ item }) => (
+                <SpotRow spot={item} now={now} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
+              )}
+            />
+          </StateView>
+        </View>
+      )}
+
       <View style={[s.top, { paddingTop: insets.top + space(1) }]} pointerEvents="box-none">
-        <View style={s.search}>
+        <View style={[s.search, shared.shadow]}>
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -97,23 +128,25 @@ export default function MapScreen() {
             accessibilityLabel="Search a street or suburb"
             style={s.input}
           />
-          <IconButton glyph="≡" label="Settings" onPress={() => router.push('/settings')} />
+          <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} />
+          <IconButton icon="menu" label="Settings" onPress={() => router.push('/settings')} />
         </View>
-        {(searchError || locError || spots.error) && (
-          <View style={s.toast}>
-            <T size="sm">{searchError ?? locError ?? "Couldn't load spots. Check your connection."}</T>
-          </View>
+        {toast && toast !== hiddenToast && (
+          <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityHint="Tap to dismiss"
+            onPress={() => setHiddenToast(toast)} style={s.toast}>
+            <T size="sm">{toast}</T>
+          </Pressable>
         )}
         <ParkedChip userId={userId} now={now} />
       </View>
 
-      <View style={s.bottom} pointerEvents="box-none">
-        <View style={s.fabs} pointerEvents="box-none">
+      <View style={[s.bottom, listOpen && { display: 'none' }]} pointerEvents="box-none">
+        <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={s.pill}
             onPress={() => { if (requireAuth()) router.push('/post'); }}>
             <T bold color={colors.onAccent}>Post spot</T>
           </Pressable>
-          <IconButton glyph="◎" label="Show my location" onPress={onLocate} style={s.fab} />
+          <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.shadow]} />
         </View>
         {spot && (
           <SpotSheet
@@ -150,13 +183,12 @@ const s = StyleSheet.create({
   search: {
     alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface,
     borderRadius: radius.control, paddingLeft: space(2), minHeight: 48,
-    shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4,
   },
   input: { flex: 1, fontSize: font.md, color: colors.text, paddingVertical: space(1.5) },
   toast: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.control, padding: space(1.5) },
-  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: 22, backgroundColor: colors.accentTint },
+  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.accentTint },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2), paddingBottom: space(2) },
-  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: 24, backgroundColor: colors.accent, justifyContent: 'center' },
-  fab: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, elevation: 4, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8 },
+  fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
+  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.pill, backgroundColor: colors.accent, justifyContent: 'center' },
+  fab: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface },
 });

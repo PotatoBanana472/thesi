@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { RuleSchema, type Rule } from './rules.ts';
-import { supabase } from './supabase.ts';
+import { must, supabase } from './supabase.ts';
 
 export const SpotCard = z.object({
   id: z.number(),
@@ -39,11 +39,6 @@ export type ReportReason = 'wrong_rules' | 'wrong_location' | 'not_a_spot' | 'of
 
 export const signPhotoUrl = (path: string) =>
   supabase.storage.from('sign-photos').getPublicUrl(path).data.publicUrl;
-
-function must<T>({ data, error }: { data: T; error: unknown }): T {
-  if (error) throw error;
-  return data;
-}
 
 const touches = (...keys: string[]) => ({ predicate: (q: { queryKey: readonly unknown[] }) => keys.includes(q.queryKey[0] as string) });
 

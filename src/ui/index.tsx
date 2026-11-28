@@ -1,8 +1,10 @@
 // Shared UI primitives. Sizes, colours and spacing come only from src/theme.ts.
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatRule, stayLabel, type Rule } from '../rules.ts';
+import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
+import type { SpotCard } from '../queries.ts';
+import { evaluate, formatRule, stayLabel, verdictRule, verdictText, type Rule } from '../rules.ts';
 import { colors, font, radius, space, weight } from '../theme.ts';
 
 // ---------- text ----------
@@ -122,12 +124,49 @@ export function Disclaimer({ text = DISCLAIMER }: { text?: string }) {
   return <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>{text}</T>;
 }
 
-/** 44 pt square tap target with a text glyph (‹ ✕ ≡ ◎). ponytail: glyphs, not an icon set; add expo-symbols if they look off. */
-export function IconButton({ glyph, label, onPress, color = colors.text, style }: { glyph: string; label: string; onPress: () => void; color?: string; style?: StyleProp<ViewStyle> }) {
+// SF Symbols on iOS, Material Symbols on Android and web.
+const sym = <A extends AndroidSymbol>(ios: SFSymbol, android: A) => ({ ios, android, web: android });
+export const ICONS = {
+  back: sym('chevron.left', 'arrow_back'),
+  close: sym('xmark', 'close'),
+  menu: sym('line.3.horizontal', 'menu'),
+  locate: sym('location', 'my_location'),
+  share: sym('square.and.arrow.up', 'share'),
+  minus: sym('minus', 'remove'),
+  plus: sym('plus', 'add'),
+  list: sym('list.bullet', 'list'),
+  map: sym('map', 'map'),
+};
+
+/** 44 pt square tap target with a platform icon. */
+export function IconButton({ icon, label, onPress, color = colors.text, style }: { icon: keyof typeof ICONS; label: string; onPress: () => void; color?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}
       style={({ pressed }) => [s.icon, { opacity: pressed ? 0.6 : 1 }, style]}>
-      <T size="lg" color={color}>{glyph}</T>
+      <SymbolView name={ICONS[icon]} size={24} tintColor={color} />
+    </Pressable>
+  );
+}
+
+/** Bordered text field; callers add size overrides (multiline height, tabular digits). */
+export function Input({ style, ...props }: TextInputProps) {
+  return <TextInput placeholderTextColor={colors.textMuted} {...props} style={[s.input, style]} />;
+}
+
+/** Sign glyph + name + verdict, for spot lists (saved, map list view). */
+export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onPress: () => void }) {
+  const v = evaluate(spot.rules, now);
+  const rule = verdictRule(v, spot.rules);
+  const head = verdictText(v, now).head;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}`} onPress={onPress}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5) }}>
+        {rule && <SignGlyph rule={rule} />}
+        <View style={{ flex: 1 }}>
+          <T bold numberOfLines={1}>{spot.label}</T>
+          <T size="sm" color={v.canPark ? colors.accentInk : colors.signNo}>{head}</T>
+        </View>
+      </Card>
     </Pressable>
   );
 }
@@ -137,7 +176,7 @@ export function Header({ onBack, close, title, right }: { onBack: () => void; cl
   const top = useSafeAreaInsets().top;
   return (
     <View style={[s.header, { paddingTop: top + space(1) }]}>
-      <IconButton glyph={close ? '✕' : '‹'} label={close ? 'Close' : 'Back'} onPress={onBack} />
+      <IconButton icon={close ? 'close' : 'back'} label={close ? 'Close' : 'Back'} onPress={onBack} />
       {title ? <T size="lg" bold style={{ flex: 1 }} numberOfLines={1}>{title}</T> : <View style={{ flex: 1 }} />}
       {right}
     </View>
@@ -177,11 +216,22 @@ const s = StyleSheet.create({
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1) },
   card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, gap: space(1) },
-  chip: { minHeight: 44, paddingHorizontal: space(2), borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
   button: { minHeight: 48, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
-  plate: { width: 40, height: 48, borderWidth: 2, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
-  ring: { width: 28, height: 28, borderRadius: 14, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  plate: { width: 40, height: 48, borderWidth: 2, borderRadius: radius.plate, alignItems: 'center', justifyContent: 'center' },
+  ring: { width: 28, height: 28, borderRadius: radius.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   slash: { position: 'absolute', width: 3, height: 32, transform: [{ rotate: '45deg' }] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingVertical: space(1), paddingHorizontal: space(1), borderRadius: radius.control, minHeight: 56 },
+  input: {
+    minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
+    fontSize: font.md, color: colors.text, backgroundColor: colors.surface,
+  },
+});
+
+/** Shared screen pieces: the tinted verdict card and the bottom action bar (add insets.bottom padding). */
+export const shared = StyleSheet.create({
+  hero: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.accentTint, gap: space(0.5) },
+  bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
+  shadow: { shadowColor: colors.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
 });
