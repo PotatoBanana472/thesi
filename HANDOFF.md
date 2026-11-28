@@ -15,8 +15,8 @@ Melbourne short-stay street parking app (Expo SDK 58 + TS + Supabase). Spot = st
 - Import never run against a real DB (no Supabase project yet). App never run on a device. Share page not deployed. No git remote.
 
 ## Next
-1. User creates accounts: Supabase project (apply 0001 + 0002, fill `.env.local` from `.env.example` incl. `SUPABASE_SERVICE_ROLE_KEY`), Google Maps Android key.
-2. `npm run import:com -- --dry-run`, then without the flag. Schedule weekly (GitHub Actions cron once a remote exists).
+1. ~~Accounts~~ done 2026-11-28: Supabase project (Sydney), 0001 + 0002 applied, `.env.local` filled (URL, publishable, secret, Maps key; share URL still empty).
+2. ~~Import~~ done 2026-11-28: 663 upserted, 0 removed; anon `spots_in_bbox` over CBD returns rows. Still to do: weekly schedule (GitHub Actions cron once a remote exists).
 3. ~~Generate `.expo/types`~~ done 2026-11-28: tsc clean with typed routes.
 4. EAS dev build; walk every screen on a phone (map pins, check in → reminder, post with photo, report/block, sign-in).
 5. Deploy `web/` to Vercel (root `web`; env `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`), set `EXPO_PUBLIC_SHARE_BASE_URL`.
