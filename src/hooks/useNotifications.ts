@@ -16,6 +16,7 @@ export function setupNotifications() {
   });
   // Channel must exist before the Android 13+ permission prompt.
   if (Platform.OS === 'android') {
+    // eslint-disable-next-line import/namespace -- re-exported via `export *`; tsc resolves it
     Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Move car reminders', importance: Notifications.AndroidImportance.HIGH });
   }
 }
@@ -26,6 +27,8 @@ async function allowed(): Promise<boolean> {
   if (!current.canAskAgain) return false;
   return (await Notifications.requestPermissionsAsync()).granted;
 }
+
+export const hasMoveCarReminder = () => !!localStorage.getItem(KEY);
 
 export async function cancelMoveCarReminder() {
   const id = localStorage.getItem(KEY);

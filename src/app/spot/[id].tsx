@@ -1,0 +1,132 @@
+// Spot detail: verdict if you park now, the sign's rules, votes, save, check in.
+import { useState } from 'react';
+import { Image, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
+import { useNow } from '../../hooks/useNow.ts';
+import { signPhotoUrl, useMyCheckIn, useMyVote, useSavedIds, useSession, useSpot, useToggleSave, useVote } from '../../queries.ts';
+import { confirmedLabel, evaluate, formatUntil, moveBy, verdictText } from '../../rules.ts';
+import { colors, radius, space } from '../../theme.ts';
+import { Button, Card, Chip, Disclaimer, Header, IconButton, RuleRow, StateView, T } from '../../ui/index.tsx';
+
+const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
+const AUTO_CHECKOUT_MS = 4 * 3600_000;
+
+export default function SpotScreen() {
+  const id = Number(useLocalSearchParams<{ id: string }>().id);
+  const insets = useSafeAreaInsets();
+  const now = useNow();
+  const { userId } = useSession();
+  const spot = useSpot(id);
+  const vote = useMyVote(id, userId).data ?? null;
+  const castVote = useVote(id);
+  const saved = (useSavedIds(userId).data ?? []).includes(id);
+  const toggleSave = useToggleSave();
+  const myCheckIn = useMyCheckIn(userId).data;
+  const checkIn = useCheckInFlow();
+  const requireAuth = useRequireAuth();
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  const sp = spot.data;
+  const share = SHARE_BASE && sp
+    ? <IconButton glyph="↗" label="Share" onPress={() => Share.share({ message: `${sp.label}: ${SHARE_BASE}${sp.id}` })} />
+    : undefined;
+
+  if (!sp) {
+    return (
+      <View style={{ flex: 1 }}>
+        <Header onBack={back} />
+        <StateView loading={spot.isLoading} error={spot.error} onRetry={spot.refetch} empty="This spot was removed." />
+      </View>
+    );
+  }
+
+  const v = evaluate(sp.rules, now);
+  const { head, sub } = verdictText(v, now);
+  const until = moveBy(v, new Date(now.getTime() + AUTO_CHECKOUT_MS));
+  const here = myCheckIn?.spot_id === sp.id;
+  const photo = sp.sign_photo_path ? signPhotoUrl(sp.sign_photo_path) : null;
+
+  async function onCheckIn() {
+    if (here) return router.push('/parked');
+    if (!requireAuth()) return;
+    if (await checkIn.run(sp!)) router.push('/parked');
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Header onBack={back} right={share} />
+      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
+        <View style={{ paddingHorizontal: space(2) }}>
+          <T size="lg" bold>{sp.label}</T>
+          <T color={colors.textMuted}>{`~${sp.approx_bays} bays · ${sp.occupied} checked in now`}</T>
+        </View>
+
+        <View style={s.hero}>
+          <T size="sm" color={colors.accentInkMuted}>If you park now</T>
+          <T size="xl" bold color={v.canPark ? colors.accentInk : colors.signNo}>{head}</T>
+          <T color={colors.accentInkMuted}>{sub}</T>
+        </View>
+
+        <Card>
+          <View style={s.cardHead}>
+            <View style={{ flex: 1 }}>
+              <T bold>Rules on the sign</T>
+              {sp.last_confirmed_at && <T size="sm" color={colors.textMuted}>{confirmedLabel(new Date(sp.last_confirmed_at), now)}</T>}
+            </View>
+            {photo && (
+              <Pressable accessibilityRole="imagebutton" accessibilityLabel="View sign photo" onPress={() => setPhotoOpen(true)}>
+                <Image source={{ uri: photo }} style={s.thumb} />
+              </Pressable>
+            )}
+          </View>
+          {sp.rules.map((r, i) => <RuleRow key={i} rule={r} active={v.canPark && v.limitedBy === r} />)}
+        </Card>
+
+        <View style={s.votes}>
+          <Chip label={`Still right · ${sp.accurate}`} selected={vote === 'accurate'}
+            onPress={() => { if (requireAuth()) castVote.mutate('accurate'); }} />
+          <Chip label={`Outdated · ${sp.outdated}`} selected={vote === 'outdated'}
+            onPress={() => { if (requireAuth()) castVote.mutate('outdated'); }} />
+          <View style={{ flex: 1 }} />
+          <Pressable accessibilityRole="link" hitSlop={12}
+            onPress={() => { if (requireAuth()) router.push({ pathname: '/report', params: { spotId: String(sp.id), userId: sp.created_by } }); }}>
+            <T size="sm" color={colors.textMuted}>Report</T>
+          </Pressable>
+        </View>
+        <View style={{ paddingHorizontal: space(2) }}><Disclaimer /></View>
+      </ScrollView>
+
+      <View style={[s.bar, { paddingBottom: insets.bottom + space(1) }]}>
+        {checkIn.error && <T size="sm" color={colors.signNo}>{checkIn.error}</T>}
+        <View style={{ flexDirection: 'row', gap: space(1) }}>
+          <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flex: 1 }}
+            onPress={() => { if (requireAuth()) toggleSave.mutate({ spotId: sp.id, saved }); }} />
+          <Button label={here ? 'View parked car' : `Check in · until ${formatUntil(until, now)}`} style={{ flex: 2 }}
+            loading={checkIn.busy} disabled={!here && !v.canPark} onPress={onCheckIn} />
+        </View>
+      </View>
+
+      {photo && (
+        <Modal visible={photoOpen} animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
+          <View style={s.full}>
+            <Image source={{ uri: photo }} style={{ flex: 1 }} resizeMode="contain" accessibilityLabel="Sign photo" />
+            <IconButton glyph="✕" label="Close" color={colors.onAccent} onPress={() => setPhotoOpen(false)}
+              style={{ position: 'absolute', top: insets.top + space(1), left: space(1) }} />
+          </View>
+        </Modal>
+      )}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  hero: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.accentTint, gap: space(0.5) },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  thumb: { width: 48, height: 56, borderRadius: 6, backgroundColor: colors.sunken },
+  votes: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(2) },
+  bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
+  full: { flex: 1, backgroundColor: '#000' },
+});

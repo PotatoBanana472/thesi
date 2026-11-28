@@ -37,8 +37,9 @@ export function useLocation() {
     }
   }, [permission, requestPermission]);
 
-  // Already granted from a previous run: show the user dot without prompting.
-  useEffect(() => { if (permission?.granted && !coords) locate(); }, [permission?.granted]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Already granted from a previous run: show the user dot without prompting. Fetching a fix is the external sync this effect exists for.
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  useEffect(() => { if (permission?.granted && !coords) locate(); }, [permission?.granted]);
 
   return { coords, locate, locating, error, granted: !!permission?.granted };
 }

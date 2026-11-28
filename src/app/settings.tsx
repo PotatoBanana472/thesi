@@ -1,0 +1,67 @@
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { deleteAccount, errorText, signOut } from '../features/actions.ts';
+import { useSession } from '../queries.ts';
+import { colors, space } from '../theme.ts';
+import { Button, Card, Disclaimer, Header, T } from '../ui/index.tsx';
+
+function Row({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, { opacity: pressed ? 0.6 : 1 }]}>
+      <T style={{ flex: 1 }}>{label}</T>
+      <T color={colors.textMuted}>›</T>
+    </Pressable>
+  );
+}
+
+export default function SettingsScreen() {
+  const { session, userId } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(fn: () => Promise<void>) {
+    setError(null);
+    setBusy(true);
+    try { await fn(); router.replace('/'); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+  }
+
+  function confirmDelete() {
+    Alert.alert('Delete account?', 'Your spots, votes, saved spots and sign photos are deleted. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => run(() => deleteAccount(userId!)) },
+    ]);
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Header onBack={() => router.back()} title="Settings" />
+      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
+        <Card>
+          <Row label="Where I parked" onPress={() => router.push('/parked')} />
+          <Row label="Saved spots" onPress={() => router.push('/saved')} />
+        </Card>
+        <Card>
+          {session ? (
+            <>
+              <T size="sm" color={colors.textMuted}>{`Signed in${session.user.email ? ` as ${session.user.email}` : ''}`}</T>
+              <Button kind="secondary" label="Sign out" loading={busy} onPress={() => run(signOut)} />
+              <Button kind="secondary" label="Delete account" disabled={busy} onPress={confirmDelete} />
+            </>
+          ) : (
+            <>
+              <T size="sm" color={colors.textMuted}>Browse without an account. Sign in to post, check in, vote and save.</T>
+              <Button label="Sign in" onPress={() => router.push('/sign-in')} />
+            </>
+          )}
+          {error && <T size="sm" color={colors.signNo}>{error}</T>}
+        </Card>
+        <View style={{ paddingHorizontal: space(2) }}><Disclaimer /></View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center' },
+});

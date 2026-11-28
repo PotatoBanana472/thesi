@@ -79,6 +79,7 @@ export function useSpots(bbox: Bbox | null) {
 export function useSpot(id: number) {
   return useQuery({
     queryKey: ['spot', id],
+    enabled: id > 0,
     queryFn: async () => SpotCard.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id }))),
   });
 }

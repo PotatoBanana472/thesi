@@ -161,7 +161,7 @@ export function StateView({ loading, error, onRetry, empty, children }: { loadin
   if (error) {
     return (
       <View style={s.state}>
-        <T color={colors.textMuted} style={{ textAlign: 'center' }}>Couldn't load this. Check your connection.</T>
+        <T color={colors.textMuted} style={{ textAlign: 'center' }}>{"Couldn't load this. Check your connection."}</T>
         {onRetry && <Button kind="secondary" label="Try again" onPress={onRetry} />}
       </View>
     );
