@@ -1,0 +1,133 @@
+// Multi-step user actions that span the server, device storage and notifications.
+import { useState } from 'react';
+import { router } from 'expo-router';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { File } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import { useLocation } from '../hooks/useLocation.ts';
+import { cancelMoveCarReminder, scheduleMoveCarReminder } from '../hooks/useNotifications.ts';
+import { clearParked, setParked } from '../parked.ts';
+import { useCheckIn, useCheckOut, useSession, type CheckIn, type SpotCard } from '../queries.ts';
+import { evaluate, moveBy, type Rule } from '../rules.ts';
+import { supabase } from '../supabase.ts';
+
+/** Readable text for a Supabase/JS error. RPCs raise user-facing messages (e.g. the 150 m check-in rule). */
+export const errorText = (e: unknown) =>
+  (e as { message?: string } | null)?.message || 'Something went wrong. Try again.';
+
+function must<T extends { error: unknown }>(r: T): T {
+  if (r.error) throw r.error;
+  return r;
+}
+
+// ---------- auth ----------
+
+/** Returns a guard: true if signed in, otherwise opens sign-in and returns false. */
+export function useRequireAuth() {
+  const { userId } = useSession();
+  return () => {
+    if (userId) return true;
+    router.push('/sign-in');
+    return false;
+  };
+}
+
+export async function signInWithApple() {
+  const cred = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+  if (!cred.identityToken) throw new Error('Apple sign-in failed. Try again.');
+  must(await supabase.auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken }));
+}
+
+export async function sendEmailCode(email: string) {
+  must(await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } }));
+}
+
+export async function verifyEmailCode(email: string, token: string) {
+  must(await supabase.auth.verifyOtp({ email, token, type: 'email' }));
+}
+
+export async function signOut() {
+  await cancelMoveCarReminder();
+  must(await supabase.auth.signOut());
+}
+
+/** Sign photos first (SQL can't delete storage objects), then the account, then this device's data. */
+export async function deleteAccount(userId: string) {
+  const bucket = supabase.storage.from('sign-photos');
+  const { data } = must(await bucket.list(userId, { limit: 1000 }));
+  if (data?.length) must(await bucket.remove(data.map((f) => `${userId}/${f.name}`)));
+  must(await supabase.rpc('delete_account'));
+  await cancelMoveCarReminder();
+  clearParked();
+  await supabase.auth.signOut();
+}
+
+// ---------- check in / out ----------
+
+/** When the car must move: the sign as it read at check-in, capped by the 4 h auto check-out. */
+export const checkInUntil = (ci: CheckIn, rules: Rule[]) =>
+  moveBy(evaluate(rules, new Date(ci.started_at)), new Date(ci.expires_at));
+
+/** Locate, check in (server enforces 150 m), remember where the car is, schedule the move-car reminder. */
+export function useCheckInFlow() {
+  const checkIn = useCheckIn();
+  const { locate } = useLocation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(spot: SpotCard): Promise<boolean> {
+    setError(null);
+    setBusy(true);
+    try {
+      const here = await locate();
+      if (!here) { setError('Turn on location to check in.'); return false; }
+      const ci = await checkIn.mutateAsync({ spotId: spot.id, lat: here.lat, lng: here.lng });
+      setParked({ lat: here.lat, lng: here.lng, spotId: spot.id });
+      // A refused notification permission shouldn't fail the check-in.
+      await scheduleMoveCarReminder(checkInUntil(ci, spot.rules), spot.label).catch(() => false);
+      return true;
+    } catch (e) {
+      setError(errorText(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { run, busy, error };
+}
+
+export function useCheckOutFlow() {
+  const checkOut = useCheckOut();
+  return {
+    run: async () => {
+      await checkOut.mutateAsync();
+      await cancelMoveCarReminder();
+      clearParked();
+    },
+    busy: checkOut.isPending,
+    error: checkOut.error ? errorText(checkOut.error) : null,
+  };
+}
+
+// ---------- photos ----------
+
+/** Camera if allowed, else the photo library. Null if cancelled. */
+export async function takePhoto(): Promise<string | null> {
+  const cam = await ImagePicker.requestCameraPermissionsAsync();
+  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
+  const res = cam.granted ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+  return res.canceled ? null : res.assets[0].uri;
+}
+
+/** Shrink to 1280 px wide JPEG and upload to sign-photos/{uid}/{ms}.jpg (the path the DB check allows). */
+export async function uploadSignPhoto(uri: string, userId: string): Promise<string> {
+  const ctx = ImageManipulator.manipulate(uri);
+  ctx.resize({ width: 1280 });
+  const image = await ctx.renderAsync();
+  const out = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7 });
+  const path = `${userId}/${Date.now()}.jpg`;
+  const body = await new File(out.uri).arrayBuffer();
+  must(await supabase.storage.from('sign-photos').upload(path, body, { contentType: 'image/jpeg' }));
+  return path;
+}

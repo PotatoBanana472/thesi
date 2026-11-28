@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { duration, evaluate, formatRule, pinLabel, reminderAt, RuleSchema, type Rule } from './rules.ts'
+import { confirmedLabel, duration, evaluate, formatRule, moveBy, pinLabel, reminderAt, RuleSchema, verdictText, type Rule } from './rules.ts'
 
 test('duration: "1h52", "2h", "8m", never negative', () => {
   const now = new Date('2026-11-30T01:00:00Z')
@@ -115,4 +115,32 @@ test('labels', () => {
   const now = AEDT('2026-11-30T10:00')
   assert.equal(pinLabel(evaluate([TWO_P], now), now), '2h')
   assert.equal(pinLabel(evaluate([rule({ max_stay_min: 90 })], now), now), '1h30')
+})
+
+const CLEARWAY_STREET = [
+  rule({ end_time: '18:30' }),
+  rule({ type: 'clearway', start_time: '16:30', end_time: '18:30', max_stay_min: null }),
+]
+
+test('verdictText: limit, next block, blocked, no limit', () => {
+  const at = (s: string) => { const now = AEDT(s); return verdictText(evaluate(CLEARWAY_STREET, now), now) }
+  assert.deepEqual(at('2026-11-30T13:48'), { head: 'Until 15:48', sub: '2h · 2P limit' })
+  assert.deepEqual(at('2026-11-30T15:00'), { head: 'Until 16:30', sub: '1h30 · Clearway from 16:30' })
+  assert.deepEqual(at('2026-11-30T17:00'), { head: 'Clearway', sub: 'Until 18:30' })
+  assert.equal(verdictText(evaluate([], AEDT('2026-11-30T17:00'))).head, 'No time limit')
+})
+
+test('moveBy: sign limit at check-in, capped by auto check-out', () => {
+  const v = evaluate(CLEARWAY_STREET, AEDT('2026-11-30T13:48'))
+  assert.equal(moveBy(v, AEDT('2026-11-30T17:48')).toISOString(), AEDT('2026-11-30T15:48').toISOString())
+  assert.equal(moveBy(v, AEDT('2026-11-30T14:48')).toISOString(), AEDT('2026-11-30T14:48').toISOString())
+  const blocked = evaluate(CLEARWAY_STREET, AEDT('2026-11-30T17:00'))
+  assert.equal(moveBy(blocked, AEDT('2026-11-30T21:00')).toISOString(), AEDT('2026-11-30T21:00').toISOString())
+})
+
+test('confirmedLabel: today, weekday, date', () => {
+  const now = AEDT('2026-11-30T13:48')
+  assert.equal(confirmedLabel(AEDT('2026-11-30T09:12'), now), 'Confirmed today 09:12')
+  assert.equal(confirmedLabel(AEDT('2026-11-28T09:12'), now), 'Confirmed Sat 09:12')
+  assert.equal(confirmedLabel(AEDT('2026-11-03T09:12'), now), 'Confirmed 3 Nov')
 })

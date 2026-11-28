@@ -188,6 +188,29 @@ export function duration(until: Date, now: Date = new Date()): string {
   return mins >= 60 ? `${Math.floor(mins / 60)}h${mins % 60 ? String(mins % 60).padStart(2, '0') : ''}` : `${mins}m`
 }
 
+/** Hero copy: head "Until 15:40" / "No stopping", sub "1h52 · 2P limit" / "Until 18:30". */
+export function verdictText(v: Verdict, now: Date = new Date()): { head: string; sub: string } {
+  if (!v.canPark) return { head: TYPE_LABEL[v.because], sub: v.until ? `Until ${formatUntil(v.until, now)}` : 'All week' }
+  if (!v.until) return { head: v.metered ? 'Meter, no time limit' : 'No time limit', sub: 'Nothing on the sign for a week' }
+  const r = v.limitedBy
+  const why = !r ? '' : BLOCKING.includes(r.type) ? `${TYPE_LABEL[r.type]} from ${formatUntil(v.until, now)}` : `${stayLabel(r)} limit`
+  return { head: `Until ${formatUntil(v.until, now)}`, sub: [duration(v.until, now), why].filter(Boolean).join(' · ') }
+}
+
+/** When a checked-in car must move: the sign's limit at check-in time, capped by the 4 h auto check-out. */
+export function moveBy(v: Verdict, expiresAt: Date): Date {
+  return v.canPark && v.until && v.until < expiresAt ? v.until : expiresAt
+}
+
+/** "Confirmed today 09:12", "Confirmed Mon 09:12", "Confirmed 3 Nov". */
+export function confirmedLabel(at: Date, now: Date = new Date()): string {
+  if (now.getTime() - at.getTime() > 6 * 864e5) {
+    return `Confirmed ${new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: 'numeric', month: 'short' }).format(at)}`
+  }
+  const t = formatUntil(at, now)
+  return `Confirmed ${t.includes(' ') ? '' : 'today '}${t}`
+}
+
 /** When to send the move-car reminder: `leadMin` before `until`, or in a minute if that's already past; null once `until` has gone. */
 export function reminderAt(until: Date, now: Date = new Date(), leadMin = 10): Date | null {
   const t = now.getTime()
