@@ -1,0 +1,207 @@
+// Data layer: TanStack Query hooks over the Supabase RPCs/tables in supabase/migrations/0001_init.sql.
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Session } from '@supabase/supabase-js';
+import { z } from 'zod';
+import { RuleSchema, type Rule } from './rules.ts';
+import { supabase } from './supabase.ts';
+
+export const SpotCard = z.object({
+  id: z.number(),
+  label: z.string(),
+  lat: z.number(),
+  lng: z.number(),
+  approx_bays: z.number(),
+  sign_photo_path: z.string().nullable(),
+  created_by: z.string(),
+  created_at: z.string(),
+  rules: z.array(RuleSchema),
+  occupied: z.number(),
+  accurate: z.number(),
+  outdated: z.number(),
+  last_confirmed_at: z.string().nullable(),
+});
+export type SpotCard = z.infer<typeof SpotCard>;
+
+export const CheckIn = z.object({
+  id: z.number(),
+  spot_id: z.number(),
+  started_at: z.string(),
+  expires_at: z.string(),
+  ended_at: z.string().nullable(),
+});
+export type CheckIn = z.infer<typeof CheckIn>;
+
+export type Bbox = { minLng: number; minLat: number; maxLng: number; maxLat: number };
+export type Vote = 'accurate' | 'outdated';
+export type ReportReason = 'wrong_rules' | 'wrong_location' | 'not_a_spot' | 'offensive' | 'spam' | 'other';
+
+export const signPhotoUrl = (path: string) =>
+  supabase.storage.from('sign-photos').getPublicUrl(path).data.publicUrl;
+
+function must<T>({ data, error }: { data: T; error: unknown }): T {
+  if (error) throw error;
+  return data;
+}
+
+const touches = (...keys: string[]) => ({ predicate: (q: { queryKey: readonly unknown[] }) => keys.includes(q.queryKey[0] as string) });
+
+// ---------- auth ----------
+
+export function useSession() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setLoading(false); });
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return { session, userId: session?.user.id ?? null, loading };
+}
+
+// ---------- reads ----------
+
+export function useSpots(bbox: Bbox | null) {
+  return useQuery({
+    queryKey: ['spots', bbox],
+    enabled: !!bbox,
+    placeholderData: (prev) => prev, // keep old pins while panning
+    queryFn: async () => {
+      const b = bbox!;
+      const data = must(await supabase.rpc('spots_in_bbox', {
+        min_lng: b.minLng, min_lat: b.minLat, max_lng: b.maxLng, max_lat: b.maxLat,
+      }));
+      return z.array(SpotCard).parse(data);
+    },
+  });
+}
+
+export function useSpot(id: number) {
+  return useQuery({
+    queryKey: ['spot', id],
+    queryFn: async () => SpotCard.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id }))),
+  });
+}
+
+export function useMyCheckIn(userId: string | null) {
+  return useQuery({
+    queryKey: ['checkin', userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const data = must(await supabase.from('check_ins')
+        .select('id, spot_id, started_at, expires_at, ended_at')
+        .is('ended_at', null).gt('expires_at', new Date().toISOString())
+        .maybeSingle());
+      return CheckIn.nullable().parse(data);
+    },
+  });
+}
+
+export function useMyVote(spotId: number, userId: string | null) {
+  return useQuery({
+    queryKey: ['vote', spotId, userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const data = must(await supabase.from('spot_votes').select('vote').eq('spot_id', spotId).maybeSingle());
+      return (data?.vote ?? null) as Vote | null;
+    },
+  });
+}
+
+export function useSavedIds(userId: string | null) {
+  return useQuery({
+    queryKey: ['saved', userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const data = must(await supabase.from('saved_spots').select('spot_id').order('created_at', { ascending: false }));
+      return (data ?? []).map((r) => r.spot_id as number);
+    },
+  });
+}
+
+// ponytail: one get_spot call per saved spot; add a saved_spots RPC if lists grow past ~20.
+export function useSavedSpots(userId: string | null) {
+  const ids = useSavedIds(userId).data;
+  return useQuery({
+    queryKey: ['saved-cards', ids],
+    enabled: !!ids,
+    queryFn: async () => {
+      const cards = await Promise.all(ids!.map(async (id) =>
+        SpotCard.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id })))));
+      return cards.filter((c): c is SpotCard => c !== null);
+    },
+  });
+}
+
+// ---------- writes ----------
+
+export function useCheckIn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { spotId: number; lat: number; lng: number }) =>
+      CheckIn.parse(must(await supabase.rpc('check_in', { p_spot_id: v.spotId, p_lat: v.lat, p_lng: v.lng }))),
+    onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
+  });
+}
+
+export function useCheckOut() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => { must(await supabase.rpc('check_out')); },
+    onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
+  });
+}
+
+export function useCreateSpot() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { label: string; lat: number; lng: number; approxBays: number; signPhotoPath: string | null; rules: Rule[] }) =>
+      must(await supabase.rpc('create_spot', {
+        p_label: v.label, p_lat: v.lat, p_lng: v.lng, p_approx_bays: v.approxBays,
+        p_sign_photo_path: v.signPhotoPath, p_rules: v.rules,
+      })) as number,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['spots'] }),
+  });
+}
+
+export function useVote(spotId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vote: Vote) => {
+      must(await supabase.from('spot_votes').upsert({ spot_id: spotId, vote }, { onConflict: 'spot_id,user_id' }));
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['vote', spotId] });
+      qc.invalidateQueries({ queryKey: ['spot', spotId] });
+    },
+  });
+}
+
+export function useToggleSave() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { spotId: number; saved: boolean }) => {
+      const t = supabase.from('saved_spots');
+      must(v.saved ? await t.delete().eq('spot_id', v.spotId) : await t.insert({ spot_id: v.spotId }));
+    },
+    onSuccess: () => qc.invalidateQueries(touches('saved', 'saved-cards')),
+  });
+}
+
+export function useReport() {
+  return useMutation({
+    mutationFn: async (v: { spotId?: number; userId?: string; reason: ReportReason; details?: string }) => {
+      must(await supabase.from('reports').insert({
+        spot_id: v.spotId ?? null, user_id: v.userId ?? null, reason: v.reason, details: v.details || null,
+      }));
+    },
+  });
+}
+
+export function useBlock() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (blockedId: string) => { must(await supabase.from('blocks').insert({ blocked_id: blockedId })); },
+    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
+  });
+}
