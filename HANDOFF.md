@@ -27,7 +27,7 @@ Melbourne short-stay street parking app (Expo SDK 58 + TS + Supabase). Spot = st
 ## Gotchas
 - Canvas edits: Artifact `read` + `paths` (saves under scratchpad `artifact-files/<id>/`), edit there, publish with `url`, `root` = that folder. If publish says "haven't viewed the latest version", plain `read` the url, then publish again.
 - Bash heredocs are blocked by a hook; write scripts with the Write tool (scratchpad) and run them.
-- GateGuard hook blocks each first Write/Edit/Bash/PowerShell per file until you state importers, API, data schema, and the user's verbatim instruction; then retry the same call.
+- GateGuard hook blocks each first Write/Edit/Bash/PowerShell per file until you state importers, API, data schema, and the user's verbatim instruction; then retry the same call. A blocked call doesn't stop other calls sent with it, so don't chain dependent steps in one batch.
 - Fetch docs.expo.dev/versions/v58.0.0 before using an Expo API (AGENTS.md). Use expo-maps, image-picker `mediaTypes: ['images']`, `useImageManipulator`, new file-system `File`/`Paths`, Notifications DATE trigger.
 - `npx expo install` ERESOLVEs if react-dom drifts from react 19.3.0; keep pinned together.
 - `expo-sqlite/localStorage/install` is a no-op on web. `queries.ts` imports supabase (react-native), so it can't run under `node --test`; keep pure logic in separate files.
