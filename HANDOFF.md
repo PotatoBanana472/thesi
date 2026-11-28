@@ -18,9 +18,10 @@ Melbourne short-stay street parking app (Expo SDK 58 + TS + Supabase). Spot = st
 1. ~~Accounts~~ done 2026-11-28: Supabase project (Sydney), 0001 + 0002 applied, `.env.local` filled (URL, publishable, secret, Maps key; share URL still empty).
 2. ~~Import~~ done 2026-11-28: 663 upserted, 0 removed; anon `spots_in_bbox` over CBD returns rows. Still to do: weekly schedule (GitHub Actions cron once a remote exists).
 3. ~~Generate `.expo/types`~~ done 2026-11-28: tsc clean with typed routes.
-4. EAS dev build; walk every screen on a phone (map pins, check in → reminder, post with photo, report/block, sign-in).
+4. EAS dev build (Android; EAS logged in as potatobanana472; no eas.json/expo-dev-client yet). Steps per docs: `npx expo install expo-dev-client`; eas.json `development` profile {developmentClient: true, distribution: internal, environment: development, android.buildType apk}; `.env.local` is NOT uploaded, so `eas env:set --name GOOGLE_MAPS_ANDROID_KEY --value <key> --environment development --visibility sensitive` (read value from .env.local, don't print it); check `extra.eas.projectId` lands in config (app.config.ts; `eas init`); `npx eas-cli@latest build --platform android --profile development`; then `npx expo start`. Then walk every screen on a phone (map pins, check in → reminder, post with photo, report/block, sign-in).
 5. Deploy `web/` to Vercel (root `web`; env `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`), set `EXPO_PUBLIC_SHARE_BASE_URL`.
 6. Later: decode QP/FP15/FP1P/FP2P/SP from a real sign (13 zones skipped); import `sign-panels-non-parking` (no stopping/clearway); live sensor "N of M free"; offset overlapping pins.
+6b. Prices, Waze-style (user wants it): one user reports price + pay method (CoM = EasyPark, 15 min free in green bays) per spot, others confirm/dispute in one tap (best right after check-in); show "confirmed by N · Xd ago", stale when disputed. Reuse spot_votes pattern; seed from CoM kerbside fees page (rates conflict across sources: $4 vs $7/hr peak, so store with last-checked date). NOT a full car-park/garage price DB (Parkopedia's job, scraping ToS).
 7. Name: IP Australia class 9 search for "Ticked" + domain. Bundle id/package = `com.pascal.ticked` (public, permanent once published).
 
 ## Gotchas
