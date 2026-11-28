@@ -8,7 +8,7 @@ import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useMyCheckIn, useMyVote, useSavedIds, useSession, useSpot, useToggleSave, useVote } from '../../queries.ts';
 import { confirmedLabel, evaluate, formatUntil, moveBy, verdictText } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
-import { Button, Card, Chip, Disclaimer, Header, IconButton, RuleRow, StateView, T } from '../../ui/index.tsx';
+import { Button, Card, Chip, Disclaimer, Header, IconButton, OFFICIAL_DISCLAIMER, RuleRow, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 const AUTO_CHECKOUT_MS = 4 * 3600_000;
@@ -92,11 +92,11 @@ export default function SpotScreen() {
             onPress={() => { if (requireAuth()) castVote.mutate('outdated'); }} />
           <View style={{ flex: 1 }} />
           <Pressable accessibilityRole="link" hitSlop={12}
-            onPress={() => { if (requireAuth()) router.push({ pathname: '/report', params: { spotId: String(sp.id), userId: sp.created_by } }); }}>
+            onPress={() => { if (requireAuth()) router.push({ pathname: '/report', params: { spotId: String(sp.id), userId: sp.created_by ?? undefined } }); }}>
             <T size="sm" color={colors.textMuted}>Report</T>
           </Pressable>
         </View>
-        <View style={{ paddingHorizontal: space(2) }}><Disclaimer /></View>
+        <View style={{ paddingHorizontal: space(2) }}><Disclaimer text={sp.official ? OFFICIAL_DISCLAIMER : undefined} /></View>
       </ScrollView>
 
       <View style={[s.bar, { paddingBottom: insets.bottom + space(1) }]}>

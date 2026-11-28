@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { deleteAccount, errorText, signOut } from '../features/actions.ts';
 import { useSession } from '../queries.ts';
 import { colors, space } from '../theme.ts';
-import { Button, Card, Disclaimer, Header, T } from '../ui/index.tsx';
+import { Button, Card, Disclaimer, Header, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
 
 function Row({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -56,7 +56,10 @@ export default function SettingsScreen() {
           )}
           {error && <T size="sm" color={colors.signNo}>{error}</T>}
         </Card>
-        <View style={{ paddingHorizontal: space(2) }}><Disclaimer /></View>
+        <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
+          <Disclaimer />
+          <Disclaimer text={OPEN_DATA_CREDIT} />
+        </View>
       </ScrollView>
     </View>
   );

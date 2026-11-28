@@ -114,6 +114,9 @@ export function RuleRow({ rule, active }: { rule: Rule; active?: boolean }) {
 // ---------- chrome ----------
 
 export const DISCLAIMER = 'Posted by users. May be wrong or out of date. Always check the sign.';
+// CC BY 4.0 attribution for imported spots (scripts/import-com.ts).
+export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0).';
+export const OFFICIAL_DISCLAIMER = 'From City of Melbourne open data. May be out of date. Always check the sign.';
 
 export function Disclaimer({ text = DISCLAIMER }: { text?: string }) {
   return <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>{text}</T>;

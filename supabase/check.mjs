@@ -1,15 +1,17 @@
-// Applies the migration to PGlite with minimal Supabase stubs, then exercises the flows.
+// Applies the migrations (in argv order) to PGlite with minimal Supabase stubs, then exercises the flows.
+// node supabase/check.mjs supabase/migrations/*.sql
 import { PGlite } from '@electric-sql/pglite'
 import { postgis } from '@electric-sql/pglite-postgis'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const db = new PGlite({ extensions: { postgis } })
-const migration = readFileSync(process.argv[2], 'utf8')
+const migration = process.argv.slice(2).map((f) => readFileSync(f, 'utf8')).join('\n')
 
 await db.exec(`
   create schema extensions;
-  create role anon nologin; create role authenticated nologin;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin;
+  grant usage on schema public to service_role;
   create schema auth;
   create table auth.users (id uuid primary key);
   create function auth.uid() returns uuid language sql stable as
@@ -119,5 +121,31 @@ await fails(as(D, `select public.create_spot('Banned user', $1, $2, 1::smallint,
 await as(A, `select public.delete_account()`)
 assert.equal((await db.query(`select count(*)::int n from public.spots`)).rows[0].n, 0)
 assert.equal((await db.query(`select count(*)::int n from public.profiles where id = $1`, [A])).rows[0].n, 0)
+
+// official import (0002): service_role only; upsert keeps ids, replaces rules, drops missing spots to 'removed'
+const METER = { type: 'metered', days: [1, 2, 3, 4, 5], start_time: '07:00', end_time: '19:00', max_stay_min: 120 }
+const LZ = { type: 'loading', days: [1, 2, 3, 4, 5], start_time: '07:00', end_time: '09:00', max_stay_min: null }
+const off = (ref, rules) => ({ ref, label: 'Lygon Street between Grattan and Elgin', lat: LYGON.lat, lng: LYGON.lng, approx_bays: 6, rules })
+async function importAs(role, spots) {
+  await db.exec(`set role ${role}`)
+  try { return (await db.query(`select public.import_official($1::jsonb) r`, [JSON.stringify(spots)])).rows[0].r } finally { await db.exec('reset role') }
+}
+const status = async (ref) => (await db.query(`select id, status from public.spots where official_ref = $1`, [ref])).rows[0]
+await fails(importAs('authenticated', [off('com:1:1', [METER])]), /permission denied/)
+await fails(importAs('anon', [off('com:1:1', [METER])]), /permission denied/)
+assert.deepEqual(await importAs('service_role', [off('com:1:1', [METER]), off('com:2:1', [METER])]), { upserted: 2, removed: 0 })
+const offCard = (await as(null, `select * from public.spots_in_bbox(144.96, -37.80, 144.97, -37.79)`))[0].spots_in_bbox
+assert.equal(offCard.official, true)
+assert.equal(offCard.created_by, null)
+assert.equal(offCard.rules.length, 1)
+const first = await status('com:1:1')
+await db.query(`update public.spots set status = 'hidden' where official_ref = 'com:1:1'`) // hidden by votes
+assert.deepEqual(await importAs('service_role', [off('com:1:1', [METER, LZ])]), { upserted: 1, removed: 1 })
+assert.deepEqual(await status('com:1:1'), { ...first, status: 'hidden' }, 'same id, stays hidden')
+assert.equal((await db.query(`select count(*)::int n from public.spot_rules where spot_id = $1`, [first.id])).rows[0].n, 2, 'rules replaced')
+assert.equal((await status('com:2:1')).status, 'removed')
+await importAs('service_role', [off('com:1:1', [METER]), off('com:2:1', [METER])])
+assert.equal((await status('com:2:1')).status, 'active', 'reappearing spot comes back')
+await fails(db.query(`insert into public.spots (label, location, approx_bays) values ('No owner', extensions.st_point(0, 0, 4326)::extensions.geography, 1)`), /check constraint|not-null/)
 
 console.log('all database checks passed')

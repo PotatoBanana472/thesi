@@ -13,8 +13,9 @@ export const SpotCard = z.object({
   lng: z.number(),
   approx_bays: z.number(),
   sign_photo_path: z.string().nullable(),
-  created_by: z.string(),
+  created_by: z.string().nullable(), // null for official (City of Melbourne) spots
   created_at: z.string(),
+  official: z.boolean(),
   rules: z.array(RuleSchema),
   occupied: z.number(),
   accurate: z.number(),

@@ -73,6 +73,6 @@ export default async function handler(req, res) {
 ${photo ? `<img src="${esc(photo)}" alt="Photo of the parking sign">` : ''}</section>
 <a class="btn" href="parkingapp://spot/${id}">Open in the app</a>
 <a class="link" href="https://maps.apple.com/?daddr=${Number(sp.lat)},${Number(sp.lng)}">Directions</a>
-<p class="muted">Posted by drivers. Always check the sign on the street; it is the rule that counts.</p>`,
+<p class="muted">${sp.official ? 'Contains City of Melbourne open data (CC BY 4.0). May be out of date.' : 'Posted by drivers.'} Always check the sign on the street; it is the rule that counts.</p>`,
   }));
 }

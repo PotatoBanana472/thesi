@@ -1,0 +1,128 @@
+// City of Melbourne open data -> official spots. CC BY 4.0: credit "Contains City of Melbourne open data".
+// Run weekly: npm run import:com [-- --dry-run]. Needs EXPO_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
+// (service key stays on the machine that runs this, never in the app or an EXPO_PUBLIC_ var).
+import { RuleSchema, type Rule } from '../src/rules.ts'
+
+const BASE = 'https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets'
+
+type Plate = { parkingzone: number; restriction_days: string; time_restrictions_start: string; time_restrictions_finish: string; restriction_display: string }
+type Link = { parkingzone: number; onstreet: string | null; streetfrom: string | null; streetto: string | null; segment_id: number }
+type Sensor = { zone_number: number | null; kerbsideid: number | null; location: { lat: number; lon: number } }
+type Bay = { roadsegmentid: number; kerbsideid: string | null; latitude: number; longitude: number }
+export type Feed = { plates: Plate[]; links: Link[]; sensors: Sensor[]; bays: Bay[] }
+export type OfficialSpot = { ref: string; label: string; lat: number; lng: number; approx_bays: number; rules: Rule[] }
+
+const DOW: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }
+
+/** "Mon-Fri" -> [1..5], "Sat" -> [6]. null if unreadable. */
+export function parseDays(s: string): number[] | null {
+  const [a, b = a] = s.split('-').map((x) => DOW[x.trim()])
+  if (!a || !b || b < a) return null
+  return Array.from({ length: b - a + 1 }, (_, i) => a + i)
+}
+
+/** One sign plate -> a rule, or null for codes we can't read yet (QP, FP15, SP: check against a real sign first). */
+export function parsePlate(p: Plate): Rule | null {
+  const code = p.restriction_display.trim()
+  const timed = /^(MP)?(\d+)P$/.exec(code) // MP2P meter 2P, 2P
+  const type = timed ? (timed[1] ? 'metered' : 'timed')
+    : /^LZ\d+$/.test(code) ? 'loading' // max stay applies to commercial vehicles only
+    : code === 'PP' ? 'permit'
+    : /^DP\d+P$/.test(code) ? 'disabled'
+    : null
+  const days = parseDays(p.restriction_days)
+  if (!type || !days) return null
+  const r = RuleSchema.safeParse({
+    type, days,
+    start_time: p.time_restrictions_start.slice(0, 5),
+    end_time: p.time_restrictions_finish.slice(0, 5),
+    max_stay_min: timed ? Number(timed[2]) * 60 : null,
+    public_holidays_excepted: false, // feed doesn't say; assume the sign applies (the cautious reading)
+  })
+  return r.success ? r.data : null
+}
+
+const centroid = (pts: { lat: number; lng: number }[]) => ({
+  lat: pts.reduce((s, p) => s + p.lat, 0) / pts.length,
+  lng: pts.reduce((s, p) => s + p.lng, 0) / pts.length,
+})
+
+const group = <T, K>(xs: T[], key: (x: T) => K) => {
+  const m = new Map<K, T[]>()
+  for (const x of xs) m.set(key(x), [...(m.get(key(x)) ?? []), x])
+  return m
+}
+
+/** One spot per (zone, street segment). Zones with any unreadable plate are skipped whole, so no spot shows half its rules. */
+export function transform({ plates, links, sensors, bays }: Feed): { spots: OfficialSpot[]; skipped: string[] } {
+  const skipped: string[] = []
+  const rulesByZone = new Map<number, Rule[]>()
+  for (const [zone, ps] of group(plates, (p) => p.parkingzone)) {
+    const rules = ps.map(parsePlate)
+    const bad = ps.filter((_, i) => !rules[i]).map((p) => p.restriction_display)
+    if (bad.length) skipped.push(`zone ${zone}: unreadable ${[...new Set(bad)].join(', ')}`)
+    else rulesByZone.set(zone, rules as Rule[])
+  }
+
+  const segOfKerb = new Map(bays.filter((b) => b.kerbsideid).map((b) => [Number(b.kerbsideid), b.roadsegmentid]))
+  const baysBySeg = group(bays, (b) => b.roadsegmentid)
+  const sensorsByZone = group(sensors.filter((s) => s.zone_number && s.location), (s) => s.zone_number!)
+  const linksByZone = group(links, (l) => l.parkingzone)
+  const zonesBySeg = group(links, (l) => l.segment_id)
+
+  const spots: OfficialSpot[] = []
+  for (const l of links) {
+    const rules = rulesByZone.get(l.parkingzone)
+    if (!rules || !l.onstreet) continue
+    // Best pin: this zone's sensor bays on this segment, else all its sensor bays (one-segment zone),
+    // else the middle of every bay on the segment.
+    const zoneSensors = sensorsByZone.get(l.parkingzone) ?? []
+    let sensed = zoneSensors.filter((s) => s.kerbsideid != null && segOfKerb.get(s.kerbsideid) === l.segment_id)
+    if (!sensed.length && linksByZone.get(l.parkingzone)!.length === 1) sensed = zoneSensors
+    const segBays = baysBySeg.get(l.segment_id) ?? []
+    // ponytail: zones sharing a segment with no sensors get the same pin; offset by kerb side if it gets crowded.
+    const pts = sensed.length ? sensed.map((s) => ({ lat: s.location.lat, lng: s.location.lon }))
+      : segBays.map((b) => ({ lat: b.latitude, lng: b.longitude }))
+    if (!pts.length) { skipped.push(`zone ${l.parkingzone} segment ${l.segment_id}: no bay locations`); continue }
+    const bayCount = sensed.length || Math.round(segBays.length / zonesBySeg.get(l.segment_id)!.length)
+    spots.push({
+      ref: `com:${l.parkingzone}:${l.segment_id}`,
+      label: (l.streetfrom && l.streetto ? `${l.onstreet} between ${l.streetfrom} and ${l.streetto}` : l.onstreet).slice(0, 120),
+      ...centroid(pts),
+      approx_bays: Math.min(50, Math.max(1, bayCount)),
+      rules,
+    })
+  }
+  return { spots, skipped }
+}
+
+async function fetchDataset<T>(id: string): Promise<T[]> {
+  const res = await fetch(`${BASE}/${id}/exports/json`)
+  if (!res.ok) throw new Error(`${id}: HTTP ${res.status}`)
+  return res.json() as Promise<T[]>
+}
+
+async function main() {
+  const [plates, links, sensors, bays] = await Promise.all([
+    fetchDataset<Plate>('sign-plates-located-in-each-parking-zone'),
+    fetchDataset<Link>('parking-zones-linked-to-street-segments'),
+    fetchDataset<Sensor>('on-street-parking-bay-sensors'),
+    fetchDataset<Bay>('on-street-parking-bays'),
+  ])
+  const { spots, skipped } = transform({ plates, links, sensors, bays })
+  console.log(`${spots.length} spots, ${spots.reduce((n, s) => n + s.rules.length, 0)} rules; skipped ${skipped.length}`)
+  for (const s of skipped) console.log(`  skipped ${s}`)
+  // A broken or half-empty feed would otherwise mark every official spot removed.
+  if (spots.length < 500) throw new Error(`Only ${spots.length} spots; feed looks broken, not importing`)
+  if (process.argv.includes('--dry-run')) return
+
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) throw new Error('Set EXPO_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+  const { createClient } = await import('@supabase/supabase-js')
+  const db = createClient(url, key, { auth: { persistSession: false } })
+  const { data, error } = await db.rpc('import_official', { p_spots: spots })
+  if (error) throw error
+  console.log('imported', data)
+}
+
+if (import.meta.main) await main()
