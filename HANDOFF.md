@@ -14,13 +14,14 @@ Melbourne short-stay street parking app (Expo SDK 58 + TS + Supabase). Spot = st
   - Checked in: tinted countdown hero; car photo + "Where I parked" in one card.
   - Where I parked = menu entry + "Parked · 1h52 left" map chip while checked in (chip opens `parked`). Chip not drawn in canvas; build it anyway.
 
+- e5efe3e: `rules.ts` + `stayLabel`, `duration(until)` ("1h52"), `reminderAt(until)` (10 min early; tested). `src/ui/index.tsx`: `T` (only text comp: 4 sizes, tabular), `Button` (primary/secondary, loading), `SignGlyph` (40x48 plate, ring+slash for no_parking/no_stopping/clearway, no captions: row text names the type), `RuleRow` (`active` tint). `src/hooks/useLocation.ts`: `{coords, locate(), locating, error, granted}`. `src/hooks/useNotifications.ts`: `setupNotifications()`, `useNotificationTaps()` (data.url -> router.push), `scheduleMoveCarReminder(until, label)`, `cancelMoveCarReminder()`. `src/parked.ts`: localStorage `parked` + photo copied into `Paths.document`; `useParked`, `setParked`, `setParkedNote`, `setParkedPhoto`, `clearParked`.
+
 ## State
-- `npm test` 15/15 pass, `npx tsc --noEmit` clean. `npx expo lint` never run.
-- `src/app/`, `src/ui/`, `src/features/` are EMPTY; the app does not run yet.
+- `npm test` 17/17 pass, `npx tsc --noEmit` clean. `npx expo lint` never run.
+- `src/app/`, `src/features/` EMPTY; app does not run yet. Step-1 code never run on a device.
 
 ## Next
-1. `src/ui/` (sign glyphs, Button, RuleRow) using `src/theme.ts`; `src/hooks/useLocation`, `src/hooks/useNotifications`, `src/parked.ts`.
-2. Screens in `src/app/` (logic in `src/features/`) matching canvas v7: `_layout` (QueryClientProvider), `index` (map + parked chip), `spot/[id]`, `post`, `parked`, `saved`, `settings`, `sign-in`, `report`.
+1. Screens (reminder until = min(verdict.until, checkIn.expires_at); cancel it on check-out) in `src/app/` (logic in `src/features/`) matching canvas v7: `_layout` (QueryClientProvider), `index` (map + parked chip), `spot/[id]`, `post`, `parked`, `saved`, `settings`, `sign-in`, `report`.
 2. `web/` share page; then tsc, lint, test.
 
 ## Gotchas
