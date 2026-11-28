@@ -21,7 +21,7 @@ Melbourne short-stay street parking app (Expo SDK 58 + TS + Supabase). Spot = st
 4. EAS dev build; walk every screen on a phone (map pins, check in → reminder, post with photo, report/block, sign-in).
 5. Deploy `web/` to Vercel (root `web`; env `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`), set `EXPO_PUBLIC_SHARE_BASE_URL`.
 6. Later: decode QP/FP15/FP1P/FP2P/SP from a real sign (13 zones skipped); import `sign-panels-non-parking` (no stopping/clearway); live sensor "N of M free"; offset overlapping pins.
-7. Name: IP Australia class 9 search for "Ticked" + domain. Replace placeholder bundle id/package `com.example.parking` before the first EAS build (permanent once published).
+7. Name: IP Australia class 9 search for "Ticked" + domain. Bundle id/package = `com.pascal.ticked` (public, permanent once published).
 
 ## Gotchas
 - GateGuard hook blocks each first Write/Edit/Bash per file until you state facts (callers, no duplicate, data schema, user's verbatim instruction); then retry. Bash heredocs blocked; use Write/Edit.

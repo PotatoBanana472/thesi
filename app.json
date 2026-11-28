@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.example.parking",
+      "bundleIdentifier": "com.pascal.ticked",
       "usesAppleSignIn": true
     },
     "android": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.example.parking"
+      "package": "com.pascal.ticked"
     },
     "web": {
       "favicon": "./assets/favicon.png"
