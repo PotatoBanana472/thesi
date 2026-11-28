@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Parking",
-    "slug": "parking-app",
+    "name": "Ticked",
+    "slug": "ticked",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -44,7 +44,7 @@
       ],
       "expo-notifications"
     ],
-    "scheme": "parkingapp",
+    "scheme": "ticked",
     "experiments": {
       "typedRoutes": true
     }

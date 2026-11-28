@@ -1,37 +1,37 @@
 # Handoff (2026-11-28)
 
 ## Goal
-Melbourne short-stay street parking app (Expo SDK 58 + TS + Supabase). Spot = street segment (pin + label + approx_bays). Browse signed out; sign in to post / check in / vote / save / report. v1: map, post spot (sign photo + structured rules), check in/out (auto-release 4 h), move-car reminder, saved, where-I-parked (device only), share link (Vercel page), confirm/flag, disclaimer + report + block.
+Melbourne short-stay street parking app (Expo SDK 58 + TS + Supabase). Spot = street segment (pin + label + approx_bays + rules). Browse signed out; sign in to post / check in / vote / save / report. Name: **Ticked** (store: "Ticked: Melbourne Parking"; scheme `ticked://`). Picked 2026-11-28 after web checks: Kerb = existing AU parking app, Parkify taken in IN/CA, Until too bland. No formal trademark/domain check yet.
 
 ## Done
-- Data/logic layer (git log up to 10db03c): `rules.ts`, `geo.ts`, `holidays.ts`, `queries.ts`, `parked.ts`, hooks, `features/actions.ts`, `features/Map.tsx`, `ui/index.tsx`, migration 0001.
-- 072f692, all v1 screens in `src/app/`: `_layout`, `index` (map + `features/SpotSheet.tsx`), `spot/[id]`, `parked`, `post` (+ `features/RuleEditor.tsx`), `saved`, `settings`, `sign-in`, `report`.
-- 072f692, `web/` Vercel share page: `api/s.js` server-renders `/s/:id` (rewrite in `vercel.json`) via the `get_spot` RPC. It has OG tags, rules, the sign photo, an "Open in the app" link (`parkingapp://spot/:id`) and Directions. It keeps its own copy of `formatRule`; `web/api/s.test.js` fails if that drifts from `src/rules.ts`.
-- ESLint set up (`eslint.config.js`). Design canvas v7: https://claude.ai/artifact/XrQZXs3u3FAK4uP9asxEP3
+- Data/logic layer + all v1 screens (`src/app/`) + Vercel share page `web/api/s.js` (10db03c, 072f692). Design canvas: https://claude.ai/artifact/XrQZXs3u3FAK4uP9asxEP3
+- 164b36c City of Melbourne open-data import:
+  - `supabase/migrations/0002_official_spots.sql`: `created_by` nullable, `official_ref` unique (`com:<zone>:<segment>`), `official` in spot_card, `import_official(jsonb)` RPC (service_role only; upsert, replace rules, missing → 'removed', hidden stays hidden).
+  - `scripts/import-com.ts`: fetches 4 CoM datasets, one spot per (zone, segment). Live dry run: 663 spots, 1,893 rules, 16 skipped.
+  - CC BY attribution: settings, spot screen (official disclaimer), share page footer.
 
 ## State
-- `npm test` 24/24, `npx tsc --noEmit` clean, `npx expo lint` 0 errors. The 3 `no-redeclare` warnings come from the zod schema+type same-name pattern and are fine.
-- App NEVER run on a device. Typed routes not generated. Share page not deployed.
+- `npm test` 27/27; DB check passes on both migrations; tsc clean; lint 0 errors (3 known no-redeclare warnings).
+- Import never run against a real DB (no Supabase project yet). App never run on a device. Share page not deployed. No git remote.
 
 ## Next
-1. Run `npx expo start` once to generate `.expo/types`, then fix any route typos tsc reports.
-2. Make a dev build (`eas build --profile development`); expo-maps, notifications and Apple sign-in need native code. Walk every screen on a phone:
-   - map pins
-   - check in → parked → the reminder fires
-   - post a spot with a photo
-   - report and block
-   - sign in both ways
-3. Deploy `web/` to Vercel (root dir `web`; env `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`). Then set `EXPO_PUBLIC_SHARE_BASE_URL=https://<domain>/s/`.
+1. User creates accounts: Supabase project (apply 0001 + 0002, fill `.env.local` from `.env.example` incl. `SUPABASE_SERVICE_ROLE_KEY`), Google Maps Android key.
+2. `npm run import:com -- --dry-run`, then without the flag. Schedule weekly (GitHub Actions cron once a remote exists).
+3. ~~Generate `.expo/types`~~ done 2026-11-28: tsc clean with typed routes.
+4. EAS dev build; walk every screen on a phone (map pins, check in → reminder, post with photo, report/block, sign-in).
+5. Deploy `web/` to Vercel (root `web`; env `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`), set `EXPO_PUBLIC_SHARE_BASE_URL`.
+6. Later: decode QP/FP15/FP1P/FP2P/SP from a real sign (13 zones skipped); import `sign-panels-non-parking` (no stopping/clearway); live sensor "N of M free"; offset overlapping pins.
+7. Name: IP Australia class 9 search for "Ticked" + domain. Replace placeholder bundle id/package `com.example.parking` before the first EAS build (permanent once published).
 
 ## Gotchas
-- GateGuard hook blocks each first Write/Edit/Bash per file until you state importers, API, data schema, and the user's verbatim instruction; then retry. Send independent writes together, state facts once, resend.
-- Bash heredocs blocked by a hook; use Write/Edit.
-- Fetch docs.expo.dev/versions/v58.0.0 before new Expo APIs (AGENTS.md). expo-maps: AppleMaps needs iOS 17, `onAnnotationClick` iOS 18; Google markers can't be coloured without an icon.
-- `npx expo install` ERESOLVEs if react-dom drifts from react 19.3.0. `queries.ts` imports supabase, so it can't run under `node --test`; keep pure logic separate. New tests go in the `test` script explicitly.
-- Evaluate the verdict at check-in time (`checkInUntil`), not now, or the limit slides.
-- eslint `import/namespace` gives a false positive on `Notifications.AndroidImportance` (re-exported via `export *`); it's disabled inline.
-- Never touch `ios/`/`android/`; use EAS. Postgres: revoke function execution from `public, anon`. DB check: `node supabase/check.mjs supabase/migrations/0001_init.sql`.
-- Design rules: no emoji, gradients or celebrations; 8 pt grid; 4 font sizes, 2 weights; tabular digits; red only for no stopping/clearway/can't-park; 44 pt+ targets; thumb-zone actions; loading/error/empty states.
+- GateGuard hook blocks each first Write/Edit/Bash per file until you state facts (callers, no duplicate, data schema, user's verbatim instruction); then retry. Bash heredocs blocked; use Write/Edit.
+- DB check: `node supabase/check.mjs supabase/migrations/0001_init.sql supabase/migrations/0002_official_spots.sql`; needs `npm i --no-save --legacy-peer-deps @electric-sql/pglite @electric-sql/pglite-postgis` (not a dependency).
+- CoM data: `MP2P` = meter + 2P (regex `^(MP)?(\d+)P$`); bays' `kerbsideid` is a string, sensors' a number. Public holidays assumed to apply. Import refuses < 500 spots (broken-feed guard).
+- Service key only in a non-`EXPO_PUBLIC_` env var, never in the app.
+- Fetch docs.expo.dev/versions/v58.0.0 before new Expo APIs. expo-maps: AppleMaps iOS 17, `onAnnotationClick` iOS 18, Google markers can't be coloured without an icon. `npx expo install` ERESOLVEs if react-dom drifts from react 19.3.0.
+- `queries.ts` imports supabase → can't run under `node --test`; add new tests to the `test` script explicitly.
+- Evaluate verdict at check-in time. Never touch `ios/`/`android/`. Revoke function execution from `public, anon`. eslint `import/namespace` false positive disabled inline.
+- Design rules: no emoji/gradients/celebrations; 8 pt grid; 4 font sizes, 2 weights; tabular digits; red only for can't-park; 44 pt+ targets.
 
 ## Key files
-`src/app/*`, `src/features/actions.ts`, `src/features/Map.tsx`, `src/ui/index.tsx`, `src/queries.ts`, `src/rules.ts`, `web/api/s.js`
+`scripts/import-com.ts`, `supabase/migrations/*.sql`, `supabase/check.mjs`, `src/rules.ts`, `src/queries.ts`, `src/app/*`, `web/api/s.js`
