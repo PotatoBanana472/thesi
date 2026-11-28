@@ -154,9 +154,13 @@ export function formatDays(days: number[]): string {
 
 const shortTime = (s: string) => s.slice(0, 5)
 
+/** "2P", "30min", "" for no max stay. */
+export const stayLabel = (r: Rule) =>
+  r.max_stay_min === null ? '' : r.max_stay_min % 60 === 0 ? `${r.max_stay_min / 60}P` : `${r.max_stay_min}min`
+
 /** Reads like the sign: "2P Meter 08:00–18:00 Mon–Fri" */
 export function formatRule(r: Rule): string {
-  const stay = r.max_stay_min === null ? '' : r.max_stay_min % 60 === 0 ? `${r.max_stay_min / 60}P` : `${r.max_stay_min}min`
+  const stay = stayLabel(r)
   const time = r.start_time === r.end_time ? 'Anytime' : `${shortTime(r.start_time)}–${shortTime(r.end_time)}`
   return [stay, TYPE_LABEL[r.type], time, formatDays(r.days), r.public_holidays_excepted ? '(not public hols)' : '']
     .filter(Boolean).join(' ')
@@ -175,6 +179,18 @@ export function formatUntil(d: Date, now: Date = new Date()): string {
 export function pinLabel(v: Verdict, now: Date = new Date()): string {
   if (!v.canPark) return TYPE_LABEL[v.because]
   if (v.until === null) return v.metered ? 'Meter' : 'No limit'
-  const mins = Math.round((v.until.getTime() - now.getTime()) / 60_000)
+  return duration(v.until, now)
+}
+
+/** Time left until `until`, floored at 0: "2h", "1h52", "8m". */
+export function duration(until: Date, now: Date = new Date()): string {
+  const mins = Math.max(0, Math.round((until.getTime() - now.getTime()) / 60_000))
   return mins >= 60 ? `${Math.floor(mins / 60)}h${mins % 60 ? String(mins % 60).padStart(2, '0') : ''}` : `${mins}m`
+}
+
+/** When to send the move-car reminder: `leadMin` before `until`, or in a minute if that's already past; null once `until` has gone. */
+export function reminderAt(until: Date, now: Date = new Date(), leadMin = 10): Date | null {
+  const t = now.getTime()
+  if (until.getTime() <= t + 60_000) return null
+  return new Date(Math.max(until.getTime() - leadMin * 60_000, t + 60_000))
 }

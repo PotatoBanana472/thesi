@@ -1,0 +1,44 @@
+// Foreground location: last known fix first (fast), then a fresh one. No background tracking.
+import { useCallback, useEffect, useState } from 'react';
+import * as Location from 'expo-location';
+
+export type Coords = { lat: number; lng: number; accuracy: number | null };
+
+const toCoords = (l: Location.LocationObject): Coords =>
+  ({ lat: l.coords.latitude, lng: l.coords.longitude, accuracy: l.coords.accuracy ?? null });
+
+/** `locate()` asks for permission if needed and resolves to the fresh fix (or null if denied/failed). */
+export function useLocation() {
+  const [permission, requestPermission] = Location.useForegroundPermissions();
+  const [coords, setCoords] = useState<Coords | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const locate = useCallback(async (): Promise<Coords | null> => {
+    setError(null);
+    let granted = permission?.granted;
+    if (!granted) {
+      if (permission && !permission.canAskAgain) { setError('Location is off for this app. Turn it on in Settings.'); return null; }
+      granted = (await requestPermission()).granted;
+      if (!granted) { setError('Location permission denied.'); return null; }
+    }
+    setLocating(true);
+    try {
+      const last = await Location.getLastKnownPositionAsync({ maxAge: 60_000, requiredAccuracy: 100 });
+      if (last) setCoords(toCoords(last));
+      const fresh = toCoords(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }));
+      setCoords(fresh);
+      return fresh;
+    } catch {
+      setError("Couldn't get your location.");
+      return null;
+    } finally {
+      setLocating(false);
+    }
+  }, [permission, requestPermission]);
+
+  // Already granted from a previous run: show the user dot without prompting.
+  useEffect(() => { if (permission?.granted && !coords) locate(); }, [permission?.granted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { coords, locate, locating, error, granted: !!permission?.granted };
+}

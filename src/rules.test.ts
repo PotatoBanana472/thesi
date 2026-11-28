@@ -1,7 +1,24 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { evaluate, formatRule, pinLabel, RuleSchema, type Rule } from './rules.ts'
+import { duration, evaluate, formatRule, pinLabel, reminderAt, RuleSchema, type Rule } from './rules.ts'
+
+test('duration: "1h52", "2h", "8m", never negative', () => {
+  const now = new Date('2026-11-30T01:00:00Z')
+  const plus = (m: number) => new Date(now.getTime() + m * 60_000)
+  assert.equal(duration(plus(112), now), '1h52')
+  assert.equal(duration(plus(120), now), '2h')
+  assert.equal(duration(plus(8), now), '8m')
+  assert.equal(duration(plus(-5), now), '0m')
+})
+
+test('reminderAt: 10 min early, else in a minute, else none', () => {
+  const now = new Date('2026-11-30T01:00:00Z')
+  const plus = (m: number) => new Date(now.getTime() + m * 60_000)
+  assert.equal(reminderAt(plus(60), now)?.toISOString(), plus(50).toISOString())
+  assert.equal(reminderAt(plus(5), now)?.toISOString(), plus(1).toISOString())
+  assert.equal(reminderAt(plus(1), now), null)
+})
 
 const AEDT = (s: string) => new Date(`${s}+11:00`) // Melbourne summer time
 const rule = (r: Partial<Rule>): Rule => ({
