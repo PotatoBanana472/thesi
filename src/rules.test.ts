@@ -1,0 +1,101 @@
+// Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { evaluate, formatRule, pinLabel, RuleSchema, type Rule } from './rules.ts'
+
+const AEDT = (s: string) => new Date(`${s}+11:00`) // Melbourne summer time
+const rule = (r: Partial<Rule>): Rule => ({
+  type: 'timed', days: [1, 2, 3, 4, 5], start_time: '08:00', end_time: '18:00',
+  max_stay_min: 120, public_holidays_excepted: false, ...r,
+})
+const TWO_P = rule({})
+const until = (rules: Rule[], at: Date) => evaluate(rules, at).until?.toISOString() ?? null
+
+// 2026-11-30 is a Monday.
+test('2P mid-window: two hours from now', () => {
+  assert.equal(until([TWO_P], AEDT('2026-11-30T10:00')), AEDT('2026-11-30T12:00').toISOString())
+})
+
+test('parked before the window: clock starts when the restriction does', () => {
+  assert.equal(until([TWO_P], AEDT('2026-11-30T07:00')), AEDT('2026-11-30T10:00').toISOString())
+})
+
+test('parked late: limit lands next morning', () => {
+  assert.equal(until([TWO_P], AEDT('2026-11-30T17:00')), AEDT('2026-12-01T10:00').toISOString())
+})
+
+test('Friday evening: free all weekend, limit Monday 10:00', () => {
+  assert.equal(until([TWO_P], AEDT('2026-12-04T17:00')), AEDT('2026-12-07T10:00').toISOString())
+})
+
+test('clearway cuts the stay short, then blocks', () => {
+  const rules = [TWO_P, rule({ type: 'clearway', start_time: '16:30', end_time: '18:30', max_stay_min: null })]
+  const v = evaluate(rules, AEDT('2026-11-30T15:00'))
+  assert.ok(v.canPark)
+  assert.equal(v.until?.toISOString(), AEDT('2026-11-30T16:30').toISOString())
+  assert.equal(v.limitedBy?.type, 'clearway')
+  const blocked = evaluate(rules, AEDT('2026-11-30T17:00'))
+  assert.deepEqual(blocked, { canPark: false, because: 'clearway', until: AEDT('2026-11-30T18:30') })
+})
+
+test('no stopping anytime: blocked with no end', () => {
+  const v = evaluate([rule({ type: 'no_stopping', days: [1, 2, 3, 4, 5, 6, 7], start_time: '00:00', end_time: '00:00', max_stay_min: null })], AEDT('2026-11-30T12:00'))
+  assert.deepEqual(v, { canPark: false, because: 'no_stopping', until: null })
+})
+
+test('strictest overlapping block wins', () => {
+  const rules = [
+    rule({ type: 'loading', max_stay_min: null }),
+    rule({ type: 'no_stopping', start_time: '07:00', end_time: '09:00', max_stay_min: null }),
+  ]
+  const v = evaluate(rules, AEDT('2026-11-30T08:30'))
+  assert.equal(!v.canPark && v.because, 'no_stopping')
+  assert.equal(v.until?.toISOString(), AEDT('2026-11-30T18:00').toISOString()) // loading zone chains on
+})
+
+test('overnight window', () => {
+  const rules = [rule({ type: 'no_parking', days: [1, 2, 3, 4, 5, 6, 7], start_time: '22:00', end_time: '06:00', max_stay_min: null })]
+  assert.equal(until(rules, AEDT('2026-11-30T23:00')), AEDT('2026-12-01T06:00').toISOString())
+  assert.equal(evaluate(rules, AEDT('2026-12-01T03:00')).canPark, false) // started "yesterday"
+  assert.equal(until(rules, AEDT('2026-11-30T21:00')), AEDT('2026-11-30T22:00').toISOString())
+})
+
+test('2P anytime does not reset at midnight', () => {
+  const rules = [rule({ days: [1, 2, 3, 4, 5, 6, 7], start_time: '00:00', end_time: '00:00' })]
+  assert.equal(until(rules, AEDT('2026-11-30T23:00')), AEDT('2026-12-01T01:00').toISOString())
+})
+
+test('public holidays excepted: Christmas + Boxing Day substitute skipped', () => {
+  const rules = [rule({ public_holidays_excepted: true })]
+  // Thu 24 Dec 17:00 -> Fri 25 (holiday), Mon 28 (substitute) skipped -> Tue 29 10:00
+  assert.equal(until(rules, AEDT('2026-12-24T17:00')), AEDT('2026-12-29T10:00').toISOString())
+  assert.equal(until([TWO_P], AEDT('2026-12-24T17:00')), AEDT('2026-12-25T10:00').toISOString())
+})
+
+test('DST start (Sun 4 Oct 2026): 8am AEDT is 21:00Z', () => {
+  const rules = [rule({ days: [1, 2, 3, 4, 5, 6, 7] })]
+  const satEvening = new Date('2026-10-03T17:00+10:00') // still AEST
+  assert.equal(until(rules, satEvening), '2026-10-03T23:00:00.000Z') // Sun 10:00 AEDT
+})
+
+test('meter with no max stay: no limit, metered flag', () => {
+  const v = evaluate([rule({ type: 'metered', max_stay_min: null })], AEDT('2026-11-30T10:00'))
+  assert.deepEqual(v, { canPark: true, until: null, limitedBy: null, metered: true })
+  assert.equal(pinLabel(v), 'Meter')
+})
+
+test('schema rejects nonsense', () => {
+  assert.equal(RuleSchema.safeParse(rule({ max_stay_min: null })).success, false)
+  assert.equal(RuleSchema.safeParse(rule({ type: 'no_stopping' })).success, false)
+  assert.equal(RuleSchema.safeParse(rule({ start_time: '24:00' })).success, false)
+  assert.equal(RuleSchema.safeParse(rule({ days: [] })).success, false)
+  assert.equal(RuleSchema.safeParse({ ...TWO_P, start_time: '08:00:00' }).success, true) // Postgres format
+})
+
+test('labels', () => {
+  assert.equal(formatRule(TWO_P), '2P 08:00–18:00 Mon–Fri')
+  assert.equal(formatRule(rule({ type: 'no_stopping', days: [6, 7], start_time: '00:00', end_time: '00:00', max_stay_min: null })), 'No stopping Anytime Sat Sun')
+  const now = AEDT('2026-11-30T10:00')
+  assert.equal(pinLabel(evaluate([TWO_P], now), now), '2h')
+  assert.equal(pinLabel(evaluate([rule({ max_stay_min: 90 })], now), now), '1h30')
+})

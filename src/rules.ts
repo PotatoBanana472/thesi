@@ -1,0 +1,180 @@
+// Parking rule schema + evaluation in Australia/Melbourne time. Pure, no React/Expo imports.
+import { z } from 'zod'
+import { VIC_PUBLIC_HOLIDAYS } from './holidays.ts'
+
+export const TZ = 'Australia/Melbourne'
+
+export const RULE_TYPES = [
+  'timed', 'metered', 'permit', 'loading', 'disabled', 'no_parking', 'no_stopping', 'clearway',
+] as const
+export type RuleType = (typeof RULE_TYPES)[number]
+
+// Strictest first. Anything other than timed/metered means a regular driver cannot park.
+const BLOCKING: readonly RuleType[] = ['no_stopping', 'clearway', 'no_parking', 'loading', 'permit', 'disabled']
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, 'Use HH:MM') // Postgres `time` returns HH:MM:SS
+
+export const RuleSchema = z
+  .object({
+    type: z.enum(RULE_TYPES),
+    days: z.array(z.number().int().min(1).max(7)).min(1), // ISO weekday, 1 = Mon
+    start_time: hhmm,
+    end_time: hhmm, // end <= start means it runs past midnight; equal means all day
+    max_stay_min: z.number().int().min(1).max(24 * 60).nullable(),
+    public_holidays_excepted: z.boolean(),
+  })
+  .refine((r) => r.type !== 'timed' || r.max_stay_min !== null, {
+    message: 'Timed parking needs a max stay', path: ['max_stay_min'],
+  })
+  .refine((r) => !BLOCKING.includes(r.type) || r.max_stay_min === null, {
+    message: 'Only timed or metered parking has a max stay', path: ['max_stay_min'],
+  })
+export type Rule = z.infer<typeof RuleSchema>
+
+export type Verdict =
+  | { canPark: false; because: RuleType; until: Date | null } // until = when parking opens again
+  | { canPark: true; until: Date | null; limitedBy: Rule | null; metered: boolean } // until null = no limit in the next week
+
+// ---------- timezone helpers (Intl only, no date library) ----------
+
+const fmt = new Intl.DateTimeFormat('en-AU', {
+  timeZone: TZ, hourCycle: 'h23',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+})
+
+type Wall = { y: number; m: number; d: number; h: number; min: number }
+
+function wallOf(t: number): Wall & { s: number } {
+  const p: Record<string, number> = {}
+  for (const { type, value } of fmt.formatToParts(t)) if (type !== 'literal') p[type] = Number(value)
+  return { y: p.year, m: p.month, d: p.day, h: p.hour, min: p.minute, s: p.second }
+}
+
+/** UTC ms for a Melbourne wall-clock time. Two passes settle the DST offset. */
+function fromWall({ y, m, d, h, min }: Wall): number {
+  const asUtc = Date.UTC(y, m - 1, d, h, min)
+  let t = asUtc
+  for (let i = 0; i < 2; i++) {
+    const w = wallOf(t)
+    t = asUtc - (Date.UTC(w.y, w.m - 1, w.d, w.h, w.min, w.s) - t)
+  }
+  return t
+}
+
+function addDays(w: Wall, n: number): Wall {
+  const dt = new Date(Date.UTC(w.y, w.m - 1, w.d + n))
+  return { ...w, y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate() }
+}
+
+const isoDow = (w: Wall) => new Date(Date.UTC(w.y, w.m - 1, w.d)).getUTCDay() || 7
+const dateKey = (w: Wall) => `${w.y}-${String(w.m).padStart(2, '0')}-${String(w.d).padStart(2, '0')}`
+const hm = (s: string) => s.split(':').map(Number) as [number, number]
+
+// ---------- evaluation ----------
+
+type Window = { rule: Rule; start: number; end: number }
+
+const LOOKAHEAD_DAYS = 8
+
+/** All windows touching [from, from + LOOKAHEAD_DAYS], as UTC ms. */
+function windows(rules: Rule[], from: number): Window[] {
+  const today = wallOf(from)
+  const out: Window[] = []
+  for (const rule of rules) {
+    const [sh, sm] = hm(rule.start_time)
+    const [eh, em] = hm(rule.end_time)
+    const overnight = eh * 60 + em <= sh * 60 + sm
+    let last: Window | null = null
+    for (let i = -1; i <= LOOKAHEAD_DAYS; i++) { // -1 catches overnight windows that started yesterday
+      const day = addDays(today, i)
+      if (!rule.days.includes(isoDow(day))) continue
+      if (rule.public_holidays_excepted && VIC_PUBLIC_HOLIDAYS.has(dateKey(day))) continue
+      const start = fromWall({ ...day, h: sh, min: sm })
+      const end = fromWall({ ...(overnight ? addDays(day, 1) : day), h: eh, min: em })
+      if (end <= from) continue
+      // Back-to-back windows of one rule ("2P Anytime") are one continuous restriction.
+      if (last && start <= last.end) last.end = end
+      else out.push((last = { rule, start, end }))
+    }
+  }
+  return out.sort((a, b) => a.start - b.start)
+}
+
+const strictness = (t: RuleType) => BLOCKING.indexOf(t)
+
+export function evaluate(rules: Rule[], now: Date = new Date()): Verdict {
+  const t = now.getTime()
+  const ws = windows(rules, t)
+  const blocks = ws.filter((w) => BLOCKING.includes(w.rule.type))
+
+  // Blocked right now: strictest active block wins; open again when chained blocks end.
+  const activeBlocks = blocks.filter((w) => w.start <= t && t < w.end)
+  if (activeBlocks.length) {
+    const because = activeBlocks.map((w) => w.rule.type).sort((a, b) => strictness(a) - strictness(b))[0]
+    let until = Math.max(...activeBlocks.map((w) => w.end))
+    for (let moved = true; moved; ) {
+      moved = false
+      for (const b of blocks) if (b.start <= until && b.end > until) { until = b.end; moved = true }
+    }
+    const horizon = t + LOOKAHEAD_DAYS * 864e5
+    return { canPark: false, because, until: until >= horizon ? null : new Date(until) }
+  }
+
+  // Can park: the earliest of the next block starting, or a max stay running out.
+  // The clock on a time limit only runs while its window is in force (park at 7am under 2P 8-6 -> until 10am).
+  let until = Infinity
+  let limitedBy: Rule | null = null
+  const nextBlock = blocks.find((w) => w.start > t)
+  if (nextBlock) until = nextBlock.start
+  for (const w of ws) {
+    if (w.rule.max_stay_min === null) continue
+    const deadline = Math.max(t, w.start) + w.rule.max_stay_min * 60_000
+    if (deadline < w.end && deadline < until) { until = deadline; limitedBy = w.rule }
+  }
+  const metered = ws.some((w) => w.rule.type === 'metered' && w.start <= t && t < w.end)
+  if (until !== Infinity && limitedBy === null && nextBlock) limitedBy = nextBlock.rule
+  return { canPark: true, until: until === Infinity ? null : new Date(until), limitedBy, metered }
+}
+
+// ---------- display ----------
+
+const DAY = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const TYPE_LABEL: Record<RuleType, string> = {
+  timed: '', metered: 'Meter', permit: 'Permit zone', loading: 'Loading zone', disabled: 'Disabled only',
+  no_parking: 'No parking', no_stopping: 'No stopping', clearway: 'Clearway',
+}
+
+/** "Mon–Fri", "Sat Sun", "Mon Wed Fri" */
+export function formatDays(days: number[]): string {
+  const d = [...new Set(days)].sort((a, b) => a - b)
+  if (d.length === 7) return 'Every day'
+  const contiguous = d.length > 2 && d.every((x, i) => i === 0 || x === d[i - 1] + 1)
+  return contiguous ? `${DAY[d[0]]}–${DAY[d[d.length - 1]]}` : d.map((x) => DAY[x]).join(' ')
+}
+
+const shortTime = (s: string) => s.slice(0, 5)
+
+/** Reads like the sign: "2P Meter 08:00–18:00 Mon–Fri" */
+export function formatRule(r: Rule): string {
+  const stay = r.max_stay_min === null ? '' : r.max_stay_min % 60 === 0 ? `${r.max_stay_min / 60}P` : `${r.max_stay_min}min`
+  const time = r.start_time === r.end_time ? 'Anytime' : `${shortTime(r.start_time)}–${shortTime(r.end_time)}`
+  return [stay, TYPE_LABEL[r.type], time, formatDays(r.days), r.public_holidays_excepted ? '(not public hols)' : '']
+    .filter(Boolean).join(' ')
+}
+
+const clock = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const dayClock = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** "15:40" today, "Mon 10:00" otherwise. */
+export function formatUntil(d: Date, now: Date = new Date()): string {
+  const sameDay = dateKey(wallOf(d.getTime())) === dateKey(wallOf(now.getTime()))
+  return (sameDay ? clock : dayClock).format(d).replace(',', '')
+}
+
+/** Short pin label: "2h", "1h30", "45m", "No stopping", "No limit". */
+export function pinLabel(v: Verdict, now: Date = new Date()): string {
+  if (!v.canPark) return TYPE_LABEL[v.because]
+  if (v.until === null) return v.metered ? 'Meter' : 'No limit'
+  const mins = Math.round((v.until.getTime() - now.getTime()) / 60_000)
+  return mins >= 60 ? `${Math.floor(mins / 60)}h${mins % 60 ? String(mins % 60).padStart(2, '0') : ''}` : `${mins}m`
+}

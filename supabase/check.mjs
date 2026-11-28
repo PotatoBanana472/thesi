@@ -1,0 +1,123 @@
+// Applies the migration to PGlite with minimal Supabase stubs, then exercises the flows.
+import { PGlite } from '@electric-sql/pglite'
+import { postgis } from '@electric-sql/pglite-postgis'
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+
+const db = new PGlite({ extensions: { postgis } })
+const migration = readFileSync(process.argv[2], 'utf8')
+
+await db.exec(`
+  create schema extensions;
+  create role anon nologin; create role authenticated nologin;
+  create schema auth;
+  create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public bool, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id serial primary key, bucket_id text, name text);
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name, '/') $$;
+  grant usage on schema public, extensions, auth, storage to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on sequences to anon, authenticated;
+  grant execute on all functions in schema auth to anon, authenticated;
+`)
+await db.exec(migration)
+console.log('migration applied')
+
+const A = '11111111-1111-1111-1111-111111111111'
+const B = '22222222-2222-2222-2222-222222222222'
+const C = '33333333-3333-3333-3333-333333333333'
+const D = '44444444-4444-4444-4444-444444444444'
+await db.exec(`insert into auth.users values ('${A}'), ('${B}'), ('${C}'), ('${D}')`)
+
+async function as(uid, sql, params) {
+  await db.exec(`reset role; set request.jwt.claim.sub = '${uid ?? ''}'; set role ${uid ? 'authenticated' : 'anon'};`)
+  try { return (await db.query(sql, params)).rows } finally { await db.exec('reset role') }
+}
+const fails = async (p, re) => assert.match(String(await p.then(() => 'no error', (e) => e.message)), re)
+
+const LYGON = { lat: -37.7985, lng: 144.9670 }
+const rules = JSON.stringify([
+  { type: 'timed', days: [1, 2, 3, 4, 5], start_time: '08:00', end_time: '18:00', max_stay_min: 120, public_holidays_excepted: false },
+  { type: 'clearway', days: [1, 2, 3, 4, 5], start_time: '16:30', end_time: '18:30', max_stay_min: null },
+])
+
+// create
+const [{ create_spot: id }] = await as(A, `select public.create_spot('Lygon St east, Grattan–Elgin', $1, $2, 8::smallint, $3, $4::jsonb)`,
+  [LYGON.lat, LYGON.lng, `${A}/sign1.jpg`, rules])
+console.log('created spot', id)
+await fails(as(null, `select public.create_spot('x y z', 0, 0, 1::smallint, null, '[]')`), /permission denied/)
+await fails(as(A, `select public.create_spot('Bad rule', $1, $2, 1::smallint, null, $3::jsonb)`,
+  [LYGON.lat, LYGON.lng, JSON.stringify([{ type: 'timed', days: [1], start_time: '08:00', end_time: '18:00', max_stay_min: null }])]), /check constraint/)
+await fails(as(A, `select public.create_spot('Photo of someone else', $1, $2, 1::smallint, $3, $4::jsonb)`,
+  [LYGON.lat, LYGON.lng, `${B}/x.jpg`, rules]), /check constraint/)
+
+// anonymous map read
+const cards = await as(null, `select * from public.spots_in_bbox(144.96, -37.80, 144.97, -37.79)`)
+assert.equal(cards.length, 1)
+const card = cards[0].spots_in_bbox
+assert.equal(card.rules.length, 2)
+assert.equal(card.rules[0].start_time, '08:00:00')
+assert.equal(card.occupied, 0)
+assert.ok(Math.abs(card.lat - LYGON.lat) < 1e-9 && Math.abs(card.lng - LYGON.lng) < 1e-9)
+assert.equal((await as(null, `select * from public.spots_in_bbox(145.0, -37.80, 145.1, -37.79)`)).length, 0)
+
+// check in: too far, near, second check-in replaces first, others can't see who
+await fails(as(B, `select * from public.check_in($1, -37.81, 144.96)`, [id]), /within 150 m/)
+await as(B, `select * from public.check_in($1, $2, $3)`, [id, LYGON.lat + 0.0005, LYGON.lng])
+await as(B, `select * from public.check_in($1, $2, $3)`, [id, LYGON.lat, LYGON.lng])
+await as(C, `select * from public.check_in($1, $2, $3)`, [id, LYGON.lat, LYGON.lng])
+assert.equal((await as(null, `select public.get_spot($1) g`, [id]))[0].g.occupied, 2)
+assert.equal((await as(C, `select * from public.check_ins`)).length, 1, 'C sees only own check-ins')
+await fails(as(C, `insert into public.check_ins (spot_id, user_id) values ($1, $2)`, [id, C]), /row-level security|permission denied/)
+await as(C, `select public.check_out()`)
+assert.equal((await as(null, `select public.get_spot($1) g`, [id]))[0].g.occupied, 1)
+// expired check-in no longer counts
+await db.query(`update public.check_ins set started_at = now() - interval '5 hours', expires_at = now() - interval '1 hour' where user_id = $1 and ended_at is null`, [B])
+assert.equal((await as(null, `select public.get_spot($1) g`, [id]))[0].g.occupied, 0)
+await as(B, `select * from public.check_in($1, $2, $3)`, [id, LYGON.lat, LYGON.lng]) // expired one gets closed, no unique clash
+
+// save + block
+await as(B, `insert into public.saved_spots (spot_id) values ($1)`, [id])
+assert.equal((await as(C, `select * from public.saved_spots`)).length, 0)
+await as(B, `insert into public.blocks (blocked_id) values ($1)`, [A])
+assert.equal((await as(B, `select * from public.spots_in_bbox(144.96, -37.80, 144.97, -37.79)`)).length, 0, 'blocked creator hidden')
+assert.equal((await as(C, `select * from public.spots_in_bbox(144.96, -37.80, 144.97, -37.79)`)).length, 1)
+
+// votes: one per user, upsert changes it; 3 net outdated hides the spot
+for (const u of [B, C, D]) await as(u, `insert into public.spot_votes (spot_id, vote) values ($1, 'accurate')`, [id])
+await fails(as(B, `insert into public.spot_votes (spot_id, vote, user_id) values ($1, 'outdated', $2)`, [id, C]), /row-level security|duplicate key/)
+assert.equal((await as(null, `select public.get_spot($1) g`, [id]))[0].g.accurate, 3)
+for (const u of [B, C, D]) await as(u, `insert into public.spot_votes (spot_id, vote) values ($1, 'outdated')
+  on conflict (spot_id, user_id) do update set vote = excluded.vote, created_at = now()`, [id])
+assert.equal((await db.query(`select status from public.spots where id = $1`, [id])).rows[0].status, 'hidden')
+assert.equal((await as(null, `select public.get_spot($1) g`, [id]))[0].g, null, 'hidden spot gone for others')
+assert.ok((await as(A, `select public.get_spot($1) g`, [id]))[0].g, 'owner still sees it')
+
+// reports: 3 distinct reporters hide a spot; duplicates rejected
+const [{ create_spot: id2 }] = await as(A, `select public.create_spot('Elgin St north', $1, $2, 4::smallint, null, $3::jsonb)`, [LYGON.lat, LYGON.lng, rules])
+await as(B, `insert into public.reports (spot_id, reason) values ($1, 'wrong_rules')`, [id2])
+await fails(as(B, `insert into public.reports (spot_id, reason) values ($1, 'spam')`, [id2]), /duplicate key/)
+await as(C, `insert into public.reports (spot_id, reason) values ($1, 'wrong_rules')`, [id2])
+assert.equal((await db.query(`select status from public.spots where id = $1`, [id2])).rows[0].status, 'active')
+await as(D, `insert into public.reports (spot_id, reason) values ($1, 'wrong_rules')`, [id2])
+assert.equal((await db.query(`select status from public.spots where id = $1`, [id2])).rows[0].status, 'hidden')
+assert.equal((await as(B, `select * from public.reports`)).length, 0, 'reports not readable')
+
+// spots can't be edited by their owner (no update policy)
+await as(A, `update public.spots set status = 'active' where id = $1`, [id]).catch(() => {})
+assert.equal((await db.query(`select status from public.spots where id = $1`, [id])).rows[0].status, 'hidden')
+
+// ban blocks writes
+await db.query(`update public.profiles set banned = true where id = $1`, [D])
+await fails(as(D, `select public.create_spot('Banned user', $1, $2, 1::smallint, null, $3::jsonb)`, [LYGON.lat, LYGON.lng, rules]), /not allowed|banned/i)
+
+// delete account cascades
+await as(A, `select public.delete_account()`)
+assert.equal((await db.query(`select count(*)::int n from public.spots`)).rows[0].n, 0)
+assert.equal((await db.query(`select count(*)::int n from public.profiles where id = $1`, [A])).rows[0].n, 0)
+
+console.log('all database checks passed')

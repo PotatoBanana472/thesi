@@ -1,25 +1,52 @@
 {
   "expo": {
-    "name": "parking-app",
+    "name": "Parking",
     "slug": "parking-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.example.parking",
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.example.parking"
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-maps",
+      "expo-sqlite",
+      "expo-apple-authentication",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Used to show spots near you and to check you in at a spot."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Used to photograph parking signs and where you parked.",
+          "photosPermission": "Used to attach a photo of a parking sign."
+        }
+      ],
+      "expo-notifications"
+    ],
+    "scheme": "parkingapp",
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
