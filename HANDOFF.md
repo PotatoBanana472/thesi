@@ -4,7 +4,7 @@
 Melbourne street-parking app **Ticked** (Expo SDK 58 + TS + Supabase Sydney, ref `jbhdlfpgipswmqpeppxt`). Spot = street segment (pin + label + approx_bays + rules). Now: make it intuitive for a first-time driver, per the usability critique (22/40).
 
 ## Done
-- v1 screens, data layer, share page, CoM import (663 spots), map declutter, email-link sign-in, table grants, Map crash fix, clearer times (9ec684d). Migration 0006 committed (2d9cd03), NOT pushed to remote.
+- v1 screens, data layer, share page, CoM import (663 spots), map declutter, email-link sign-in, table grants, Map crash fix, clearer times (9ec684d). Migration 0006 committed (2d9cd03) and pushed to remote 2026-11-30.
 - 2a419e1 Need-time chips 30m+/1h+/2h+/4h+ under search (`NEEDS`, `meetsNeed` in index.tsx) grey out + deprioritise pins below threshold; metered no-limit counts as unlimited. Pale tinted pills: `pinColor` returns `{fill,text}`; solid only for <1 h (amber) and selected. Pill labels are bare times "07:00" (user disliked "till ...").
 - 6fbe49f Colour legend (`Legend` in index.tsx): first-run card above bottom buttons, "Got it" sets localStorage `legendSeen`; always shown as list-view header.
 - 7b54e9d Post spot = secondary surface pill. 3539912 Android dark map via explicit night `mapStyleOptions` (`DARK_STYLE` in Map.tsx; `colorScheme` was ignored). 2f83d6c Drive button on SpotSheet + "Drive here" on spot screen via `openDirections` (actions.ts) / `directionsUrl` (geo.ts); parked.tsx walk-back uses it too. All verified on emulator.
@@ -17,7 +17,7 @@ Melbourne street-parking app **Ticked** (Expo SDK 58 + TS + Supabase Sydney, ref
 ## Next
 1. Post form: explain/auto-commit when Post disabled during rule edit; time picker; sort rules by days then start; rule editor shows 4 common types + "More".
 2. `/impeccable polish`, re-run critique.
-3. Waiting on user: "push 0006" (`npx supabase db push --remote --yes`); product decisions: inexact reminder (SCHEDULE_EXACT_ALARM + new dev build), 4 h auto check-out shorter than sign limit, 3 throwaway accounts can hide spots, no rate limits, orphan photos, silent vote errors.
+3. Waiting on user: product decisions: inexact reminder (SCHEDULE_EXACT_ALARM + new dev build), 4 h auto check-out shorter than sign limit, 3 throwaway accounts can hide spots, no rate limits, orphan photos, silent vote errors.
 4. Later: custom SMTP, Vercel deploy of `web/` (ask first), weekly import cron, restrict Maps key, dots at low zoom.
 
 ## Gotchas
