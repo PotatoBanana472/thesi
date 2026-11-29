@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-nat
 import { Image } from 'expo-image'; // downsamples the 1280 px sign photo to the 48x56 thumb
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
+import { openDirections, useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useMyCheckIn, useMyVote, useSavedIds, useSession, useSpot, useToggleSave, useVote } from '../../queries.ts';
 import { confirmedLabel, evaluate, formatUntil, moveBy, reminderAt, verdictText } from '../../rules.ts';
@@ -63,6 +63,7 @@ export default function SpotScreen() {
         <View style={{ paddingHorizontal: space(2) }}>
           <T size="lg" bold>{sp.label}</T>
           <T color={colors.textMuted}>{`~${sp.approx_bays} bays · ${sp.occupied} checked in now`}</T>
+          <Button kind="secondary" label="Drive here" onPress={() => openDirections(sp, 'drive')} style={{ alignSelf: 'flex-start', marginTop: space(1) }} />
         </View>
 
         <View style={shared.hero}>

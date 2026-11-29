@@ -1,6 +1,7 @@
 // Multi-step user actions that span the server, device storage and notifications.
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
+import { directionsUrl } from '../geo.ts';
 import { router, usePathname } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { parseAuthLink } from '../authLink.ts';
@@ -21,6 +22,11 @@ export const errorText = (e: unknown) => {
   if (err?.code === '23505') return "You've already done that."; // unique_violation, e.g. a second report
   return err?.message || 'Something went wrong. Try again.';
 };
+
+/** Hands off to the platform maps app for turn-by-turn directions. */
+export function openDirections(to: { lat: number; lng: number }, mode: 'walk' | 'drive') {
+  Linking.openURL(directionsUrl(to, mode, Platform.OS === 'ios')).catch(() => Alert.alert("Couldn't open maps."));
+}
 
 // ---------- auth ----------
 

@@ -7,6 +7,7 @@ import { verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, CHECK_IN_HINT, Disclaimer, OFFICIAL_DISCLAIMER, SignGlyph, T, ErrorText } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
+import { openDirections } from './actions.ts';
 
 type Props = {
   spot: SpotCard;
@@ -43,6 +44,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
       {error && <ErrorText>{error}</ErrorText>}
       <View style={s.actions}>
         <Button kind="secondary" label="Rules" onPress={onRules} style={{ flex: 1 }} />
+        <Button kind="secondary" label="Drive" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }} />
         <Button label="Check in" onPress={onCheckIn} loading={checkingIn} disabled={!verdict.canPark} style={{ flex: 2 }} />
       </View>
       {verdict.canPark && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>{CHECK_IN_HINT}</T>}

@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bboxOf, declutter, distanceLabel, distanceM, walkMin } from './geo.ts'
+import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, walkMin } from './geo.ts'
+
+test('directionsUrl: mode and platform pick the right app and travel mode', () => {
+  const to = { lat: -37.81, lng: 144.96 }
+  assert.equal(directionsUrl(to, 'drive', false), 'https://www.google.com/maps/dir/?api=1&destination=-37.81,144.96&travelmode=driving')
+  assert.equal(directionsUrl(to, 'walk', true), 'http://maps.apple.com/?daddr=-37.81,144.96&dirflg=w')
+})
 
 test('declutter: overlapping pins fold into the first, apart ones stay', () => {
   const a = { lat: -37.81, lng: 144.96, label: '9h53' }

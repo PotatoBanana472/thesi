@@ -3,6 +3,14 @@ import type { Bbox } from './queries.ts'
 
 type LatLng = { lat: number; lng: number }
 
+/** Turn-by-turn link: Apple Maps on iOS, Google Maps elsewhere. */
+export function directionsUrl(to: LatLng, mode: 'walk' | 'drive', ios: boolean): string {
+  const ll = `${to.lat},${to.lng}`
+  return ios
+    ? `http://maps.apple.com/?daddr=${ll}&dirflg=${mode === 'walk' ? 'w' : 'd'}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=${mode === 'walk' ? 'walking' : 'driving'}`
+}
+
 /** Great-circle distance in metres (haversine). */
 export function distanceM(a: LatLng, b: LatLng): number {
   const rad = Math.PI / 180

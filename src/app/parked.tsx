@@ -1,9 +1,9 @@
 // Checked-in view: countdown, move-car reminder, where the car is (device only), check out.
 import { useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { checkInUntil, errorText, takePhoto, useCheckOutFlow } from '../features/actions.ts';
+import { checkInUntil, errorText, openDirections, takePhoto, useCheckOutFlow } from '../features/actions.ts';
 import { distanceM, walkMin } from '../geo.ts';
 import { useLocation } from '../hooks/useLocation.ts';
 import { cancelMoveCarReminder, hasMoveCarReminder, scheduleMoveCarReminder } from '../hooks/useNotifications.ts';
@@ -13,13 +13,6 @@ import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { duration, formatUntil, reminderAt } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Card, ErrorText, Header, shared, StateView, T } from '../ui/index.tsx';
-
-function walkUrl(p: Parked) {
-  const ll = `${p.lat},${p.lng}`;
-  return Platform.OS === 'ios'
-    ? `http://maps.apple.com/?daddr=${ll}&dirflg=w`
-    : `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=walking`;
-}
 
 export default function ParkedScreen() {
   const now = useNow();
@@ -135,7 +128,7 @@ function CarCard({ parked }: { parked: Parked }) {
       <View style={{ flexDirection: 'row', gap: space(1) }}>
         <Button kind="secondary" label={parked.photo ? 'Retake photo' : 'Add photo'} onPress={photo} style={{ flex: 1 }} />
         <Button label={mins ? `Walk back · ${mins} min` : 'Walk back'} style={{ flex: 1 }}
-          onPress={() => Linking.openURL(walkUrl(parked)).catch(() => setError("Couldn't open maps."))} />
+          onPress={() => openDirections(parked, 'walk')} />
       </View>
     </Card>
   );
