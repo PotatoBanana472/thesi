@@ -42,13 +42,14 @@ export default function SignInScreen() {
           <>
             <Input value={email} onChangeText={setEmail} placeholder="Email"
               autoCapitalize="none" autoComplete="email" keyboardType="email-address" accessibilityLabel="Email" />
-            <Button label="Email me a code" kind={Platform.OS === 'ios' ? 'secondary' : 'primary'} loading={busy} disabled={!validEmail}
+            <Button label="Email me a sign-in link" kind={Platform.OS === 'ios' ? 'secondary' : 'primary'} loading={busy} disabled={!validEmail}
               onPress={() => run(() => sendEmailCode(email.trim()), () => setSent(true))} />
           </>
         ) : (
           <>
-            <T>{`Enter the code sent to ${email.trim()}.`}</T>
-            {/* Supabase OTP length is a project setting (6-10); this project sends 8. */}
+            <T>{`We emailed a sign-in link to ${email.trim()}. Open it on this phone and Ticked signs you in.`}</T>
+            {/* The free-tier email has only the link; the code field works once a custom SMTP template adds {{ .Token }}. OTP length is a project setting (6-10); this project sends 8. */}
+            <T size="sm" color={colors.textMuted}>Email has a code instead? Enter it here.</T>
             <Input value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="12345678" maxLength={10}
               keyboardType="number-pad" autoComplete="one-time-code" accessibilityLabel="Code" />
             <Button label="Sign in" loading={busy} disabled={code.length < 6} onPress={() => run(() => verifyEmailCode(email.trim(), code))} />
