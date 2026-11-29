@@ -13,8 +13,11 @@ import { evaluate, moveBy, type Rule } from '../rules.ts';
 import { must, supabase } from '../supabase.ts';
 
 /** Readable text for a Supabase/JS error. RPCs raise user-facing messages (e.g. the 150 m check-in rule). */
-export const errorText = (e: unknown) =>
-  (e as { message?: string } | null)?.message || 'Something went wrong. Try again.';
+export const errorText = (e: unknown) => {
+  const err = e as { code?: string; message?: string } | null;
+  if (err?.code === '23505') return "You've already done that."; // unique_violation, e.g. a second report
+  return err?.message || 'Something went wrong. Try again.';
+};
 
 // ---------- auth ----------
 

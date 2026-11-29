@@ -98,6 +98,10 @@ for (const u of [B, C, D]) await as(u, `insert into public.spot_votes (spot_id, 
 assert.equal((await db.query(`select status from public.spots where id = $1`, [id])).rows[0].status, 'hidden')
 assert.equal((await as(null, `select public.get_spot($1) g`, [id]))[0].g, null, 'hidden spot gone for others')
 assert.ok((await as(A, `select public.get_spot($1) g`, [id]))[0].g, 'owner still sees it')
+// a vote can't be handed to another user (that would let one account vote over and over)
+await fails(as(B, `update public.spot_votes set user_id = $2 where spot_id = $1`, [id, A]), /row-level security/)
+await fails(as(B, `update public.spot_votes set user_id = $1`, [A]), /row-level security/) // no WHERE: SELECT policy isn't applied
+await as(B, `update public.spot_votes set vote = 'accurate' where spot_id = $1`, [id])
 
 // reports: 3 distinct reporters hide a spot; duplicates rejected
 const [{ create_spot: id2 }] = await as(A, `select public.create_spot('Elgin St north', $1, $2, 4::smallint, null, $3::jsonb)`, [LYGON.lat, LYGON.lng, rules])
