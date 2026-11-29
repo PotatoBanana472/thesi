@@ -6,7 +6,7 @@ import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { checkInUntil, useCheckInFlow, useRequireAuth } from '../features/actions.ts';
 import { Map, MELBOURNE, type LatLng, type MapHandle, type Pin } from '../features/Map.tsx';
-import { distanceM } from '../geo.ts';
+import { bboxOf, distanceM } from '../geo.ts';
 import { SpotSheet } from '../features/SpotSheet.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
@@ -28,7 +28,8 @@ export default function MapScreen() {
   const now = useNow(60_000);
   const { userId } = useSession();
   const { coords, locate, error: locError } = useLocation();
-  const [bbox, setBbox] = useState<Bbox | null>(null);
+  // Google Maps fires no camera event for the first frame, so seed the starting view (~zoom 16) or no pins load until a pan.
+  const [bbox, setBbox] = useState<Bbox | null>(() => bboxOf(MELBOURNE, 0.02, 0.02));
   const [center, setCenter] = useState<LatLng>(MELBOURNE);
   const [listOpen, setListOpen] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);

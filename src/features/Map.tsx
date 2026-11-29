@@ -37,10 +37,12 @@ const PIN_SCALE = PixelRatio.get();
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
   const h = 28, w = Math.round(16 + p.label.length * 7.5); // ponytail: width estimated from char count, not measured
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * PIN_SCALE}" height="${h * PIN_SCALE}" viewBox="0 0 ${w} ${h}">`
+  // Android Glide sizes the bitmap from the viewBox, not width/height, so the scale lives in the viewBox + transform.
+  const W = w * PIN_SCALE, H = h * PIN_SCALE;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="scale(${PIN_SCALE})">`
     + `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(h - 2) / 2}" fill="${p.color}" stroke="${colors.onAccent}" stroke-width="1.5"/>`
-    + `<text x="${w / 2}" y="${h / 2 + 4.5}" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="${p.textColor}">${esc(p.label)}</text></svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    + `<text x="${w / 2}" y="${h / 2 + 4.5}" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="${p.textColor}">${esc(p.label)}</text></g></svg>`;
+  return `data:image/svg+xml;base64,${btoa(svg)}`; // Android Glide rejects the ;utf8 form
 }
 
 export function Map({ ref, pins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onPress, style }: Props) {
@@ -67,7 +69,7 @@ export function Map({ ref, pins = [], center = MELBOURNE, zoom = 16, showUser, o
           if (!live.current) return;
           setShown((m) => { const n = new globalThis.Map(m); for (const q of pins) if (iconKey(q) === k) n.set(q.id, img); return n; });
         })
-        .catch(() => {}) // ponytail: a pin whose icon fails stays hidden on the map; the list view still has it
+        .catch((e) => console.warn('pin icon failed', String(e))) // ponytail: a pin whose icon fails stays hidden on the map; the list view still has it
         .finally(() => loading.delete(k));
     }
   }, [pins]);
@@ -122,7 +124,7 @@ export function Map({ ref, pins = [], center = MELBOURNE, zoom = 16, showUser, o
         markers={pins.flatMap((p) => {
           const icon = icons.get(iconKey(p)) ?? shown.get(p.id);
           if (!icon) return [];
-          return [{ id: p.id, coordinates: toCoords(p), title: p.label, icon, anchor: { x: 0.5, y: 0.5 } }];
+          return [{ id: p.id, coordinates: toCoords(p), icon, anchor: { x: 0.5, y: 0.5 } }];
         })}
         onMarkerClick={(m) => { if (m.id) onPinPress?.(m.id); }}
         onCameraMove={onCameraMove}
