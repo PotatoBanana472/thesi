@@ -184,9 +184,9 @@ export default function MapScreen() {
       <View style={[s.bottom, listOpen && { display: 'none' }]} pointerEvents="box-none">
         {!legendSeen && !spot && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: spot ? space(2) : insets.bottom + space(2) }]} pointerEvents="box-none">
-          <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={s.pill}
+          <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={[s.pill, shared.shadow]}
             onPress={() => { if (requireAuth()) router.push('/post'); }}>
-            <T bold color={colors.onAccent}>Post spot</T>
+            <T size="sm" bold color={colors.accentInk}>Post spot</T>
           </Pressable>
           <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.shadow]} />
         </View>
@@ -261,6 +261,6 @@ const s = StyleSheet.create({
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.accentTint },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
-  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.pill, backgroundColor: colors.accent, justifyContent: 'center' },
+  pill: { minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.surface, justifyContent: 'center' },
   fab: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface },
 });
