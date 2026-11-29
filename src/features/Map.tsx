@@ -56,10 +56,9 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // Overlapping pills hide behind the first (input order = priority); the kept one says "+3". Recomputed when zoom settles.
+  // Overlapping pills hide behind the first (input order = priority); zooming in reveals them. Recomputed when zoom settles.
   const [zoomNow, setZoomNow] = useState(zoom);
-  const pins = useMemo(() => declutter(allPins, zoomNow)
-    .map((p) => (p.more ? { ...p, label: `${p.label} +${p.more}` } : p)), [allPins, zoomNow]);
+  const pins = useMemo(() => declutter(allPins, zoomNow), [allPins, zoomNow]);
 
   // Google markers can't show text or colour, so each pin becomes a pill image (loaded once per colour + label).
   const [shown, setShown] = useState(() => new globalThis.Map<string, ImageRef>()); // per pin id: kept while a new label loads

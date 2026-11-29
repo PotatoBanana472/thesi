@@ -179,11 +179,11 @@ export function formatUntil(d: Date, now: Date = new Date()): string {
   return (sameDay ? clock : dayClock).format(d).replace(',', '')
 }
 
-/** Short pin label: "2h", "1h30", "45m", "No stopping", "No limit". */
+/** Short pin label: "till 12:00", "till Tue 08:00", "No stopping", "No limit". */
 export function pinLabel(v: Verdict, now: Date = new Date()): string {
   if (!v.canPark) return TYPE_LABEL[v.because]
   if (v.until === null) return v.metered ? 'Meter' : 'No limit'
-  return duration(v.until, now)
+  return `till ${formatUntil(v.until, now)}`
 }
 
 /** Time left until `until`, floored at 0: "2h", "1h52", "8m". */

@@ -5,7 +5,7 @@ import { distanceLabel, distanceM } from '../geo.ts';
 import type { SpotCard } from '../queries.ts';
 import { verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Disclaimer, SignGlyph, T, ErrorText } from '../ui/index.tsx';
+import { Button, CHECK_IN_HINT, Disclaimer, OFFICIAL_DISCLAIMER, SignGlyph, T, ErrorText } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
 
 type Props = {
@@ -21,7 +21,7 @@ type Props = {
 
 export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checkingIn, error }: Props) {
   const bottom = useSafeAreaInsets().bottom;
-  const { head } = verdictText(verdict, now);
+  const { head, sub } = verdictText(verdict, now);
   const glyph = verdictRule(verdict, spot.rules);
   const meta = [
     `~${spot.approx_bays} bays`,
@@ -35,6 +35,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
         {glyph && <SignGlyph rule={glyph} />}
         <View style={{ flex: 1 }}>
           <T size="lg" bold color={verdict.canPark ? colors.accentInk : colors.signNo}>{head}</T>
+          <T size="sm" color={colors.textMuted}>{sub}</T>
           <T numberOfLines={1}>{spot.label}</T>
           <T size="sm" color={colors.textMuted}>{meta}</T>
         </View>
@@ -44,7 +45,8 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
         <Button kind="secondary" label="Rules" onPress={onRules} style={{ flex: 1 }} />
         <Button label="Check in" onPress={onCheckIn} loading={checkingIn} disabled={!verdict.canPark} style={{ flex: 2 }} />
       </View>
-      <Disclaimer />
+      {verdict.canPark && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>{CHECK_IN_HINT}</T>}
+      <Disclaimer text={spot.official ? OFFICIAL_DISCLAIMER : undefined} />
     </View>
   );
 }
