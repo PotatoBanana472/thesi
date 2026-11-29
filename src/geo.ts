@@ -38,6 +38,8 @@ export function bboxOf(c: LatLng, latDelta: number, lngDelta: number): Bbox {
 /** Map pin pill size in dp. ponytail: width estimated from char count, not measured. */
 export const PILL_H = 28
 export const pillWidth = (label: string) => Math.round(16 + label.length * 7.5)
+/** Unlabelled pin (zoomed out) = coloured dot, this many dp across. */
+export const DOT = 12
 
 /** Web Mercator position in dp at a zoom level (256 dp tile). */
 function toDp(p: LatLng, zoom: number) {
@@ -51,13 +53,14 @@ function toDp(p: LatLng, zoom: number) {
  * ponytail: greedy O(n * kept), fine for the 300-pin cap; ignores map bearing.
  */
 export function declutter<T extends LatLng & { label: string }>(pins: T[], zoom: number, gap = 4): (T & { more: number })[] {
-  const kept: { x: number; y: number; w: number; pin: T; more: number }[] = []
+  const kept: { x: number; y: number; w: number; h: number; pin: T; more: number }[] = []
   for (const pin of pins) {
     const { x, y } = toDp(pin, zoom)
-    const w = pillWidth(`${pin.label} +9`) // room for the "+N" the caller may append
-    const hit = kept.find((k) => Math.abs(k.x - x) < (k.w + w) / 2 + gap && Math.abs(k.y - y) < PILL_H + gap)
+    const w = pin.label ? pillWidth(`${pin.label} +9`) : DOT // room for the "+N" the caller may append
+    const h = pin.label ? PILL_H : DOT
+    const hit = kept.find((k) => Math.abs(k.x - x) < (k.w + w) / 2 + gap && Math.abs(k.y - y) < (k.h + h) / 2 + gap)
     if (hit) hit.more++
-    else kept.push({ x, y, w, pin, more: 0 })
+    else kept.push({ x, y, w, h, pin, more: 0 })
   }
   return kept.map((k) => ({ ...k.pin, more: k.more }))
 }

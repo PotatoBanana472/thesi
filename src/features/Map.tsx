@@ -4,7 +4,7 @@ import { PixelRatio, Platform, StyleSheet, View, type StyleProp, type ViewStyle 
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { Image, type ImageRef } from 'expo-image';
 import * as Location from 'expo-location';
-import { bboxOf, declutter, pillWidth, PILL_H } from '../geo.ts';
+import { bboxOf, declutter, DOT, pillWidth, PILL_H } from '../geo.ts';
 import type { Bbox } from '../queries.ts';
 import { colors, scheme, space } from '../theme.ts';
 import { T } from '../ui/index.tsx';
@@ -35,6 +35,8 @@ const loading = new Set<string>();
 const iconKey = (p: Pin) => `${p.color}|${p.textColor}|${p.label}`;
 // Calibration knob: if pins look 3x too big/small on the phone, set this to 1 (or raise it).
 const PIN_SCALE = PixelRatio.get();
+// Calibration knob: below this zoom pins drop their labels and become dots.
+const DOT_ZOOM = 15.5;
 // Pins own the colour channel: Google's green tram stops and shop icons read as extra pins, so hide them.
 const DECLUTTER = [
   { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
@@ -66,6 +68,12 @@ const DARK_STYLE = JSON.stringify([
 ]);
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
+  if (!p.label) {
+    const D = DOT * PIN_SCALE;
+    const dot = `<svg xmlns="http://www.w3.org/2000/svg" width="${D}" height="${D}" viewBox="0 0 ${D} ${D}"><g transform="scale(${PIN_SCALE})">`
+      + `<circle cx="${DOT / 2}" cy="${DOT / 2}" r="${DOT / 2 - 1}" fill="${p.color}" stroke="${p.textColor}" stroke-opacity="0.35" stroke-width="1"/></g></svg>`;
+    return `data:image/svg+xml;base64,${btoa(dot)}`;
+  }
   const h = PILL_H, w = pillWidth(p.label);
   // Android Glide sizes the bitmap from the viewBox, not width/height, so the scale lives in the viewBox + transform.
   const W = w * PIN_SCALE, H = h * PIN_SCALE;
@@ -87,7 +95,11 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
 
   // Overlapping pills hide behind the first (input order = priority); zooming in reveals them. Recomputed when zoom settles.
   const [zoomNow, setZoomNow] = useState(zoom);
-  const pins = useMemo(() => declutter(allPins, zoomNow), [allPins, zoomNow]);
+  // Zoomed out, labels are a wall of identical "2P": show colour-only dots until the driver zooms in.
+  const pins = useMemo(
+    () => declutter(zoomNow < DOT_ZOOM ? allPins.map((p) => ({ ...p, label: '' })) : allPins, zoomNow),
+    [allPins, zoomNow],
+  );
 
   // Google markers can't show text or colour, so each pin becomes a pill image (loaded once per colour + label).
   const [shown, setShown] = useState(() => new globalThis.Map<string, ImageRef>()); // per pin id: kept while a new label loads

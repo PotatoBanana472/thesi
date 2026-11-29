@@ -14,6 +14,10 @@ test('declutter: overlapping pins fold into the first, apart ones stay', () => {
   const c = { lat: -37.8, lng: 144.97, label: '2h' } // ~1.4 km away
   assert.deepEqual(declutter([a, b, c], 16).map((p) => [p.label, p.more]), [['9h53', 1], ['2h', 0]])
   assert.equal(declutter([a, b, c], 22).length, 3) // zoomed right in, ~4 m is ~75 dp apart
+  // Unlabelled dots are small, so more survive at the same zoom than pills do.
+  const row = Array.from({ length: 10 }, (_, i) => ({ lat: -37.81, lng: 144.96 + i * 0.0002, label: '2P' }))
+  const dots = row.map((p) => ({ ...p, label: '' }))
+  assert.ok(declutter(dots, 16).length > declutter(row, 16).length)
 })
 
 test('distanceM: Flinders St to Melbourne Central is ~1 km', () => {
