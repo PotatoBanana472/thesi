@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 const KEY = 'parked';
 
-export const Parked = z.object({
+export const ParkedSchema = z.object({
   lat: z.number(),
   lng: z.number(),
   at: z.string(), // ISO time it was saved
@@ -14,7 +14,7 @@ export const Parked = z.object({
   photo: z.string().optional(), // file:// uri in Paths.document
   spotId: z.number().optional(),
 });
-export type Parked = z.infer<typeof Parked>;
+export type Parked = z.infer<typeof ParkedSchema>;
 
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; value: Parked | null } = { raw: null, value: null };
@@ -23,7 +23,7 @@ export function getParked(): Parked | null {
   const raw = localStorage.getItem(KEY);
   if (raw !== cache.raw) {
     let value: Parked | null = null;
-    try { value = raw ? Parked.parse(JSON.parse(raw)) : null; } catch { /* corrupt entry reads as nothing */ }
+    try { value = raw ? ParkedSchema.parse(JSON.parse(raw)) : null; } catch { /* corrupt entry reads as nothing */ }
     cache = { raw, value };
   }
   return cache.value;

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { RuleSchema, type Rule } from './rules.ts';
 import { must, supabase } from './supabase.ts';
 
-export const SpotCard = z.object({
+export const SpotCardSchema = z.object({
   id: z.number(),
   label: z.string(),
   lat: z.number(),
@@ -22,16 +22,16 @@ export const SpotCard = z.object({
   outdated: z.number(),
   last_confirmed_at: z.string().nullable(),
 });
-export type SpotCard = z.infer<typeof SpotCard>;
+export type SpotCard = z.infer<typeof SpotCardSchema>;
 
-export const CheckIn = z.object({
+export const CheckInSchema = z.object({
   id: z.number(),
   spot_id: z.number(),
   started_at: z.string(),
   expires_at: z.string(),
   ended_at: z.string().nullable(),
 });
-export type CheckIn = z.infer<typeof CheckIn>;
+export type CheckIn = z.infer<typeof CheckInSchema>;
 
 export type Bbox = { minLng: number; minLat: number; maxLng: number; maxLat: number };
 export type Vote = 'accurate' | 'outdated';
@@ -67,7 +67,7 @@ export function useSpots(bbox: Bbox | null) {
       const data = must(await supabase.rpc('spots_in_bbox', {
         min_lng: b.minLng, min_lat: b.minLat, max_lng: b.maxLng, max_lat: b.maxLat,
       }));
-      return z.array(SpotCard).parse(data);
+      return z.array(SpotCardSchema).parse(data);
     },
   });
 }
@@ -76,7 +76,7 @@ export function useSpot(id: number) {
   return useQuery({
     queryKey: ['spot', id],
     enabled: id > 0,
-    queryFn: async () => SpotCard.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id }))),
+    queryFn: async () => SpotCardSchema.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id }))),
   });
 }
 
@@ -89,7 +89,7 @@ export function useMyCheckIn(userId: string | null) {
         .select('id, spot_id, started_at, expires_at, ended_at')
         .is('ended_at', null).gt('expires_at', new Date().toISOString())
         .maybeSingle());
-      return CheckIn.nullable().parse(data);
+      return CheckInSchema.nullable().parse(data);
     },
   });
 }
@@ -124,7 +124,7 @@ export function useSavedSpots(userId: string | null) {
     enabled: !!ids,
     queryFn: async () => {
       const cards = await Promise.all(ids!.map(async (id) =>
-        SpotCard.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id })))));
+        SpotCardSchema.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id })))));
       return cards.filter((c): c is SpotCard => c !== null);
     },
   });
@@ -136,7 +136,7 @@ export function useCheckIn() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (v: { spotId: number; lat: number; lng: number }) =>
-      CheckIn.parse(must(await supabase.rpc('check_in', { p_spot_id: v.spotId, p_lat: v.lat, p_lng: v.lng }))),
+      CheckInSchema.parse(must(await supabase.rpc('check_in', { p_spot_id: v.spotId, p_lat: v.lat, p_lng: v.lng }))),
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
   });
 }
