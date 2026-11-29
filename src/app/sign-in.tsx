@@ -1,4 +1,4 @@
-// Sign in: Apple on iOS, 6-digit email code everywhere.
+// Sign in: Apple on iOS, email code everywhere.
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { router } from 'expo-router';
@@ -47,10 +47,11 @@ export default function SignInScreen() {
           </>
         ) : (
           <>
-            <T>{`Enter the 6-digit code sent to ${email.trim()}.`}</T>
-            <Input value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="123456" maxLength={6}
+            <T>{`Enter the code sent to ${email.trim()}.`}</T>
+            {/* Supabase OTP length is a project setting (6-10); this project sends 8. */}
+            <Input value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="12345678" maxLength={10}
               keyboardType="number-pad" autoComplete="one-time-code" accessibilityLabel="Code" />
-            <Button label="Sign in" loading={busy} disabled={code.length !== 6} onPress={() => run(() => verifyEmailCode(email.trim(), code))} />
+            <Button label="Sign in" loading={busy} disabled={code.length < 6} onPress={() => run(() => verifyEmailCode(email.trim(), code))} />
             <Button kind="secondary" label="Use a different email" onPress={() => { setSent(false); setCode(''); }} />
           </>
         )}
