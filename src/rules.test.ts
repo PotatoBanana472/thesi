@@ -128,8 +128,13 @@ test('labels', () => {
   assert.equal(formatRule(TWO_P), '2P 08:00–18:00 Mon–Fri')
   assert.equal(formatRule(rule({ type: 'no_stopping', days: [6, 7], start_time: '00:00', end_time: '00:00', max_stay_min: null })), 'No stopping Anytime Sat Sun')
   const now = AEDT('2026-11-30T10:00')
-  assert.equal(pinLabel(evaluate([TWO_P], now), now), '12:00')
-  assert.equal(pinLabel(evaluate([rule({ max_stay_min: 90 })], now), now), '11:30')
+  assert.equal(pinLabel(evaluate([TWO_P], now), now), '2P') // full limit from now: show the sign
+  assert.equal(pinLabel(evaluate([rule({ max_stay_min: 90 })], now), now), '90min')
+  const early = AEDT('2026-11-30T07:00') // clock starts at 08:00, so not a plain 2P
+  assert.equal(pinLabel(evaluate([TWO_P], early), early), '10:00')
+  const late = AEDT('2026-11-30T15:00') // clearway at 16:30 cuts it short
+  const cut = [TWO_P, rule({ type: 'clearway', start_time: '16:30', end_time: '18:30', max_stay_min: null })]
+  assert.equal(pinLabel(evaluate(cut, late), late), '16:30')
 })
 
 const CLEARWAY_STREET = [

@@ -179,10 +179,13 @@ export function formatUntil(d: Date, now: Date = new Date()): string {
   return (sameDay ? clock : dayClock).format(d).replace(',', '')
 }
 
-/** Short pin label (park until): "12:00", "Tue 08:00", "No stopping", "No limit". Colour carries how long. */
+/** Short pin label: "2P" when the full limit applies from now, else park-until "16:30" / "Tue 08:00"; "No stopping", "No limit".
+ *  Daytime 2P pins would otherwise all read the same time; a time now flags a spot cut short. Colour carries how long. */
 export function pinLabel(v: Verdict, now: Date = new Date()): string {
   if (!v.canPark) return TYPE_LABEL[v.because]
   if (v.until === null) return v.metered ? 'Meter' : 'No limit'
+  const r = v.limitedBy
+  if (r?.max_stay_min && v.until.getTime() - now.getTime() === r.max_stay_min * 60_000) return stayLabel(r)
   return formatUntil(v.until, now)
 }
 

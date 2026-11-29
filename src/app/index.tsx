@@ -209,7 +209,7 @@ export default function MapScreen() {
 
 const LEGEND_KEY = 'legendSeen';
 const LEGEND = [
-  { c: pinColor(120, false), sample: '18:00', text: '2 h or more' },
+  { c: pinColor(120, false), sample: '2P', text: '2 h or more' },
   { c: pinColor(90, false), sample: '15:30', text: '1 to 2 h' },
   { c: pinColor(30, false), sample: '14:30', text: 'Under 1 h' },
   { c: pinColor(120, true), sample: '18:00 · full', text: 'Drivers say it\'s full' },
@@ -220,7 +220,7 @@ const LEGEND = [
 function Legend({ onDismiss }: { onDismiss?: () => void }) {
   return (
     <Card>
-      <T bold>Pins show when you must move by</T>
+      <T bold>Pins show the time limit, or when you must move by</T>
       {LEGEND.map((l) => (
         <View key={l.text} style={s.legendRow}>
           <View style={[s.swatch, { backgroundColor: l.c.fill, borderColor: l.c.text }]}>
