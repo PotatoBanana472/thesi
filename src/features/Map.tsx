@@ -1,9 +1,9 @@
 // One map for iOS (Apple Maps) and Android (Google Maps). Web has no map: the share page covers web.
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { PixelRatio, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { Image, type ImageRef } from 'expo-image';
-import { bboxOf } from '../geo.ts';
+import { bboxOf, declutter, pillWidth, PILL_H } from '../geo.ts';
 import type { Bbox } from '../queries.ts';
 import { colors, scheme, space } from '../theme.ts';
 import { T } from '../ui/index.tsx';
@@ -36,7 +36,7 @@ const iconKey = (p: Pin) => `${p.color}|${p.textColor}|${p.label}`;
 const PIN_SCALE = PixelRatio.get();
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
-  const h = 28, w = Math.round(16 + p.label.length * 7.5); // ponytail: width estimated from char count, not measured
+  const h = PILL_H, w = pillWidth(p.label);
   // Android Glide sizes the bitmap from the viewBox, not width/height, so the scale lives in the viewBox + transform.
   const W = w * PIN_SCALE, H = h * PIN_SCALE;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="scale(${PIN_SCALE})">`
@@ -45,12 +45,17 @@ function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
   return `data:image/svg+xml;base64,${btoa(svg)}`; // Android Glide rejects the ;utf8 form
 }
 
-export function Map({ ref, pins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onPress, style }: Props) {
+export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onPress, style }: Props) {
   const apple = useRef<AppleMaps.MapView>(null);
   const google = useRef<GoogleMaps.MapView>(null);
   const [camera] = useState(() => ({ coordinates: toCoords(center), zoom })); // initial only; moveTo after that
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Overlapping pills hide behind the first (input order = priority); the kept one says "+3". Recomputed when zoom settles.
+  const [zoomNow, setZoomNow] = useState(zoom);
+  const pins = useMemo(() => declutter(allPins, zoomNow)
+    .map((p) => (p.more ? { ...p, label: `${p.label} +${p.more}` } : p)), [allPins, zoomNow]);
 
   // Google markers can't show text or colour, so each pin becomes a pill image (loaded once per colour + label).
   const [shown, setShown] = useState(() => new globalThis.Map<string, ImageRef>()); // per pin id: kept while a new label loads
@@ -83,12 +88,15 @@ export function Map({ ref, pins = [], center = MELBOURNE, zoom = 16, showUser, o
   }), []);
 
   // Camera events stream while panning; report the region once it settles.
-  const onCameraMove = (e: { coordinates: Coordinates; latitudeDelta?: number; longitudeDelta?: number }) => {
+  const onCameraMove = (e: { coordinates: Coordinates; zoom?: number; latitudeDelta?: number; longitudeDelta?: number }) => {
     const { latitude, longitude } = e.coordinates;
-    if (!onRegion || latitude === undefined || longitude === undefined) return;
+    if (latitude === undefined || longitude === undefined) return;
     const c = { lat: latitude, lng: longitude };
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => onRegion(bboxOf(c, e.latitudeDelta ?? 0.01, e.longitudeDelta ?? 0.01), c), 300);
+    timer.current = setTimeout(() => {
+      if (e.zoom !== undefined) setZoomNow(Math.round(e.zoom * 4) / 4); // quarter steps: tiny pinches don't re-layout
+      onRegion?.(bboxOf(c, e.latitudeDelta ?? 0.01, e.longitudeDelta ?? 0.01), c);
+    }, 300);
   };
   const onMapClick = (e: { coordinates: Coordinates }) => {
     const { latitude, longitude } = e.coordinates;

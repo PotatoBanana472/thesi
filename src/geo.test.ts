@@ -1,6 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bboxOf, distanceLabel, distanceM, walkMin } from './geo.ts'
+import { bboxOf, declutter, distanceLabel, distanceM, walkMin } from './geo.ts'
+
+test('declutter: overlapping pins fold into the first, apart ones stay', () => {
+  const a = { lat: -37.81, lng: 144.96, label: '9h53' }
+  const b = { lat: -37.81, lng: 144.96005, label: '11h53' } // ~4 m east: overlaps at street zoom
+  const c = { lat: -37.8, lng: 144.97, label: '2h' } // ~1.4 km away
+  assert.deepEqual(declutter([a, b, c], 16).map((p) => [p.label, p.more]), [['9h53', 1], ['2h', 0]])
+  assert.equal(declutter([a, b, c], 22).length, 3) // zoomed right in, ~4 m is ~75 dp apart
+})
 
 test('distanceM: Flinders St to Melbourne Central is ~1 km', () => {
   const m = distanceM({ lat: -37.8183, lng: 144.9671 }, { lat: -37.8102, lng: 144.9628 })

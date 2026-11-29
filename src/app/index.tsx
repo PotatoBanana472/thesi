@@ -56,13 +56,18 @@ export default function MapScreen() {
     return m;
   }, [spots.data, now]);
 
-  const pins: Pin[] = useMemo(() => (spots.data ?? []).map((sp) => {
-    const v = verdicts.get(sp.id)!;
-    const full = sp.occupied >= sp.approx_bays;
-    const fill = sp.id === selected ? colors.accent : pinColor(pinMinutes(v, now), full);
-    const textColor = sp.id === selected ? colors.onAccent : fill === colors.surface ? colors.text : full && v.canPark ? colors.textMuted : colors.onAccent;
-    return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' · full' : ''), color: fill, textColor };
-  }), [spots.data, verdicts, selected, now]);
+  // Order = declutter priority: selected first (never hidden), then parkable before can't-park,
+  // so a red pill never hides green ones nearby. Stable sort keeps the server's nearest-first order within each.
+  const pins: Pin[] = useMemo(() => {
+    const rank = (sp: SpotCard) => (sp.id === selected ? 0 : verdicts.get(sp.id)!.canPark ? 1 : 2);
+    return [...(spots.data ?? [])].sort((a, b) => rank(a) - rank(b)).map((sp) => {
+      const v = verdicts.get(sp.id)!;
+      const full = sp.occupied >= sp.approx_bays;
+      const fill = sp.id === selected ? colors.accent : pinColor(pinMinutes(v, now), full);
+      const textColor = sp.id === selected ? colors.onAccent : fill === colors.surface ? colors.text : full && v.canPark ? colors.textMuted : colors.onAccent;
+      return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' · full' : ''), color: fill, textColor };
+    });
+  }, [spots.data, verdicts, selected, now]);
 
   // Same spots as the pins, nearest the map centre first: the screen-reader path to every spot.
   const nearby = useMemo(() => [...(spots.data ?? [])].sort((a, b) => distanceM(center, a) - distanceM(center, b)), [spots.data, center]);
