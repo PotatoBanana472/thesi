@@ -230,7 +230,10 @@ export const sortRules = (rules: Rule[]): Rule[] =>
   [...rules].sort((a, b) => Math.min(...a.days) - Math.min(...b.days) || a.start_time.localeCompare(b.start_time))
 
 // Digits typed into a time field -> "HH:MM", colon inserted for the driver ("0830" -> "08:30").
+// A leading 3-9, or a first pair over 23, can only be a one-digit hour: pad it ("730" -> "07:30").
 export function typedTime(v: string): string {
-  const d = v.replace(/\D/g, '').slice(0, 4)
+  let d = v.replace(/\D/g, '')
+  if (/^[3-9]/.test(d) || (d.length > 1 && Number(d.slice(0, 2)) > 23)) d = '0' + d
+  d = d.slice(0, 4)
   return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d
 }

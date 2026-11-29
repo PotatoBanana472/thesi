@@ -16,6 +16,11 @@ test('typedTime: inserts the colon, drops junk', () => {
   assert.equal(typedTime('08'), '08')
   assert.equal(typedTime('08:30'), '08:30')
   assert.equal(typedTime('18.30x9'), '18:30')
+  assert.equal(typedTime('730'), '07:30')
+  assert.equal(typedTime('7'), '07')
+  assert.equal(typedTime('250'), '02:50')
+  assert.equal(typedTime('130'), '13:0')
+  assert.equal(typedTime('07:30'), '07:30')
 })
 
 test('duration: "1h52", "2h", "8m", never negative', () => {
