@@ -162,7 +162,7 @@ export default function MapScreen() {
             style={s.input}
           />
           <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} />
-          <IconButton icon="menu" label="Settings" onPress={() => router.push('/settings')} />
+          <IconButton icon="menu" label="Menu" onPress={() => router.push('/settings')} />
         </View>
         {!listOpen && (
           <View style={s.needs} accessibilityLabel="How long do you need?">

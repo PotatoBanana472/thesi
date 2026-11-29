@@ -36,7 +36,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header onBack={() => router.back()} title="Settings" />
+      <Header onBack={() => router.back()} title="Menu" />
       <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
         <Card>
           <Row label="Where I parked" onPress={() => router.push('/parked')} />
@@ -58,7 +58,7 @@ export default function SettingsScreen() {
           {error && <ErrorText>{error}</ErrorText>}
         </Card>
         <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
-          <Disclaimer />
+          <Disclaimer text="Spots come from City of Melbourne data and other drivers. They may be wrong or out of date. Always check the sign." />
           <Disclaimer text={OPEN_DATA_CREDIT} />
         </View>
       </ScrollView>

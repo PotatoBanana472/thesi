@@ -35,8 +35,16 @@ const loading = new Set<string>();
 const iconKey = (p: Pin) => `${p.color}|${p.textColor}|${p.label}`;
 // Calibration knob: if pins look 3x too big/small on the phone, set this to 1 (or raise it).
 const PIN_SCALE = PixelRatio.get();
+// Pins own the colour channel: Google's green tram stops and shop icons read as extra pins, so hide them.
+const DECLUTTER = [
+  { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+];
+const LIGHT_STYLE = JSON.stringify(DECLUTTER);
 // Google's standard "night" style.
 const DARK_STYLE = JSON.stringify([
+  ...DECLUTTER,
   { elementType: 'geometry', stylers: [{ color: '#242f3e' }] },
   { elementType: 'labels.text.stroke', stylers: [{ color: '#242f3e' }] },
   { elementType: 'labels.text.fill', stylers: [{ color: '#746855' }] },
@@ -162,7 +170,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         onCameraMove={onCameraMove}
         onMapClick={onMapClick}
         // colorScheme alone is ignored by the legacy renderer, so dark mode also needs an explicit style.
-        properties={{ isMyLocationEnabled: myLocation, mapStyleOptions: scheme === 'dark' ? { json: DARK_STYLE } : undefined }}
+        properties={{ isMyLocationEnabled: myLocation, mapStyleOptions: { json: scheme === 'dark' ? DARK_STYLE : LIGHT_STYLE } }}
         uiSettings={{ myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false }}
       />
     );
