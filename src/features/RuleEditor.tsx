@@ -1,7 +1,7 @@
 // Edit one sign rule. Validates with RuleSchema so the server never sees a rule the app can't evaluate.
 import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
-import { RULE_TYPES, RuleSchema, stayLabel, type Rule, type RuleType } from '../rules.ts';
+import { RULE_TYPES, RuleSchema, stayLabel, typedTime, type Rule, type RuleType } from '../rules.ts';
 import { colors, space } from '../theme.ts';
 import { Button, Card, ErrorText, Chip, Input, T } from '../ui/index.tsx';
 
@@ -9,7 +9,8 @@ const TYPE: Record<RuleType, string> = {
   timed: 'Time limit', metered: 'Meter', permit: 'Permit', loading: 'Loading zone', disabled: 'Disabled',
   no_parking: 'No parking', no_stopping: 'No stopping', clearway: 'Clearway',
 };
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const COMMON: RuleType[] = ['timed', 'metered', 'permit', 'no_stopping']; // the rest sit behind "More"
+const DAYS =['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STAYS = [15, 30, 60, 120, 180, 240];
 
 export const NEW_RULE: Rule = {
@@ -21,6 +22,7 @@ type Props = { initial: Rule; onDone: (r: Rule) => void; onCancel: () => void; o
 export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
   const [r, setR] = useState(initial);
   const [anytime, setAnytime] = useState(initial.start_time === initial.end_time);
+  const [allTypes, setAllTypes] = useState(!COMMON.includes(initial.type));
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<Rule>) => { setError(null); setR((old) => ({ ...old, ...patch })); };
   const hasStay = r.type === 'timed' || r.type === 'metered';
@@ -48,7 +50,9 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
     <Card>
       <T bold>Type</T>
       <View style={s.wrap}>
-        {RULE_TYPES.map((t) => <Chip key={t} label={TYPE[t]} selected={r.type === t} onPress={() => setType(t)} />)}
+        {RULE_TYPES.filter((t) => allTypes || COMMON.includes(t)).map((t) =>
+          <Chip key={t} label={TYPE[t]} selected={r.type === t} onPress={() => setType(t)} />)}
+        {!allTypes && <Chip label="More" selected={false} onPress={() => setAllTypes(true)} />}
       </View>
 
       <T bold>Days</T>
@@ -98,8 +102,8 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
   return (
     <View style={{ flex: 1, gap: space(0.5) }}>
       <T size="sm" color={colors.textMuted}>{label}</T>
-      <Input value={value.slice(0, 5)} onChangeText={onChange} placeholder="HH:MM" maxLength={5}
-        keyboardType="numbers-and-punctuation" accessibilityLabel={`${label} time`} style={{ fontVariant: ['tabular-nums'] }} />
+      <Input value={value.slice(0, 5)} onChangeText={(v) => onChange(typedTime(v))} placeholder="HH:MM" maxLength={5}
+        keyboardType="number-pad" accessibilityLabel={`${label} time`} style={{ fontVariant: ['tabular-nums'] }} />
     </View>
   );
 }

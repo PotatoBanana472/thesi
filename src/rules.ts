@@ -221,3 +221,13 @@ export function reminderAt(until: Date, now: Date = new Date(), leadMin = 10): D
   if (until.getTime() <= t + 60_000) return null
   return new Date(Math.max(until.getTime() - leadMin * 60_000, t + 60_000))
 }
+
+// Sign order: earliest first day, then earliest start.
+export const sortRules = (rules: Rule[]): Rule[] =>
+  [...rules].sort((a, b) => Math.min(...a.days) - Math.min(...b.days) || a.start_time.localeCompare(b.start_time))
+
+// Digits typed into a time field -> "HH:MM", colon inserted for the driver ("0830" -> "08:30").
+export function typedTime(v: string): string {
+  const d = v.replace(/\D/g, '').slice(0, 4)
+  return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d
+}

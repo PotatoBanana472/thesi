@@ -1,7 +1,22 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { confirmedLabel, duration, evaluate, formatRule, moveBy, pinLabel, reminderAt, RuleSchema, verdictText, type Rule } from './rules.ts'
+import { confirmedLabel, duration, evaluate, formatRule, moveBy, pinLabel, reminderAt, RuleSchema, sortRules, typedTime, verdictText, type Rule } from './rules.ts'
+
+test('sortRules: by first day, then start time', () => {
+  const r = (days: number[], start_time: string): Rule =>
+    ({ type: 'timed', days, start_time, end_time: '23:00', max_stay_min: 60, public_holidays_excepted: false })
+  const got = sortRules([r([6, 7], '08:00'), r([1, 2], '18:30'), r([1, 2], '07:00')])
+  assert.deepEqual(got.map((x) => `${x.days[0]} ${x.start_time}`), ['1 07:00', '1 18:30', '6 08:00'])
+})
+
+test('typedTime: inserts the colon, drops junk', () => {
+  assert.equal(typedTime('0830'), '08:30')
+  assert.equal(typedTime('083'), '08:3')
+  assert.equal(typedTime('08'), '08')
+  assert.equal(typedTime('08:30'), '08:30')
+  assert.equal(typedTime('18.30x9'), '18:30')
+})
 
 test('duration: "1h52", "2h", "8m", never negative', () => {
   const now = new Date('2026-11-30T01:00:00Z')

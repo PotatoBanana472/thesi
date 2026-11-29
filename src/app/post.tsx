@@ -9,7 +9,7 @@ import { Map, MELBOURNE, type LatLng } from '../features/Map.tsx';
 import { NEW_RULE, RuleEditor } from '../features/RuleEditor.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useCreateSpot, useSession } from '../queries.ts';
-import type { Rule } from '../rules.ts';
+import { sortRules, type Rule } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Card, ErrorText, Header, IconButton, Input, RuleRow, shared, T } from '../ui/index.tsx';
 
@@ -57,6 +57,7 @@ export default function PostScreen() {
 
   async function post() {
     const name = label.trim();
+    if (editing !== null) return setError('Finish the rule first: tap Done or Cancel.');
     if (!userId) return router.push('/sign-in');
     if (!pin) return setError('Finding your location…');
     if (guessed) return setError('Move the pin to the spot first.');
@@ -118,7 +119,7 @@ export default function PostScreen() {
           {rules.map((r, i) => editing === i ? (
             <RuleEditor key={i} initial={r} onCancel={() => setEditing(null)}
               onDelete={() => { setRules(rules.filter((_, j) => j !== i)); setEditing(null); }}
-              onDone={(nr) => { setRules(rules.map((x, j) => (j === i ? nr : x))); setEditing(null); }} />
+              onDone={(nr) => { setRules(sortRules(rules.map((x, j) => (j === i ? nr : x)))); setEditing(null); }} />
           ) : (
             <View key={i} style={s.between}>
               <View style={{ flex: 1 }}><RuleRow rule={r} /></View>
@@ -129,7 +130,7 @@ export default function PostScreen() {
           ))}
           {editing === 'new' ? (
             <RuleEditor initial={NEW_RULE} onCancel={() => setEditing(null)}
-              onDone={(nr) => { setRules([...rules, nr]); setEditing(null); }} />
+              onDone={(nr) => { setRules(sortRules([...rules, nr])); setEditing(null); setError(null); }} />
           ) : rules.length < MAX_RULES && editing === null && (
             <Button kind="secondary" label="Add a rule" onPress={() => setEditing('new')} />
           )}
@@ -138,7 +139,7 @@ export default function PostScreen() {
 
       <View style={[shared.bar, { paddingBottom: insets.bottom + space(1) }]}>
         {error && <ErrorText>{error}</ErrorText>}
-        <Button label="Post" onPress={post} loading={busy} disabled={editing !== null} />
+        <Button label="Post" onPress={post} loading={busy} />
         <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>Others will see this. Copy the sign exactly.</T>
       </View>
     </KeyboardAvoidingView>
