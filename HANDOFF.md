@@ -1,38 +1,38 @@
-# Handoff (2026-11-28)
+# Handoff (2026-11-29)
 
 ## Goal
-Melbourne short-stay street parking app (Expo SDK 58 + TS + Supabase). Spot = street segment (pin + label + approx_bays + rules). Browse signed out; sign in to post / check in / vote / save / report. Name: **Ticked** (store: "Ticked: Melbourne Parking"; scheme `ticked://`). Picked 2026-11-28 after web checks: Kerb = existing AU parking app, Parkify taken in IN/CA, Until too bland. No formal trademark/domain check yet.
+Melbourne short-stay street parking app **Ticked** (Expo SDK 58 + TS + Supabase Sydney, ref `jbhdlfpgipswmqpeppxt`). Spot = street segment (pin + label + approx_bays + rules). Browse signed out; sign in to post / check in / vote / save / report. Scheme `ticked://`, package `com.pascal.ticked`.
 
 ## Done
-- Data/logic layer + all v1 screens (`src/app/`) + Vercel share page `web/api/s.js` (10db03c, 072f692). Design canvas: https://claude.ai/artifact/XrQZXs3u3FAK4uP9asxEP3
-- 164b36c City of Melbourne open-data import:
-  - `supabase/migrations/0002_official_spots.sql`: `created_by` nullable, `official_ref` unique (`com:<zone>:<segment>`), `official` in spot_card, `import_official(jsonb)` RPC (service_role only; upsert, replace rules, missing → 'removed', hidden stays hidden).
-  - `scripts/import-com.ts`: fetches 4 CoM datasets, one spot per (zone, segment). Live dry run: 663 spots, 1,893 rules, 16 skipped.
-  - CC BY attribution: settings, spot screen (official disclaimer), share page footer.
+- v1 screens, data layer, share page `web/api/s.js`, CoM open-data import (663 spots). Design audits 56c3979, ea4cbc7 (15/20). Security fix a9f0602 (0003 vote policy).
+- 151e881 First on-device run (Android emulator). Fixed: no pins at all (Glide rejects `;utf8` SVG data URI → base64), pins 1/3 size (Glide sizes from viewBox → scale in viewBox + `<g transform>`), Google info bubble on tap (dropped `title`), no pins on cold start (seed initial bbox), CBD pins off-screen (0004: `spots_in_bbox` orders by distance to bbox centre before `limit 300`).
+- 0001–0004 all live. Supabase CLI linked + migration history repaired. 7263105 ignores `supabase/.temp/`.
 
 ## State
-- `npm test` 27/27; DB check passes on both migrations; tsc clean; lint 0 errors (3 known no-redeclare warnings).
-- Import never run against a real DB (no Supabase project yet). App never run on a device. Share page not deployed. No git remote.
+- `npm test` 27/27; tsc + eslint clean; `node supabase/check.mjs <migrations sorted>` passes.
+- Verified on device: map + pins (cold start too), spot sheet, Rules screen, Back from bare map exits.
+- Emulator `ticked` (pixel_6, API 35, 1080x2400) and Metro (`npx expo start --dev-client --port 8082`) left RUNNING on purpose.
+- Maps Android key still unrestricted (restrict to package + SHA-1 or rotate).
 
 ## Next
-1. ~~Accounts~~ done 2026-11-28: Supabase project (Sydney), 0001 + 0002 applied, `.env.local` filled (URL, publishable, secret, Maps key; share URL still empty).
-2. ~~Import~~ done 2026-11-28: 663 upserted, 0 removed; anon `spots_in_bbox` over CBD returns rows. Still to do: weekly schedule (GitHub Actions cron once a remote exists).
-3. ~~Generate `.expo/types`~~ done 2026-11-28: tsc clean with typed routes.
-4. EAS dev build (Android; EAS logged in as potatobanana472; no eas.json/expo-dev-client yet). Steps per docs: `npx expo install expo-dev-client`; eas.json `development` profile {developmentClient: true, distribution: internal, environment: development, android.buildType apk}; `.env.local` is NOT uploaded, so `eas env:set --name GOOGLE_MAPS_ANDROID_KEY --value <key> --environment development --visibility sensitive` (read value from .env.local, don't print it); check `extra.eas.projectId` lands in config (app.config.ts; `eas init`); `npx eas-cli@latest build --platform android --profile development`; then `npx expo start`. Then walk every screen on a phone (map pins, check in → reminder, post with photo, report/block, sign-in).
-5. Deploy `web/` to Vercel (root `web`; env `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`), set `EXPO_PUBLIC_SHARE_BASE_URL`.
-6. Later: decode QP/FP15/FP1P/FP2P/SP from a real sign (13 zones skipped); import `sign-panels-non-parking` (no stopping/clearway); live sensor "N of M free"; offset overlapping pins.
-6b. Prices, Waze-style (user wants it): one user reports price + pay method (CoM = EasyPark, 15 min free in green bays) per spot, others confirm/dispute in one tap (best right after check-in); show "confirmed by N · Xd ago", stale when disputed. Reuse spot_votes pattern; seed from CoM kerbside fees page (rates conflict across sources: $4 vs $7/hr peak, so store with last-checked date). NOT a full car-park/garage price DB (Parkopedia's job, scraping ToS).
-7. Name: IP Australia class 9 search for "Ticked" + domain. Bundle id/package = `com.pascal.ticked` (public, permanent once published).
+1. Device checks left: Back from spot sheet / Rules, list view, dark mode, check in → reminder (fake GPS `adb emu geo fix 144.9670 -37.7985`), post w/ photo + location off, report/block, keyboard on post/sign-in. Email OTP sign-in needs the user.
+2. Ask user: check-in button says "until Mon 00:17" (4 h auto check-out) next to "Until Mon 07:00" — reads as "move by midnight". Reword or explain.
+3. Pins overlap badly in CBD at zoom 16 → clustering (or hide at low zoom).
+4. Product decisions (audit, unfixed): 3 throwaway accounts can hide any spot incl. official; no rate limits on create_spot/photo uploads; orphan photo when post fails after upload; vote errors silent in spot screen.
+5. Re-run `/impeccable audit` (target 20/20). Deploy `web/` to Vercel (ask first). Weekly import cron.
 
 ## Gotchas
-- GateGuard hook blocks each first Write/Edit/Bash per file until you state facts (callers, no duplicate, data schema, user's verbatim instruction); then retry. Bash heredocs blocked; use Write/Edit.
-- DB check: `node supabase/check.mjs supabase/migrations/0001_init.sql supabase/migrations/0002_official_spots.sql`; needs `npm i --no-save --legacy-peer-deps @electric-sql/pglite @electric-sql/pglite-postgis` (not a dependency).
-- CoM data: `MP2P` = meter + 2P (regex `^(MP)?(\d+)P$`); bays' `kerbsideid` is a string, sensors' a number. Public holidays assumed to apply. Import refuses < 500 spots (broken-feed guard).
-- Service key only in a non-`EXPO_PUBLIC_` env var, never in the app.
-- Fetch docs.expo.dev/versions/v58.0.0 before new Expo APIs. expo-maps: AppleMaps iOS 17, `onAnnotationClick` iOS 18, Google markers can't be coloured without an icon. `npx expo install` ERESOLVEs if react-dom drifts from react 19.3.0.
-- `queries.ts` imports supabase → can't run under `node --test`; add new tests to the `test` script explicitly.
-- Evaluate verdict at check-in time. Never touch `ios/`/`android/`. Revoke function execution from `public, anon`. eslint `import/namespace` false positive disabled inline.
-- Design rules: no emoji/gradients/celebrations; 8 pt grid; 4 font sizes, 2 weights; tabular digits; red only for can't-park; 44 pt+ targets.
+- Supabase CLI 3.4.0: remote commands need `--remote` (`--linked` deprecated; without it targets local Docker on 54322). New migration: `npx supabase db push --remote`.
+- Driving the emulator: helper `d.sh` was in session scratchpad (may be gone): `adb exec-out screencap -p`, `uiautomator dump` + parse bounds, `input tap`. In Git Bash set `MSYS_NO_PATHCONV=1` for adb paths, `PYTHONIOENCODING=utf-8` (icon glyphs). Open app: `adb reverse tcp:8082 tcp:8082` then `adb shell am start -a android.intent.action.VIEW -d "ticked://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8082"`.
+- Dev APK: https://expo.dev/artifacts/eas/xMOkWDXs9pyg8WRFXjRUAHBdoizYW8-_dHvT5iFH2BU.apk. Expo dev "Tools" gear floats over the top-right settings button (dev only).
+- Fast Refresh keeps stale pin icons in state; force-stop + relaunch to judge pins.
+- LZ red badge = replica of the real red loading-zone sign (intentional), not a status colour.
+- GateGuard hook blocks first Bash/PowerShell and first Edit/Write per file until you state facts; then retry.
+- check.mjs needs PGlite: `npm i --no-save @electric-sql/pglite @electric-sql/pglite-postgis`.
+- UPDATE RLS: test the unfiltered form (WHERE adds SELECT-policy checks that hide holes).
+- Never print secrets: `.env.local` holds Supabase secret + Maps key. `expo config --json` prints the Maps key.
+- New native module = new EAS dev build. EAS uses `npm ci`; `.npmrc` legacy-peer-deps. Never touch `ios/`/`android/`.
+- Design rules: no emoji/gradients; 8 pt grid; 4 font sizes, 2 weights; red only for can't-park; 44 pt+ targets.
 
 ## Key files
-`scripts/import-com.ts`, `supabase/migrations/*.sql`, `supabase/check.mjs`, `src/rules.ts`, `src/queries.ts`, `src/app/*`, `web/api/s.js`
+`src/features/Map.tsx`, `src/app/index.tsx`, `src/queries.ts`, `src/features/actions.ts`, `src/rules.ts`, `src/app/post.tsx`, `supabase/migrations/*.sql`, `supabase/check.mjs`, `app.json`, `eas.json`

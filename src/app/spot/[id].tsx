@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useMyCheckIn, useMyVote, useSavedIds, useSession, useSpot, useToggleSave, useVote } from '../../queries.ts';
-import { confirmedLabel, evaluate, formatUntil, moveBy, verdictText } from '../../rules.ts';
+import { confirmedLabel, evaluate, formatUntil, verdictText } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
 import { Button, Card, ErrorText, Chip, Disclaimer, Header, IconButton, OFFICIAL_DISCLAIMER, RuleRow, shared, StateView, T } from '../../ui/index.tsx';
 
@@ -46,7 +46,7 @@ export default function SpotScreen() {
 
   const v = evaluate(sp.rules, now);
   const { head, sub } = verdictText(v, now);
-  const until = moveBy(v, new Date(now.getTime() + AUTO_CHECKOUT_MS));
+  const autoEnd = new Date(now.getTime() + AUTO_CHECKOUT_MS); // matches expires_at; the move-by reminder is separate
   const here = myCheckIn?.spot_id === sp.id;
   const photo = sp.sign_photo_path ? signPhotoUrl(sp.sign_photo_path) : null;
 
@@ -105,7 +105,7 @@ export default function SpotScreen() {
         <View style={{ flexDirection: 'row', gap: space(1) }}>
           <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flex: 1 }}
             onPress={() => { if (requireAuth()) toggleSave.mutate({ spotId: sp.id, saved }); }} />
-          <Button label={here ? 'View parked car' : `Check in · until ${formatUntil(until, now)}`} style={{ flex: 2 }}
+          <Button label={here ? 'View parked car' : `Check in · auto ends ${formatUntil(autoEnd, autoEnd)}`} style={{ flex: 2 }}
             loading={checkIn.busy} disabled={!here && !v.canPark} onPress={onCheckIn} />
         </View>
       </View>
