@@ -1,6 +1,9 @@
 // Multi-step user actions that span the server, device storage and notifications.
-import { useState } from 'react';
-import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert } from 'react-native';
+import { router, usePathname } from 'expo-router';
+import * as Linking from 'expo-linking';
+import { parseAuthLink } from '../authLink.ts';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -43,6 +46,23 @@ export async function sendEmailCode(email: string) {
 
 export async function verifyEmailCode(email: string, token: string) {
   must(await supabase.auth.verifyOtp({ email, token, type: 'email' }));
+}
+
+/** Tapping the sign-in email's link opens the app with the session in the URL; sign in with it. Mount once, in the root layout. */
+export function useAuthLink() {
+  const url = Linking.useLinkingURL();
+  const path = usePathname();
+  useEffect(() => {
+    const link = parseAuthLink(url);
+    if (!link) return;
+    if ('error' in link) { Alert.alert("Couldn't sign in", `${link.error}. Request a new code from the sign-in screen.`); return; }
+    supabase.auth.setSession(link)
+      .then(({ error }) => {
+        if (error) throw error;
+        if (path === '/sign-in') router.back();
+      })
+      .catch((e) => Alert.alert("Couldn't sign in", errorText(e)));
+  }, [url]); // eslint-disable-line react-hooks/exhaustive-deps -- once per link, not per navigation
 }
 
 export async function signOut() {

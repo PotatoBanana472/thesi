@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuthLink } from '../features/actions.ts';
 import { setupNotifications, useNotificationTaps } from '../hooks/useNotifications.ts';
 import { colors, scheme } from '../theme.ts';
 
@@ -12,6 +13,7 @@ const modal = { presentation: 'modal' } as const;
 export default function RootLayout() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }));
   useNotificationTaps();
+  useAuthLink();
   return (
     <QueryClientProvider client={client}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
