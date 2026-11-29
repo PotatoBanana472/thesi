@@ -13,7 +13,8 @@ import { useNow } from '../hooks/useNow.ts';
 import { useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
 import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
 import { colors, font, pinColor, radius, space } from '../theme.ts';
-import { Chip, IconButton, shared, SpotRow, StateView, T } from '../ui/index.tsx';
+import { Button, Card, Chip, IconButton, shared, SpotRow, StateView, T } from '../ui/index.tsx';
+import 'expo-sqlite/localStorage/install';
 
 /** Minutes you could park now for pin colour; null = can't park. Metered with no limit reads as 1 h (white). */
 function pinMinutes(v: Verdict, now: Date): number | null {
@@ -40,6 +41,8 @@ export default function MapScreen() {
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [need, setNeed] = useState<number | null>(null); // minutes; null = show all
+  const [legendSeen, setLegendSeen] = useState(() => !!localStorage.getItem(LEGEND_KEY));
+  const dismissLegend = () => { localStorage.setItem(LEGEND_KEY, '1'); setLegendSeen(true); };
   const [searchError, setSearchError] = useState<string | null>(null);
   const [topH, setTopH] = useState(0); // top bar incl. toast + parked chip; the list starts below it
   const spots = useSpots(bbox);
@@ -135,6 +138,7 @@ export default function MapScreen() {
             <FlatList
               data={nearby}
               keyExtractor={(sp) => String(sp.id)}
+              ListHeaderComponent={<Legend />}
               contentContainerStyle={{ gap: space(1), paddingTop: space(1), paddingBottom: insets.bottom + space(2) }}
               renderItem={({ item }) => (
                 <SpotRow spot={item} now={now} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
@@ -178,6 +182,7 @@ export default function MapScreen() {
       </View>
 
       <View style={[s.bottom, listOpen && { display: 'none' }]} pointerEvents="box-none">
+        {!legendSeen && !spot && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: spot ? space(2) : insets.bottom + space(2) }]} pointerEvents="box-none">
           <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={s.pill}
             onPress={() => { if (requireAuth()) router.push('/post'); }}>
@@ -202,6 +207,33 @@ export default function MapScreen() {
   );
 }
 
+const LEGEND_KEY = 'legendSeen';
+const LEGEND = [
+  { c: pinColor(120, false), sample: '18:00', text: '2 h or more' },
+  { c: pinColor(90, false), sample: '15:30', text: '1 to 2 h' },
+  { c: pinColor(30, false), sample: '14:30', text: 'Under 1 h' },
+  { c: pinColor(120, true), sample: '18:00 · full', text: 'Drivers say it\'s full' },
+  { c: pinColor(null, false), sample: 'No stopping', text: 'Can\'t park now' },
+];
+
+/** What pin colours mean. Shown once on the map, and at the top of the list. */
+function Legend({ onDismiss }: { onDismiss?: () => void }) {
+  return (
+    <Card>
+      <T bold>Pins show when you must move by</T>
+      {LEGEND.map((l) => (
+        <View key={l.text} style={s.legendRow}>
+          <View style={[s.swatch, { backgroundColor: l.c.fill, borderColor: l.c.text }]}>
+            <T size="sm" bold color={l.c.text}>{l.sample}</T>
+          </View>
+          <T size="sm" color={colors.textMuted}>{l.text}</T>
+        </View>
+      ))}
+      {onDismiss && <Button label="Got it" kind="secondary" onPress={onDismiss} />}
+    </Card>
+  );
+}
+
 /** "Parked · 1h52 left" when this account has an active check-in. */
 function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
   const ci = useMyCheckIn(userId).data;
@@ -223,6 +255,8 @@ const s = StyleSheet.create({
   },
   input: { flex: 1, fontSize: font.md, color: colors.text, paddingVertical: space(1.5) },
   needs: { flexDirection: 'row', gap: space(1) },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
+  swatch: { minWidth: 96, paddingHorizontal: space(1), paddingVertical: space(0.5), borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
   toast: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.control, padding: space(1.5) },
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.accentTint },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
