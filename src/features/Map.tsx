@@ -41,7 +41,7 @@ function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
   // Android Glide sizes the bitmap from the viewBox, not width/height, so the scale lives in the viewBox + transform.
   const W = w * PIN_SCALE, H = h * PIN_SCALE;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="scale(${PIN_SCALE})">`
-    + `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(h - 2) / 2}" fill="${p.color}" stroke="${colors.onAccent}" stroke-width="1.5"/>`
+    + `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(h - 2) / 2}" fill="${p.color}" stroke="${p.textColor}" stroke-opacity="0.35" stroke-width="1"/>`
     + `<text x="${w / 2}" y="${h / 2 + 4.5}" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="${p.textColor}">${esc(p.label)}</text></g></svg>`;
   return `data:image/svg+xml;base64,${btoa(svg)}`; // Android Glide rejects the ;utf8 form
 }

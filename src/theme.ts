@@ -21,6 +21,10 @@ const light = {
   pinShort: '#9A5B00', // < 1 h
   pinFull: '#DCDBD6', // full (text: textMuted)
   pinNo: '#B3261E', // can't park
+  pinLongTint: '#DCEEE2', // map pills: pale fill + dark ink
+  pinLongInk: '#14532F',
+  pinNoTint: '#F6DFDC',
+  pinNoInk: '#8C1D17',
 
   signPermit: '#1B6E45', // green P
   signNo: '#B3261E', // clearway / no stopping
@@ -50,6 +54,10 @@ const dark: typeof light = {
   pinShort: '#A86400',
   pinFull: '#3A3E42',
   pinNo: '#C2362C',
+  pinLongTint: '#1D3527',
+  pinLongInk: '#8FD9AE',
+  pinNoTint: '#3A1F1C',
+  pinNoInk: '#F49A90',
 
   signPermit: '#4CB582',
   signNo: '#F2766B',
@@ -77,11 +85,12 @@ export const weight = { regular: '400', bold: '600' } as const;
 export const space = (n: number) => n * 8;
 export const radius = { plate: 4, thumb: 8, chip: 16, control: 12, button: 14, card: 16, sheet: 20, pill: 999 } as const;
 
-/** Pin fill for minutes you could park now; null = can't park. */
-export function pinColor(minutes: number | null, full: boolean): string {
-  if (minutes === null) return colors.pinNo;
-  if (full) return colors.pinFull;
-  if (minutes >= 120) return colors.pinLong;
-  if (minutes < 60) return colors.pinShort;
-  return colors.surface;
+/** Pin fill + text for minutes you could park now; null = can't park.
+ *  Pale tint by default so street names stay readable; solid only for ending soon (selected is solid accent, set by the caller). */
+export function pinColor(minutes: number | null, full: boolean): { fill: string; text: string } {
+  if (minutes === null) return { fill: colors.pinNoTint, text: colors.pinNoInk };
+  if (full) return { fill: colors.pinFull, text: colors.textMuted };
+  if (minutes >= 120) return { fill: colors.pinLongTint, text: colors.pinLongInk };
+  if (minutes < 60) return { fill: colors.pinShort, text: colors.onAccent };
+  return { fill: colors.surface, text: colors.text };
 }

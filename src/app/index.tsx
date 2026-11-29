@@ -13,7 +13,7 @@ import { useNow } from '../hooks/useNow.ts';
 import { useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
 import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
 import { colors, font, pinColor, radius, space } from '../theme.ts';
-import { IconButton, shared, SpotRow, StateView, T } from '../ui/index.tsx';
+import { Chip, IconButton, shared, SpotRow, StateView, T } from '../ui/index.tsx';
 
 /** Minutes you could park now for pin colour; null = can't park. Metered with no limit reads as 1 h (white). */
 function pinMinutes(v: Verdict, now: Date): number | null {
@@ -21,6 +21,11 @@ function pinMinutes(v: Verdict, now: Date): number | null {
   if (!v.until) return v.metered ? 60 : Infinity;
   return (v.until.getTime() - now.getTime()) / 60_000;
 }
+
+/** "How long do you need?" chips: pins with less time than this dim. Metered with no limit counts as unlimited here. */
+const NEEDS = [{ label: '30m+', min: 30 }, { label: '1h+', min: 60 }, { label: '2h+', min: 120 }, { label: '4h+', min: 240 }];
+const meetsNeed = (v: Verdict, now: Date, need: number | null) =>
+  need === null || (v.canPark && (v.until === null || pinMinutes(v, now)! >= need));
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -34,6 +39,7 @@ export default function MapScreen() {
   const [listOpen, setListOpen] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState('');
+  const [need, setNeed] = useState<number | null>(null); // minutes; null = show all
   const [searchError, setSearchError] = useState<string | null>(null);
   const [topH, setTopH] = useState(0); // top bar incl. toast + parked chip; the list starts below it
   const spots = useSpots(bbox);
@@ -58,16 +64,21 @@ export default function MapScreen() {
 
   // Order = declutter priority: selected first (never hidden), then parkable before can't-park,
   // so a red pill never hides green ones nearby. Stable sort keeps the server's nearest-first order within each.
+  // Pins that miss the "need" filter dim and rank last, so they never hide a match.
   const pins: Pin[] = useMemo(() => {
-    const rank = (sp: SpotCard) => (sp.id === selected ? 0 : verdicts.get(sp.id)!.canPark ? 1 : 2);
+    const rank = (sp: SpotCard) => {
+      const v = verdicts.get(sp.id)!;
+      return sp.id === selected ? 0 : !meetsNeed(v, now, need) ? 3 : v.canPark ? 1 : 2;
+    };
     return [...(spots.data ?? [])].sort((a, b) => rank(a) - rank(b)).map((sp) => {
       const v = verdicts.get(sp.id)!;
       const full = sp.occupied >= sp.approx_bays;
-      const fill = sp.id === selected ? colors.accent : pinColor(pinMinutes(v, now), full);
-      const textColor = sp.id === selected ? colors.onAccent : fill === colors.surface ? colors.text : full && v.canPark ? colors.textMuted : colors.onAccent;
-      return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' · full' : ''), color: fill, textColor };
+      const c = sp.id === selected ? { fill: colors.accent, text: colors.onAccent }
+        : !meetsNeed(v, now, need) ? { fill: colors.pinFull, text: colors.textMuted }
+        : pinColor(pinMinutes(v, now), full);
+      return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' · full' : ''), color: c.fill, textColor: c.text };
     });
-  }, [spots.data, verdicts, selected, now]);
+  }, [spots.data, verdicts, selected, now, need]);
 
   // Same spots as the pins, nearest the map centre first: the screen-reader path to every spot.
   const nearby = useMemo(() => [...(spots.data ?? [])].sort((a, b) => distanceM(center, a) - distanceM(center, b)), [spots.data, center]);
@@ -149,6 +160,14 @@ export default function MapScreen() {
           <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} />
           <IconButton icon="menu" label="Settings" onPress={() => router.push('/settings')} />
         </View>
+        {!listOpen && (
+          <View style={s.needs} accessibilityLabel="How long do you need?">
+            {NEEDS.map((n) => (
+              <Chip key={n.min} label={n.label} selected={need === n.min}
+                onPress={() => setNeed((cur) => (cur === n.min ? null : n.min))} color={need === n.min ? colors.accentInk : colors.text} />
+            ))}
+          </View>
+        )}
         {toast && toast !== hiddenToast && (
           <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityHint="Tap to dismiss"
             onPress={() => setHiddenToast(toast)} style={s.toast}>
@@ -203,6 +222,7 @@ const s = StyleSheet.create({
     borderRadius: radius.control, paddingLeft: space(2), minHeight: 48,
   },
   input: { flex: 1, fontSize: font.md, color: colors.text, paddingVertical: space(1.5) },
+  needs: { flexDirection: 'row', gap: space(1) },
   toast: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.control, padding: space(1.5) },
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.accentTint },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
