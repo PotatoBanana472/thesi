@@ -1,6 +1,6 @@
 // Checked-in view: countdown, move-car reminder, where the car is (device only), check out.
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { AccessibilityInfo, Animated, LayoutAnimation, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { checkInUntil, errorText, openDirections, takePhoto, useCheckOutFlow } from '../features/actions.ts';
@@ -77,7 +77,11 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
       const show = reduce ? Animated.timing(pop, { toValue: 1, duration: 0, useNativeDriver: true })
         : Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true });
       Animated.sequence([show, Animated.delay(2600), Animated.timing(pop, { toValue: 0, duration: 250, useNativeDriver: true })])
-        .start(({ finished }) => finished && alive && setGone(true));
+        .start(({ finished }) => {
+          if (!finished || !alive) return;
+          if (!reduce) LayoutAnimation.easeInEaseOut(); // slide the page up instead of snapping 260 px
+          setGone(true);
+        });
     });
     return () => { alive = false; };
   }, [pop]);
