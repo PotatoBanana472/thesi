@@ -132,7 +132,7 @@ const sym = <A extends AndroidSymbol>(ios: SFSymbol, android: A) => ({ ios, andr
 export const ICONS = {
   back: sym('chevron.left', 'arrow_back'),
   close: sym('xmark', 'close'),
-  menu: sym('line.3.horizontal', 'menu'),
+  account: sym('person.crop.circle', 'account_circle'),
   locate: sym('location', 'my_location'),
   share: sym('square.and.arrow.up', 'share'),
   minus: sym('minus', 'remove'),
