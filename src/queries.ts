@@ -16,6 +16,8 @@ export const SpotCardSchema = z.object({
   created_by: z.string().nullable(), // null for official (City of Melbourne) spots
   created_at: z.string(),
   official: z.boolean(),
+  price_cents_per_hour: z.number().nullable(), // driver-reported meter price
+  price_reported_at: z.string().nullable(),
   rules: z.array(RuleSchema),
   occupied: z.number(),
   accurate: z.number(),
@@ -171,6 +173,14 @@ export function useVote(spotId: number) {
       qc.invalidateQueries({ queryKey: ['vote', spotId] });
       qc.invalidateQueries({ queryKey: ['spot', spotId] });
     },
+  });
+}
+
+export function useReportPrice(spotId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (cents: number) => { must(await supabase.rpc('report_price', { p_spot_id: spotId, p_cents: cents })); },
+    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
   });
 }
 

@@ -210,12 +210,23 @@ export function moveBy(v: Verdict, expiresAt: Date): Date {
 }
 
 /** "Confirmed today 09:12", "Confirmed Mon 09:12", "Confirmed 3 Nov". */
-export function confirmedLabel(at: Date, now: Date = new Date()): string {
+export function confirmedLabel(at: Date, now: Date = new Date(), verb = 'Confirmed'): string {
   if (now.getTime() - at.getTime() > 6 * 864e5) {
-    return `Confirmed ${new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: 'numeric', month: 'short' }).format(at)}`
+    return `${verb} ${new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: 'numeric', month: 'short' }).format(at)}`
   }
   const t = formatUntil(at, now)
-  return `Confirmed ${t.includes(' ') ? '' : 'today '}${t}`
+  return `${verb} ${t.includes(' ') ? '' : 'today '}${t}`
+}
+
+/** Meter price in cents per hour, as shown: 320 -> "$3.20/h". */
+export const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}/h`
+
+/** "3", "3.2", "$3.20" -> cents; null if not a price or over $20/h (the DB cap). */
+export function parsePrice(text: string): number | null {
+  const m = text.trim().replace(/^\$/, '').match(/^(\d{1,2})(?:\.(\d{1,2}))?$/)
+  if (!m) return null
+  const cents = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'))
+  return cents <= 2000 ? cents : null
 }
 
 /** When to send the move-car reminder: `leadMin` before `until`, or in a minute if that's already past; null once `until` has gone. */

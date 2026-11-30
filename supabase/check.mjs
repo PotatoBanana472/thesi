@@ -152,4 +152,19 @@ await importAs('service_role', [off('com:1:1', [METER]), off('com:2:1', [METER])
 assert.equal((await status('com:2:1')).status, 'active', 'reappearing spot comes back')
 await fails(db.query(`insert into public.spots (label, location, approx_bays) values ('No owner', extensions.st_point(0, 0, 4326)::extensions.geography, 1)`), /check constraint|not-null/)
 
+// reported meter price (0007): active users, metered visible spots, 0..2000 cents, survives re-import
+await importAs('service_role', [off('com:1:1', [METER]), off('com:2:1', [METER]), off('com:3:1', [LZ])])
+const meterId = (await status('com:2:1')).id
+const price = (uid, id, c) => as(uid, `select public.report_price($1, $2::smallint)`, [id, c])
+await fails(price(null, meterId, 320), /permission denied/)
+await fails(price(D, meterId, 320), /not allowed/)
+await fails(price(B, meterId, 2001), /check constraint/)
+await fails(price(B, (await status('com:3:1')).id, 320), /no metered spot/)
+await fails(price(B, (await status('com:1:1')).id, 320), /no metered spot/, 'hidden spot')
+await price(B, meterId, 320)
+await importAs('service_role', [off('com:1:1', [METER]), off('com:2:1', [METER]), off('com:3:1', [LZ])])
+const priced = (await as(B, `select public.get_spot($1) c`, [meterId]))[0].c
+assert.equal(priced.price_cents_per_hour, 320, 'price survives import')
+assert.ok(priced.price_reported_at)
+
 console.log('all database checks passed')

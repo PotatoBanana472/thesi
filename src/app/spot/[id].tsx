@@ -6,10 +6,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openDirections, useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
 import { useNow } from '../../hooks/useNow.ts';
-import { signPhotoUrl, useMyCheckIn, useMyVote, useSavedIds, useSession, useSpot, useToggleSave, useVote } from '../../queries.ts';
-import { confirmedLabel, evaluate, formatUntil, moveBy, reminderAt, verdictText } from '../../rules.ts';
+import { signPhotoUrl, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
+import { confirmedLabel, evaluate, formatPrice, formatUntil, moveBy, parsePrice, reminderAt, verdictText } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
-import { Button, Card, CHECK_IN_HINT, ErrorText, Chip, Disclaimer, Header, IconButton, OFFICIAL_DISCLAIMER, RuleRow, shared, StateView, T } from '../../ui/index.tsx';
+import { Button, Card, CHECK_IN_HINT, ErrorText, Chip, Disclaimer, Header, IconButton, Input, OFFICIAL_DISCLAIMER, RuleRow, shared, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 const AUTO_CHECKOUT_MS = 4 * 3600_000;
@@ -87,6 +87,8 @@ export default function SpotScreen() {
           {sp.rules.map((r, i) => <RuleRow key={i} rule={r} active={v.canPark && v.limitedBy === r} />)}
         </Card>
 
+        {sp.rules.some((r) => r.type === 'metered') && <PriceCard spot={sp} now={now} />}
+
         <View style={s.votes}>
           <Chip label={`Still right · ${sp.accurate}`} selected={vote === 'accurate'}
             onPress={() => { if (requireAuth()) castVote.mutate('accurate'); }} />
@@ -122,6 +124,43 @@ export default function SpotScreen() {
         </Modal>
       )}
     </View>
+  );
+}
+
+/** Driver-reported meter price: shown on metered spots; any signed-in driver can add or update it. */
+function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
+  const requireAuth = useRequireAuth();
+  const report = useReportPrice(spot.id);
+  const [draft, setDraft] = useState<string | null>(null); // null = not editing
+  const cents = draft === null ? null : parsePrice(draft);
+  const price = spot.price_cents_per_hour;
+  return (
+    <Card>
+      <View style={s.cardHead}>
+        <View style={{ flex: 1 }}>
+          <T bold>{price === null ? 'Meter price' : `${formatPrice(price)} · reported by drivers`}</T>
+          <T size="sm" color={colors.textMuted}>
+            {spot.price_reported_at ? confirmedLabel(new Date(spot.price_reported_at), now, 'Reported') : 'No price reported yet'}
+          </T>
+        </View>
+        {draft === null && (
+          <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth()) setDraft(''); }} />
+        )}
+      </View>
+      {draft !== null && (
+        <>
+          <Input value={draft} onChangeText={setDraft} keyboardType="decimal-pad" autoFocus
+            placeholder="Dollars per hour, e.g. 3.20" accessibilityLabel="Meter price in dollars per hour" />
+          {draft.trim() !== '' && cents === null && <ErrorText>Enter dollars per hour, up to $20.</ErrorText>}
+          {report.isError && <ErrorText>{"Couldn't save the price. Try again."}</ErrorText>}
+          <View style={{ flexDirection: 'row', gap: space(1) }}>
+            <Button kind="secondary" label="Cancel" style={{ flex: 1 }} onPress={() => setDraft(null)} />
+            <Button label="Save price" disabled={cents === null} loading={report.isPending} style={{ flex: 1 }}
+              onPress={() => report.mutate(cents!, { onSuccess: () => setDraft(null) })} />
+          </View>
+        </>
+      )}
+    </Card>
   );
 }
 

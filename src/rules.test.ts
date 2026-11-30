@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { confirmedLabel, duration, evaluate, formatRule, moveBy, pinLabel, reminderAt, RuleSchema, sortRules, typedTime, verdictText, type Rule } from './rules.ts'
+import { confirmedLabel, duration, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, reminderAt, RuleSchema, sortRules, typedTime, verdictText, type Rule } from './rules.ts'
 
 test('sortRules: by first day, then start time', () => {
   const r = (days: number[], start_time: string): Rule =>
@@ -168,4 +168,11 @@ test('confirmedLabel: today, weekday, date', () => {
   assert.equal(confirmedLabel(AEDT('2026-11-30T09:12'), now), 'Confirmed today 09:12')
   assert.equal(confirmedLabel(AEDT('2026-11-28T09:12'), now), 'Confirmed Sat 09:12')
   assert.equal(confirmedLabel(AEDT('2026-11-03T09:12'), now), 'Confirmed 3 Nov')
+})
+
+test('parsePrice / formatPrice: dollars in, cents stored, capped at $20/h', () => {
+  assert.deepEqual(['3', '3.2', '$3.20', ' 0.5 ', '20', '20.01', '3.205', 'abc', '-1', ''].map(parsePrice),
+    [300, 320, 320, 50, 2000, null, null, null, null, null])
+  assert.equal(formatPrice(320), '$3.20/h')
+  assert.equal(confirmedLabel(AEDT('2026-11-30T09:12'), AEDT('2026-11-30T13:48'), 'Reported'), 'Reported today 09:12')
 })

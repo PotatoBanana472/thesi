@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { distanceLabel, distanceM } from '../geo.ts';
 import type { SpotCard } from '../queries.ts';
-import { verdictRule, verdictText, type Verdict } from '../rules.ts';
+import { formatPrice, verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, CHECK_IN_HINT, Disclaimer, OFFICIAL_DISCLAIMER, SignGlyph, T, ErrorText } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
@@ -26,6 +26,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
   const glyph = verdictRule(verdict, spot.rules);
   const meta = [
     `~${spot.approx_bays} bays`,
+    verdict.canPark && verdict.metered && spot.price_cents_per_hour !== null ? `${formatPrice(spot.price_cents_per_hour)} reported by drivers` : null,
     spot.occupied ? `${spot.occupied} checked in` : null,
     here ? distanceLabel(distanceM(here, spot)) : null,
   ].filter(Boolean).join(' · ');
