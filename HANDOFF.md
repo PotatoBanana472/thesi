@@ -24,7 +24,7 @@ Melbourne street-parking app **Ticked** (Expo SDK 58 + TS + Supabase Sydney, ref
 
 ## Next
 1. Time check-in on a real phone (should be ~network only now).
-2. Ask user: confetti burst on Parked! card (skipped)? Countdown 28 pt as in the mock (kept 20 pt next to sign glyph)?
+2. DECIDED 2026-11-30: no confetti; countdown stays 20 pt. Don't re-ask.
 3. Design rules in Gotchas are now loosened (second colour, 3 weights); confirm with user and keep them written down.
 4. Haptics (`expo-haptics`, native = new dev build) on chip select, pin tap, check-in.
 5. Eyeball on a real phone: dot threshold under a real pinch.
