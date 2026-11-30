@@ -118,7 +118,7 @@ export default function MapScreen() {
 
   async function onCheckIn() {
     if (!spot || !requireAuth()) return;
-    if (await checkIn.run(spot)) router.push('/parked');
+    if (await checkIn.run(spot)) router.push('/parked?new=1');
   }
 
   return (
@@ -187,7 +187,7 @@ export default function MapScreen() {
         <View style={[s.fabs, { paddingBottom: spot ? space(2) : insets.bottom + space(2) }]} pointerEvents="box-none">
           <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={[s.pill, shared.shadow]}
             onPress={() => { if (requireAuth()) router.push('/post'); }}>
-            <T size="sm" bold color={colors.onAccent}>Post spot</T>
+            <T size="sm" bold color={colors.onHighlight}>Post spot</T>
           </Pressable>
           <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.shadow]} />
         </View>
@@ -262,6 +262,6 @@ const s = StyleSheet.create({
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.accentTint },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
-  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.pill, backgroundColor: colors.accent, justifyContent: 'center' },
+  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.pill, backgroundColor: colors.highlight, borderBottomWidth: 3, borderBottomColor: colors.highlightEdge, justifyContent: 'center' },
   fab: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface },
 });

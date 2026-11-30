@@ -53,7 +53,7 @@ export default function SpotScreen() {
   async function onCheckIn() {
     if (here) return router.push('/parked');
     if (!requireAuth()) return;
-    if (await checkIn.run(sp!)) router.push('/parked');
+    if (await checkIn.run(sp!)) router.push('/parked?new=1');
   }
 
   return (
@@ -107,7 +107,7 @@ export default function SpotScreen() {
         <View style={{ flexDirection: 'row', gap: space(1) }}>
           <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flex: 1 }}
             onPress={() => { if (requireAuth()) toggleSave.mutate({ spotId: sp.id, saved }); }} />
-          <Button label={here ? 'View parked car' : `Check in · reminder ${formatUntil(reminderAt(moveBy(v, autoEnd), now) ?? moveBy(v, autoEnd), now)}`} style={{ flex: 2 }}
+          <Button label={here ? 'View parked car' : `Park here · nudge ${formatUntil(reminderAt(moveBy(v, autoEnd), now) ?? moveBy(v, autoEnd), now)}`} style={{ flex: 2 }}
             loading={checkIn.busy} disabled={!here && !v.canPark} onPress={onCheckIn} />
         </View>
       </View>

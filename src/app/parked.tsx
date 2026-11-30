@@ -1,8 +1,8 @@
 // Checked-in view: countdown, move-car reminder, where the car is (device only), check out.
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Animated, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { checkInUntil, errorText, openDirections, takePhoto, useCheckOutFlow } from '../features/actions.ts';
 import { distanceM, walkMin } from '../geo.ts';
 import { useLocation } from '../hooks/useLocation.ts';
@@ -22,6 +22,7 @@ export default function ParkedScreen() {
   const parked = useParked();
   const checkOut = useCheckOutFlow();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const fresh = useLocalSearchParams<{ new?: string }>().new === '1'; // just checked in
 
   const loading = ci.isLoading || (!!ci.data && spot.isLoading);
   const active = ci.data && spot.data ? { ci: ci.data, spot: spot.data, until: checkInUntil(ci.data, spot.data.rules) } : null;
@@ -34,6 +35,7 @@ export default function ParkedScreen() {
         <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
           {active && (
             <>
+              {fresh && <Celebrate until={active.until} now={now} />}
               <View style={shared.hero}>
                 <T size="sm" color={colors.accentInkMuted} numberOfLines={1}>{`Checked in · ${active.spot.label}`}</T>
                 <T size="xl" bold color={colors.accentInk}>{`${duration(active.until, now)} left`}</T>
@@ -59,6 +61,33 @@ export default function ParkedScreen() {
         </ScrollView>
       </StateView>
     </View>
+  );
+}
+
+/** Sunflower card that pops in after check-in, then folds away. Reduce Motion: shows without the pop. */
+function Celebrate({ until, now }: { until: Date; now: Date }) {
+  const [at] = useState(() => reminderAt(until, now));
+  const [stay] = useState(() => duration(until, now));
+  const [pop] = useState(() => new Animated.Value(0));
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (!alive) return;
+      const show = reduce ? Animated.timing(pop, { toValue: 1, duration: 0, useNativeDriver: true })
+        : Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true });
+      Animated.sequence([show, Animated.delay(2600), Animated.timing(pop, { toValue: 0, duration: 250, useNativeDriver: true })])
+        .start(({ finished }) => finished && alive && setGone(true));
+    });
+    return () => { alive = false; };
+  }, [pop]);
+  if (gone) return null;
+  return (
+    <Animated.View accessibilityRole="alert" accessibilityLiveRegion="polite"
+      style={[s.party, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }]}>
+      <T size="lg" heavy color={colors.onHighlight} style={{ textAlign: 'center' }}>{`Parked! Enjoy your ${stay}.`}</T>
+      {at && <T size="sm" bold color={colors.onHighlight} style={{ textAlign: 'center' }}>{`We'll nudge you at ${formatUntil(at, now)}`}</T>}
+    </Animated.View>
   );
 }
 
@@ -135,6 +164,7 @@ function CarCard({ parked }: { parked: Parked }) {
 }
 
 const s = StyleSheet.create({
+  party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, borderBottomWidth: 3, borderBottomColor: colors.highlightEdge, gap: space(0.5) },
   track: { height: 8, borderRadius: radius.plate, backgroundColor: colors.surface, overflow: 'hidden', marginTop: space(1) },
   fill: { height: 8, backgroundColor: colors.accent },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: space(1) },

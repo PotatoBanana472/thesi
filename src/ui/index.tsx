@@ -5,13 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import type { SpotCard } from '../queries.ts';
 import { evaluate, formatRule, stayLabel, verdictRule, verdictText, type Rule } from '../rules.ts';
-import { colors, font, radius, space, weight } from '../theme.ts';
+import { colors, family, font, radius, space } from '../theme.ts';
 
 // ---------- text ----------
 
 type TProps = {
   size?: keyof typeof font;
   bold?: boolean;
+  heavy?: boolean; // countdowns and celebrations only
   color?: string;
   numberOfLines?: number;
   maxScale?: number; // cap on system font scaling
@@ -19,13 +20,13 @@ type TProps = {
   children: ReactNode;
 };
 
-/** The only text component: 4 sizes, 2 weights, tabular digits. */
-export function T({ size = 'md', bold, color = colors.text, numberOfLines, maxScale, style, children }: TProps) {
+/** The only text component: 4 sizes, 3 weights, tabular digits. */
+export function T({ size = 'md', bold, heavy, color = colors.text, numberOfLines, maxScale, style, children }: TProps) {
   return (
     <Text
       numberOfLines={numberOfLines}
       maxFontSizeMultiplier={maxScale}
-      style={[{ fontSize: font[size], lineHeight: Math.round(font[size] * 1.3), fontWeight: bold ? weight.bold : weight.regular, color, fontVariant: ['tabular-nums'] }, style]}
+      style={[{ fontSize: font[size], lineHeight: Math.round(font[size] * 1.3), fontFamily: family[heavy ? 'heavy' : bold ? 'bold' : 'regular'], color, fontVariant: ['tabular-nums'] }, style]}
     >
       {children}
     </Text>
@@ -55,14 +56,15 @@ export function Button({ label, onPress, kind = 'primary', loading, disabled, st
       onPress={onPress}
       style={({ pressed }) => [
         s.button,
-        primary ? { backgroundColor: colors.accent } : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-        { opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
+        primary ? s.primary : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+        { opacity: disabled ? 0.4 : 1 },
+        pressed && { transform: [{ translateY: 2 }], opacity: 0.9 },
         style,
       ]}
     >
       {loading
-        ? <ActivityIndicator color={primary ? colors.onAccent : colors.text} />
-        : <T bold color={primary ? colors.onAccent : colors.text}>{label}</T>}
+        ? <ActivityIndicator color={primary ? colors.onHighlight : colors.text} />
+        : <T bold color={primary ? colors.onHighlight : colors.text}>{label}</T>}
     </Pressable>
   );
 }
@@ -120,7 +122,7 @@ export function RuleRow({ rule, active }: { rule: Rule; active?: boolean }) {
 export const DISCLAIMER = 'Posted by users. May be wrong or out of date. Always check the sign.';
 // CC BY 4.0 attribution for imported spots (scripts/import-com.ts).
 export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0).';
-export const CHECK_IN_HINT = 'Check in saves where you parked and reminds you 10 min before you must move.';
+export const CHECK_IN_HINT = "We'll save where you parked and nudge you 10 min before you need to move.";
 export const OFFICIAL_DISCLAIMER ='From City of Melbourne open data. May be out of date. Always check the sign.';
 
 export function Disclaimer({ text = DISCLAIMER }: { text?: string }) {
@@ -207,8 +209,9 @@ export function Chip({ label, selected, onPress, color = colors.text, floating }
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={onPress}
       hitSlop={floating ? 4 : undefined}
-      style={({ pressed }) => [s.chip, floating && [s.floating, shared.shadow], selected && { borderColor: color, backgroundColor: colors.accentTint }, { opacity: pressed ? 0.7 : 1 }]}>
-      <T size="sm" bold color={color}>{label}</T>
+      style={({ pressed }) => [s.chip, floating && [s.floating, shared.shadow],
+        selected && (floating ? { backgroundColor: colors.highlight } : { borderColor: color, backgroundColor: colors.accentTint }), { opacity: pressed ? 0.7 : 1 }]}>
+      <T size="sm" bold color={floating && selected ? colors.onHighlight : color}>{label}</T>
     </Pressable>
   );
 }
@@ -236,13 +239,14 @@ const s = StyleSheet.create({
   floating: { minHeight: 36, paddingHorizontal: space(1.5), borderColor: 'transparent' },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
   button: { minHeight: 48, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
+  primary: { backgroundColor: colors.highlight, borderBottomWidth: 3, borderBottomColor: colors.highlightEdge },
   plate: { width: 40, height: 48, borderWidth: 2, borderRadius: radius.plate, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 28, height: 28, borderRadius: radius.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   slash: { position: 'absolute', width: 3, height: 32, transform: [{ rotate: '45deg' }] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingVertical: space(1), paddingHorizontal: space(1), borderRadius: radius.control, minHeight: 56 },
   input: {
     minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
-    fontSize: font.md, color: colors.text, backgroundColor: colors.surface,
+    fontSize: font.md, fontFamily: family.regular, color: colors.text, backgroundColor: colors.surface,
   },
 });
 

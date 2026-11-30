@@ -34,18 +34,22 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
     <View style={[s.sheet, { paddingBottom: bottom + space(2) }]}>
       <View style={s.top}>
         {glyph && <SignGlyph rule={glyph} />}
-        <View style={{ flex: 1 }}>
-          <T size="lg" bold color={verdict.canPark ? colors.accentInk : colors.signNo}>{head}</T>
-          <T size="sm" color={colors.textMuted}>{sub}</T>
-          <T numberOfLines={1}>{spot.label}</T>
-          <T size="sm" color={colors.textMuted}>{meta}</T>
+        <View style={[{ flex: 1 }, verdict.canPark && s.good]}>
+          <T size="lg" heavy color={verdict.canPark ? colors.accentInk : colors.signNo}>
+            {verdict.canPark && head.startsWith('Until ') ? `You're good until ${head.slice(6)}` : head}
+          </T>
+          <T size="sm" color={verdict.canPark ? colors.accentInkMuted : colors.textMuted}>{sub}</T>
         </View>
+      </View>
+      <View>
+        <T bold numberOfLines={1}>{spot.label}</T>
+        <T size="sm" color={colors.textMuted}>{meta}</T>
       </View>
       {error && <ErrorText>{error}</ErrorText>}
       <View style={s.actions}>
         <Button kind="secondary" label="Rules" onPress={onRules} style={{ flex: 1 }} />
         <Button kind="secondary" label="Drive" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }} />
-        <Button label="Check in" onPress={onCheckIn} loading={checkingIn} disabled={!verdict.canPark} style={{ flex: 2 }} />
+        <Button label="Park here" onPress={onCheckIn} loading={checkingIn} disabled={!verdict.canPark} style={{ flex: 2 }} />
       </View>
       {verdict.canPark && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>{CHECK_IN_HINT}</T>}
       <Disclaimer text={spot.official ? OFFICIAL_DISCLAIMER : undefined} />
@@ -60,5 +64,6 @@ const s = StyleSheet.create({
     shadowColor: colors.shadow, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8,
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
+  good: { backgroundColor: colors.accentTint, borderRadius: radius.card, paddingVertical: space(1), paddingHorizontal: space(1.5) },
   actions: { flexDirection: 'row', gap: space(1) },
 });

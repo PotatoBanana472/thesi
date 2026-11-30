@@ -12,10 +12,15 @@ const light = {
   onAccent: '#FFFFFF',
   shadow: '#000000', // shadows and the photo viewer backdrop
 
-  accent: '#0B6E75', // primary buttons, selected pin, countdown bar
-  accentTint: '#E1F0F0', // hero card, bar track
-  accentInk: '#07474C', // big numbers on the tint
+  accent: '#087F7A', // selected pin, countdown bar, switches
+  accentTint: '#DDF4F1', // hero card, bar track
+  accentInk: '#05524E', // big numbers on the tint
   accentInkMuted: '#2F5F63',
+
+  // Direction B "warm" (2026-11-30): sunflower for primary buttons, selected map chips, the check-in card. Never a pin colour.
+  highlight: '#FFCB47',
+  onHighlight: '#3A2A00',
+  highlightEdge: '#C99200', // pressable bottom edge
 
   pinLong: '#1B6E45', // >= 2 h
   pinShort: '#9A5B00', // < 1 h
@@ -45,10 +50,14 @@ const dark: typeof light = {
   onAccent: '#FFFFFF',
   shadow: '#000000',
 
-  accent: '#0F7F87',
-  accentTint: '#163436',
-  accentInk: '#A9E2E5',
-  accentInkMuted: '#80B9BC',
+  accent: '#0F8F8A',
+  accentTint: '#123533',
+  accentInk: '#9DE8E1',
+  accentInkMuted: '#7FC2BC',
+
+  highlight: '#FFCB47',
+  onHighlight: '#3A2A00',
+  highlightEdge: '#A87A00',
 
   pinLong: '#237A4E',
   pinShort: '#A86400',
@@ -81,9 +90,10 @@ export const colors = isDark() ? dark : light;
 export const scheme = colors === dark ? 'dark' : 'light';
 
 export const font = { sm: 13, md: 16, lg: 20, xl: 28 } as const;
-export const weight = { regular: '400', bold: '600' } as const;
+// Nunito, loaded in _layout.tsx. One family per weight: Android ignores fontWeight on custom fonts.
+export const family = { regular: 'Nunito_400Regular', bold: 'Nunito_700Bold', heavy: 'Nunito_900Black' } as const;
 export const space = (n: number) => n * 8;
-export const radius = { plate: 4, thumb: 8, chip: 16, control: 12, button: 14, card: 16, sheet: 20, pill: 999 } as const;
+export const radius = { plate: 4, thumb: 8, chip: 16, control: 12, button: 24, card: 16, sheet: 20, pill: 999 } as const;
 
 /** Pin fill + text for minutes you could park now; null = can't park.
  *  Pale tint by default so street names stay readable; solid only for ending soon (selected is solid accent, set by the caller). */
