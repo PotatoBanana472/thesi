@@ -28,6 +28,9 @@ function pinMinutes(v: Verdict, now: Date): number | null {
 const NEEDS = [{ label: '30m+', min: 30 }, { label: '1h+', min: 60 }, { label: '2h+', min: 120 }, { label: '4h+', min: 240 }];
 const meetsNeed = (v: Verdict, now: Date, need: number | null) =>
   need === null || (v.canPark && (v.until === null || pinMinutes(v, now)! >= need));
+/** "Free" chip: no meter active right now. Can't-park pins never match. */
+const matches = (v: Verdict, now: Date, need: number | null, freeOnly: boolean) =>
+  meetsNeed(v, now, need) && (!freeOnly || (v.canPark && !v.metered));
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -42,6 +45,7 @@ export default function MapScreen() {
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [need, setNeed] = useState<number | null>(null); // minutes; null = show all
+  const [freeOnly, setFreeOnly] = useState(false);
   const [legendSeen, setLegendSeen] = useState(() => !!localStorage.getItem(LEGEND_KEY));
   const dismissLegend = () => { localStorage.setItem(LEGEND_KEY, '1'); setLegendSeen(true); };
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -68,21 +72,21 @@ export default function MapScreen() {
 
   // Order = declutter priority: selected first (never hidden), then parkable before can't-park,
   // so a red pill never hides green ones nearby. Stable sort keeps the server's nearest-first order within each.
-  // Pins that miss the "need" filter dim and rank last, so they never hide a match.
+  // Pins that miss the need/cost filters dim and rank last, so they never hide a match.
   const pins: Pin[] = useMemo(() => {
     const rank = (sp: SpotCard) => {
       const v = verdicts.get(sp.id)!;
-      return sp.id === selected ? 0 : !meetsNeed(v, now, need) ? 3 : v.canPark ? 1 : 2;
+      return sp.id === selected ? 0 : !matches(v, now, need, freeOnly) ? 3 : v.canPark ? 1 : 2;
     };
     return [...(spots.data ?? [])].sort((a, b) => rank(a) - rank(b)).map((sp) => {
       const v = verdicts.get(sp.id)!;
       const full = sp.occupied >= sp.approx_bays;
       const c = sp.id === selected ? { fill: colors.accent, text: colors.onAccent }
-        : !meetsNeed(v, now, need) ? { fill: colors.pinFull, text: colors.textMuted }
+        : !matches(v, now, need, freeOnly) ? { fill: colors.pinFull, text: colors.textMuted }
         : pinColor(pinMinutes(v, now), full);
       return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' · full' : ''), color: c.fill, textColor: c.text };
     });
-  }, [spots.data, verdicts, selected, now, need]);
+  }, [spots.data, verdicts, selected, now, need, freeOnly]);
 
   // Same spots as the pins, nearest the map centre first: the screen-reader path to every spot.
   const nearby = useMemo(() => [...(spots.data ?? [])].sort((a, b) => distanceM(center, a) - distanceM(center, b)), [spots.data, center]);
@@ -172,6 +176,7 @@ export default function MapScreen() {
               <Chip key={n.min} floating label={n.label} selected={need === n.min}
                 onPress={() => setNeed((cur) => (cur === n.min ? null : n.min))} color={need === n.min ? colors.accentInk : colors.text} />
             ))}
+            <Chip floating label="Free" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} />
           </View>
         )}
         {toast && toast !== hiddenToast && (
