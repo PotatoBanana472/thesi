@@ -244,7 +244,7 @@ function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
   const until = checkInUntil(ci, spot.data.rules);
   return (
     <Pressable accessibilityRole="button" style={s.parked} onPress={() => router.push('/parked')}>
-      <T size="sm" bold color={colors.accentInk}>{`Parked · ${duration(until, now)} left`}</T>
+      <T size="sm" bold color={colors.onParked}>{`Parked · ${duration(until, now)} left`}</T>
     </Pressable>
   );
 }
@@ -252,17 +252,17 @@ function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
 const s = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space(2), gap: space(1), alignItems: 'flex-start' },
   search: {
-    alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface,
-    borderRadius: radius.control, paddingLeft: space(0.5), minHeight: 48,
+    alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.float,
+    borderWidth: 1, borderColor: colors.floatEdge, borderRadius: radius.control, paddingLeft: space(0.5), minHeight: 48,
   },
   input: { flex: 1, fontSize: font.md, color: colors.text, paddingVertical: space(1.5) },
   needs: { flexDirection: 'row', gap: space(1) },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   swatch: { minWidth: 96, paddingHorizontal: space(1), paddingVertical: space(0.5), borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
   toast: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.control, padding: space(1.5) },
-  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.accentTint },
+  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
   pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.pill, backgroundColor: colors.highlight, borderBottomWidth: 3, borderBottomColor: colors.highlightEdge, justifyContent: 'center' },
-  fab: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface },
+  fab: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
 });

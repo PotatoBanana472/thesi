@@ -36,6 +36,13 @@ const light = {
   signDisabled: '#1E5AA8',
 
   userDot: '#1F5FBF',
+
+  // Map chrome (search bar, map chips, locate button). Dark lifts it off the dark tiles with a lighter fill + edge.
+  float: '#FFFFFF',
+  floatEdge: 'transparent',
+  // "Parked" pill on the map: must not read as a pin.
+  parked: '#DDF4F1',
+  onParked: '#05524E',
 };
 
 const dark: typeof light = {
@@ -73,6 +80,11 @@ const dark: typeof light = {
   signDisabled: '#2F6FC4',
 
   userDot: '#5B93E8',
+
+  float: '#2A2E32',
+  floatEdge: '#474C51',
+  parked: '#0F8F8A', // solid accent; ink below is 4.7:1 on it
+  onParked: '#041413',
 };
 
 // Read once at launch; theme.ts also runs under `node --test`, where react-native isn't loadable.

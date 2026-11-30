@@ -211,7 +211,7 @@ export function Chip({ label, selected, onPress, color = colors.text, floating }
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={() => { haptic.select(); onPress(); }}
       hitSlop={floating ? 4 : undefined}
       style={({ pressed }) => [s.chip, floating && [s.floating, shared.shadow],
-        selected && (floating ? { backgroundColor: colors.highlight } : { borderColor: color, backgroundColor: colors.accentTint }), { opacity: pressed ? 0.7 : 1 }]}>
+        selected && (floating ? { backgroundColor: colors.highlight, borderColor: colors.highlight } : { borderColor: color, backgroundColor: colors.accentTint }), { opacity: pressed ? 0.7 : 1 }]}>
       <T size="sm" bold color={floating && selected ? colors.onHighlight : color}>{label}</T>
     </Pressable>
   );
@@ -237,7 +237,7 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1) },
   card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, gap: space(1) },
   chip: { minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  floating: { minHeight: 36, paddingHorizontal: space(1.5), borderColor: 'transparent' },
+  floating: { minHeight: 36, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
   button: { minHeight: 48, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   primary: { backgroundColor: colors.highlight, borderBottomWidth: 3, borderBottomColor: colors.highlightEdge },
