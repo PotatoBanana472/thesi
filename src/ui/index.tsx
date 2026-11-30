@@ -133,6 +133,7 @@ export const ICONS = {
   back: sym('chevron.left', 'arrow_back'),
   close: sym('xmark', 'close'),
   account: sym('person.crop.circle', 'account_circle'),
+  search: sym('magnifyingglass', 'search'),
   locate: sym('location', 'my_location'),
   share: sym('square.and.arrow.up', 'share'),
   minus: sym('minus', 'remove'),
@@ -201,10 +202,12 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 }
 
 /** Pill toggle for votes and choices. */
-export function Chip({ label, selected, onPress, color = colors.text }: { label: string; selected?: boolean; onPress: () => void; color?: string }) {
+/** `floating`: lighter chip that sits on the map (36 dp visual, hitSlop keeps the 44 dp target). */
+export function Chip({ label, selected, onPress, color = colors.text, floating }: { label: string; selected?: boolean; onPress: () => void; color?: string; floating?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={onPress}
-      style={({ pressed }) => [s.chip, selected && { borderColor: color, backgroundColor: colors.accentTint }, { opacity: pressed ? 0.7 : 1 }]}>
+      hitSlop={floating ? 4 : undefined}
+      style={({ pressed }) => [s.chip, floating && [s.floating, shared.shadow], selected && { borderColor: color, backgroundColor: colors.accentTint }, { opacity: pressed ? 0.7 : 1 }]}>
       <T size="sm" bold color={color}>{label}</T>
     </Pressable>
   );
@@ -230,6 +233,7 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1) },
   card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, gap: space(1) },
   chip: { minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  floating: { minHeight: 36, paddingHorizontal: space(1.5), borderColor: 'transparent' },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
   button: { minHeight: 48, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   plate: { width: 40, height: 48, borderWidth: 2, borderRadius: radius.plate, alignItems: 'center', justifyContent: 'center' },

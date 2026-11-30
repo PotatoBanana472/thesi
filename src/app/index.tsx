@@ -151,6 +151,7 @@ export default function MapScreen() {
       <View style={[s.top, { paddingTop: insets.top + space(1) }]} pointerEvents="box-none"
         onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
         <View style={[s.search, shared.shadow]}>
+          <IconButton icon="search" label="Search" color={colors.textMuted} onPress={search} />
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -167,7 +168,7 @@ export default function MapScreen() {
         {!listOpen && (
           <View style={s.needs} accessibilityLabel="How long do you need?">
             {NEEDS.map((n) => (
-              <Chip key={n.min} label={n.label} selected={need === n.min}
+              <Chip key={n.min} floating label={n.label} selected={need === n.min}
                 onPress={() => setNeed((cur) => (cur === n.min ? null : n.min))} color={need === n.min ? colors.accentInk : colors.text} />
             ))}
           </View>
@@ -186,7 +187,7 @@ export default function MapScreen() {
         <View style={[s.fabs, { paddingBottom: spot ? space(2) : insets.bottom + space(2) }]} pointerEvents="box-none">
           <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={[s.pill, shared.shadow]}
             onPress={() => { if (requireAuth()) router.push('/post'); }}>
-            <T size="sm" bold color={colors.accentInk}>Post spot</T>
+            <T size="sm" bold color={colors.onAccent}>Post spot</T>
           </Pressable>
           <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.shadow]} />
         </View>
@@ -251,7 +252,7 @@ const s = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space(2), gap: space(1), alignItems: 'flex-start' },
   search: {
     alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface,
-    borderRadius: radius.control, paddingLeft: space(2), minHeight: 48,
+    borderRadius: radius.control, paddingLeft: space(0.5), minHeight: 48,
   },
   input: { flex: 1, fontSize: font.md, color: colors.text, paddingVertical: space(1.5) },
   needs: { flexDirection: 'row', gap: space(1) },
@@ -261,6 +262,6 @@ const s = StyleSheet.create({
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.accentTint },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
-  pill: { minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.surface, justifyContent: 'center' },
+  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.pill, backgroundColor: colors.accent, justifyContent: 'center' },
   fab: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface },
 });

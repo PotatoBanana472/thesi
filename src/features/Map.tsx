@@ -42,43 +42,52 @@ const DECLUTTER = [
   { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
   { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
   { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  // Quiet base map: no route shields, tram lines or coloured place names competing with pins.
+  { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit.line', stylers: [{ visibility: 'off' }] },
 ];
-const LIGHT_STYLE = JSON.stringify(DECLUTTER);
-// Google's standard "night" style.
-const DARK_STYLE = JSON.stringify([
+// Near-monochrome base so the pins are the only colour on screen.
+const quiet = (m: Record<string, string>) => [
   ...DECLUTTER,
-  { elementType: 'geometry', stylers: [{ color: '#242f3e' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#242f3e' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#746855' }] },
-  { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#d59563' }] },
-  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#d59563' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#263c3f' }] },
-  { featureType: 'poi.park', elementType: 'labels.text.fill', stylers: [{ color: '#6b9a76' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#38414e' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#212a37' }] },
-  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#9ca5b3' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#746855' }] },
-  { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#1f2835' }] },
-  { featureType: 'road.highway', elementType: 'labels.text.fill', stylers: [{ color: '#f3d19c' }] },
-  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#2f3948' }] },
-  { featureType: 'transit.station', elementType: 'labels.text.fill', stylers: [{ color: '#d59563' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#17263c' }] },
-  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#515c6d' }] },
-  { featureType: 'water', elementType: 'labels.text.stroke', stylers: [{ color: '#17263c' }] },
-]);
+  { elementType: 'geometry', stylers: [{ color: m.base }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: m.label }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: m.base }] },
+  { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: m.strong }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: m.base }] },
+  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: m.faint }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: m.park }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: m.road }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: m.major }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: m.major }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: m.label }] },
+  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: m.base }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: m.water }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: m.faint }] },
+];
+const LIGHT_STYLE = JSON.stringify(quiet({
+  base: '#ECEBE6', road: '#FFFFFF', major: '#F9F8F4', park: '#E0E5DC', water: '#D5DCDF',
+  label: '#80858A', faint: '#9CA0A4', strong: '#5C6166',
+}));
+const DARK_STYLE = JSON.stringify(quiet({
+  base: '#1A1D20', road: '#2A2E32', major: '#33383D', park: '#1E2422', water: '#131619',
+  label: '#7E858B', faint: '#5F656B', strong: '#A3A9AE',
+}));
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
   if (!p.label) {
     const D = DOT * PIN_SCALE;
     const dot = `<svg xmlns="http://www.w3.org/2000/svg" width="${D}" height="${D}" viewBox="0 0 ${D} ${D}"><g transform="scale(${PIN_SCALE})">`
-      + `<circle cx="${DOT / 2}" cy="${DOT / 2}" r="${DOT / 2 - 1}" fill="${p.color}" stroke="${p.textColor}" stroke-opacity="0.35" stroke-width="1"/></g></svg>`;
+      + `<circle cx="${DOT / 2}" cy="${DOT / 2}" r="${DOT / 2 - 1}" fill="${p.color}" stroke="${colors.surface}" stroke-width="1.5"/></g></svg>`;
     return `data:image/svg+xml;base64,${btoa(dot)}`;
   }
   const h = PILL_H, w = pillWidth(p.label);
   // Android Glide sizes the bitmap from the viewBox, not width/height, so the scale lives in the viewBox + transform.
   const W = w * PIN_SCALE, H = h * PIN_SCALE;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="scale(${PIN_SCALE})">`
-    + `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(h - 2) / 2}" fill="${p.color}" stroke="${p.textColor}" stroke-opacity="0.35" stroke-width="1"/>`
+    // Soft drop shadow (offset rect: Android's SVG renderer has no blur filter) + a surface-coloured ring lift the pill off the map.
+    + `<rect x="2" y="2.5" width="${w - 4}" height="${h - 4}" rx="${(h - 4) / 2}" fill="#000" fill-opacity="0.22"/>`
+    + `<rect x="1.5" y="1" width="${w - 3}" height="${h - 3.5}" rx="${(h - 3.5) / 2}" fill="${p.color}" stroke="${colors.surface}" stroke-width="1.5"/>`
     + `<text x="${w / 2}" y="${h / 2 + 4.5}" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="${p.textColor}">${esc(p.label)}</text></g></svg>`;
   return `data:image/svg+xml;base64,${btoa(svg)}`; // Android Glide rejects the ;utf8 form
 }
