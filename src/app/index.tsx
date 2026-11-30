@@ -13,6 +13,7 @@ import { useNow } from '../hooks/useNow.ts';
 import { useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
 import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
 import { colors, font, pinColor, radius, space } from '../theme.ts';
+import { haptic } from '../haptics.ts';
 import { Button, Card, Chip, IconButton, shared, SpotRow, StateView, T } from '../ui/index.tsx';
 import 'expo-sqlite/localStorage/install';
 
@@ -128,7 +129,7 @@ export default function MapScreen() {
         pins={pins}
         showUser={!!coords}
         onRegion={(b, c) => { setBbox(b); setCenter(c); }}
-        onPinPress={(id) => setSelected(Number(id))}
+        onPinPress={(id) => { haptic.select(); setSelected(Number(id)); }}
         onPress={() => setSelected(null)}
       />
 

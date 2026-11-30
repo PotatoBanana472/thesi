@@ -9,6 +9,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { haptic } from '../haptics.ts';
 import { useLocation } from '../hooks/useLocation.ts';
 import { cancelMoveCarReminder, scheduleMoveCarReminder } from '../hooks/useNotifications.ts';
 import { clearParked, setParked } from '../parked.ts';
@@ -105,13 +106,15 @@ export function useCheckInFlow() {
     setBusy(true);
     try {
       const here = await locate();
-      if (!here) { setError('Turn on location to check in.'); return false; }
+      if (!here) { haptic.error(); setError('Turn on location to check in.'); return false; }
       const ci = await checkIn.mutateAsync({ spotId: spot.id, lat: here.lat, lng: here.lng });
       setParked({ lat: here.lat, lng: here.lng, spotId: spot.id });
       // A refused notification permission shouldn't fail the check-in.
       await scheduleMoveCarReminder(checkInUntil(ci, spot.rules), spot.label).catch(() => false);
+      haptic.success();
       return true;
     } catch (e) {
+      haptic.error();
       setError(errorText(e));
       return false;
     } finally {

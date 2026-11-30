@@ -6,6 +6,7 @@ import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import type { SpotCard } from '../queries.ts';
 import { evaluate, formatRule, stayLabel, verdictRule, verdictText, type Rule } from '../rules.ts';
 import { colors, family, font, radius, space } from '../theme.ts';
+import { haptic } from '../haptics.ts';
 
 // ---------- text ----------
 
@@ -207,7 +208,7 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 /** `floating`: lighter chip that sits on the map (36 dp visual, hitSlop keeps the 44 dp target). */
 export function Chip({ label, selected, onPress, color = colors.text, floating }: { label: string; selected?: boolean; onPress: () => void; color?: string; floating?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={() => { haptic.select(); onPress(); }}
       hitSlop={floating ? 4 : undefined}
       style={({ pressed }) => [s.chip, floating && [s.floating, shared.shadow],
         selected && (floating ? { backgroundColor: colors.highlight } : { borderColor: color, backgroundColor: colors.accentTint }), { opacity: pressed ? 0.7 : 1 }]}>
