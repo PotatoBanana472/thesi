@@ -1,9 +1,10 @@
 // Sign in: Apple on iOS, email code everywhere.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { errorText, sendEmailCode, signInWithApple, verifyEmailCode } from '../features/actions.ts';
+import { useSession } from '../queries.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Header, Input, T, ErrorText } from '../ui/index.tsx';
 
@@ -16,10 +17,14 @@ export default function SignInScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Close on any sign-in: Apple, code, or the email link (handled in the root layout, maybe while this screen is open).
+  const { session } = useSession();
+  useEffect(() => { if (session) router.back(); }, [session]);
+
   async function run(fn: () => Promise<void>, done?: () => void) {
     setError(null);
     setBusy(true);
-    try { await fn(); if (done) done(); else router.back(); } catch (e) { if (!isCancel(e)) setError(errorText(e)); } finally { setBusy(false); }
+    try { await fn(); done?.(); } catch (e) { if (!isCancel(e)) setError(errorText(e)); } finally { setBusy(false); }
   }
 
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());

@@ -43,7 +43,10 @@
           "photosPermission": "Used to attach a photo of a parking sign."
         }
       ],
-      "expo-notifications"
+      [
+        "expo-notifications",
+        { "icon": "./assets/android-icon-monochrome.png", "color": "#087F7A" }
+      ]
     ],
     "scheme": "thesi",
     "experiments": {
