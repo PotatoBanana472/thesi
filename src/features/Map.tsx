@@ -34,7 +34,7 @@ const toCoords = (c: LatLng) => ({ latitude: c.lat, longitude: c.lng });
 
 const icons = new globalThis.Map<string, ImageRef>();
 const loading = new Set<string>();
-const iconKey = (p: Pin & { more?: number }) => `${p.color}|${p.textColor}|${p.label}|${Math.min(p.more ?? 0, 2)}`;
+const iconKey = (p: Pin & { more?: number }) => `${p.color}|${p.textColor}|${p.label}|${Math.min(p.more ?? 0, 1)}`;
 // Calibration knob: if pins look 3x too big/small on the phone, set this to 1 (or raise it).
 const PIN_SCALE = PixelRatio.get();
 // Calibration knob: below this zoom pins drop their labels and become dots.
@@ -84,7 +84,7 @@ function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'> & { more?: number
     return `data:image/svg+xml;base64,${btoa(dot)}`;
   }
   // Spots hidden under this one show as sign plates stacked behind it (one or two, offset up-right), not a second number in the label.
-  const stack = Math.min(p.more ?? 0, 2), o = 3; // dp per plate
+  const stack = Math.min(p.more ?? 0, 1), o = 3; // one plate behind = "more here, tap to zoom"; two read as texture in the CBD
   const w = pillWidth(p.label), h = PILL_H, ww = w + stack * o, hh = h + stack * o;
   // Android Glide sizes the bitmap from the viewBox, not width/height, so the scale lives in the viewBox + transform.
   const W = ww * PIN_SCALE, H = hh * PIN_SCALE;
