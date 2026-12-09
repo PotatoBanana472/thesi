@@ -1,6 +1,6 @@
 // Shared UI primitives. Sizes, colours and spacing come only from src/theme.ts.
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import type { SpotCard } from '../queries.ts';
@@ -8,6 +8,23 @@ import { evaluate, formatRule, formatUntil, stayLabel, verdictRule, verdictText,
 import { colors, family, font, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
+import { usePresence, useReducedMotion } from '../hooks/motion.ts';
+
+// ---------- motion ----------
+
+/** Fades in with a small move (`y` px) or grow (`scale`), and stays mounted until its exit ends. Reduced motion: fade only. */
+export function Appear({ show, y = 0, scale = 1, inMs, outMs, style, children }: {
+  show: boolean; y?: number; scale?: number; inMs?: number; outMs?: number; style?: StyleProp<ViewStyle>; children: ReactNode;
+}) {
+  const reduce = useReducedMotion();
+  const { v, mounted } = usePresence(show, inMs, outMs);
+  if (!mounted) return null;
+  const transform = reduce ? [] : [
+    ...(y ? [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [y, 0] }) }] : []),
+    ...(scale !== 1 ? [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [scale, 1] }) }] : []),
+  ];
+  return <Animated.View pointerEvents={show ? 'box-none' : 'none'} style={[style, { opacity: v, transform }]}>{children}</Animated.View>;
+}
 
 // ---------- text ----------
 
