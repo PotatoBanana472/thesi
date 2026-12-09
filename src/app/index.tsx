@@ -15,7 +15,7 @@ import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, pinColor, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
-import { Button, Card, Chip, IconButton, shared, SpotRow, StateView, T } from '../ui/index.tsx';
+import { Button, Card, Chip, IconButton, pressedStyle, shared, SpotRow, StateView, T } from '../ui/index.tsx';
 import 'expo-sqlite/localStorage/install';
 
 /** Minutes you could park now for pin colour; null = can't park. Metered with no limit reads as 1 h (white). */
@@ -245,7 +245,7 @@ export default function MapScreen() {
         {!legendSeen && !spot && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           {!spot && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={({ pressed }) => [s.pill, shared.shadow, pressed && { opacity: 0.75 }]}
+            <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={({ pressed }) => [s.pill, shared.shadow, pressedStyle(pressed)]}
               onPress={() => { if (requireAuth()) router.push('/post'); }}>
               <T size="sm" bold color={colors.onHighlight}>Post spot</T>
             </Pressable>
@@ -317,7 +317,7 @@ function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
   const until = checkInUntil(ci, spot.data.rules);
   const over = now >= until;
   return (
-    <Pressable accessibilityRole="button" style={[s.parked, over && { backgroundColor: colors.pinNo }]} onPress={() => router.push('/parked')}>
+    <Pressable accessibilityRole="button" style={({ pressed }) => [s.parked, over && { backgroundColor: colors.pinNo }, pressedStyle(pressed)]} onPress={() => router.push('/parked')}>
       <T size="sm" bold color={over ? colors.onAccent : colors.onParked}>
         {over ? `Overdue ${duration(now, until)} • move your car` : `Parked • ${duration(until, now)} left`}
       </T>

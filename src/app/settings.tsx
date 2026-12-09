@@ -13,7 +13,7 @@ const FEEDBACK_URL = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('The
 
 function Row({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, { opacity: pressed ? 0.6 : 1 }]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.sunken }]}>
       <T style={{ flex: 1 }}>{label}</T>
       <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
     </Pressable>

@@ -52,6 +52,9 @@ export function T({ size = 'md', bold, heavy, color = colors.text, numberOfLines
   );
 }
 
+/** Pressed: a slight shrink plus dim, so every control answers the press the same way. Rows tint instead (see SpotRow). */
+export const pressedStyle = (pressed: boolean) => (pressed ? s.pressed : null);
+
 // ---------- button ----------
 
 type ButtonProps = {
@@ -77,7 +80,7 @@ export function Button({ label, onPress, kind = 'primary', loading, disabled, st
         s.button,
         primary ? s.primary : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
         { opacity: disabled ? 0.4 : 1 },
-        pressed && { opacity: 0.75 },
+        pressedStyle(pressed),
         style,
       ]}
     >
@@ -182,7 +185,7 @@ export const ICONS = {
 export function IconButton({ icon, label, onPress, color = colors.text, style }: { icon: keyof typeof ICONS; label: string; onPress: () => void; color?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}
-      style={({ pressed }) => [s.icon, { opacity: pressed ? 0.6 : 1 }, style]}>
+      style={({ pressed }) => [s.icon, pressedStyle(pressed), style]}>
       <SymbolView name={ICONS[icon]} size={24} tintColor={color} />
     </Pressable>
   );
@@ -254,7 +257,7 @@ export function Chip({ label, selected, onPress, color = colors.text, floating }
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={() => { haptic.select(); onPress(); }}
       hitSlop={floating ? 4 : undefined}
       style={({ pressed }) => [s.chip, floating && [s.floating, shared.shadow],
-        selected && (floating ? { backgroundColor: colors.highlight, borderColor: colors.highlight } : { borderColor: color, backgroundColor: colors.accentTint }), { opacity: pressed ? 0.7 : 1 }]}>
+        selected && (floating ? { backgroundColor: colors.highlight, borderColor: colors.highlight } : { borderColor: color, backgroundColor: colors.accentTint }), pressedStyle(pressed)]}>
       <T size="sm" bold color={floating && selected ? colors.onHighlight : color}>{label}</T>
     </Pressable>
   );
@@ -277,6 +280,7 @@ export function StateView({ loading, error, onRetry, empty, children }: { loadin
 
 const s = StyleSheet.create({
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pressed: { transform: [{ scale: 0.97 }], opacity: 0.85 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1) },
   card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, gap: space(1) },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
