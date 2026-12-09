@@ -105,7 +105,7 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
   const total = end.getTime() - start.getTime();
   const left = over ? 1 : total > 0 ? Math.min(1, Math.max(0, (end.getTime() - t) / total)) : 0;
   const deg = left * 360;
-  const { bg, ink, muted: inkMuted } = verdictInk(!over);
+  const { bg, edge, ink, muted: inkMuted } = verdictInk(!over);
   const stroke = over ? colors.pinNo : colors.accent;
   const half = (side: 'right' | 'left', rot: number) => (
     <View style={[s.half, { left: side === 'right' ? RING / 2 : 0 }]}>
@@ -118,7 +118,7 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
   );
   const at = new Date(t);
   return (
-    <View style={[shared.hero, { backgroundColor: bg }]}>
+    <View style={[shared.hero, { backgroundColor: bg, borderColor: edge }]}>
       <T size="sm" bold={over} color={inkMuted} numberOfLines={1}>{over ? `Time's up · ${label}` : `Checked in · ${label}`}</T>
       <View style={s.ringBox} accessibilityRole="progressbar"
         accessibilityLabel={over ? `Overdue by ${duration(at, end)}, move your car now` : `${duration(end, at)} left, move by ${formatUntil(end, at)}`}

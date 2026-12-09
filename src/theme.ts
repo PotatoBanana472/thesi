@@ -100,10 +100,10 @@ export const colors = isDark() ? dark : light;
 export const scheme = colors === dark ? 'dark' : 'light';
 
 export const font = { sm: 13, md: 16, lg: 20, xl: 28 } as const;
-// Nunito, loaded in _layout.tsx. One family per weight: Android ignores fontWeight on custom fonts.
-export const family = { regular: 'Nunito_400Regular', bold: 'Nunito_700Bold', heavy: 'Nunito_900Black' } as const;
+// Overpass (Highway Gothic lineage: reads like road signage), loaded in _layout.tsx. One family per weight: Android ignores fontWeight on custom fonts.
+export const family = { regular: 'Overpass_400Regular', bold: 'Overpass_700Bold', heavy: 'Overpass_900Black' } as const;
 export const space = (n: number) => n * 8;
-export const radius = { plate: 4, thumb: 8, chip: 16, control: 12, button: 24, card: 16, sheet: 20, pill: 999 } as const;
+export const radius = { plate: 4, thumb: 6, chip: 8, control: 8, button: 8, card: 10, sheet: 16, pill: 999 } as const;
 
 /** Pin fill + text for minutes you could park now; null = can't park.
  *  Pale tint by default so street names stay readable; solid only for ending soon (selected is solid accent, set by the caller). */

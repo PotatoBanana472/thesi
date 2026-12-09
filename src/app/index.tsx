@@ -158,8 +158,8 @@ export default function MapScreen() {
             <FlatList
               data={nearby}
               keyExtractor={(sp) => String(sp.id)}
-              ListHeaderComponent={<Legend />}
-              contentContainerStyle={{ gap: space(1), paddingTop: space(1), paddingBottom: insets.bottom + space(2) }}
+              ListHeaderComponent={<View style={{ paddingBottom: space(2) }}><Legend /></View>}
+              contentContainerStyle={{ paddingTop: space(1), paddingBottom: insets.bottom + space(2) }}
               renderItem={({ item }) => (
                 <SpotRow spot={item} now={now} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
               )}
@@ -314,12 +314,12 @@ const s = StyleSheet.create({
   },
   clear: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
-  swatch: { minWidth: 96, paddingHorizontal: space(1), paddingVertical: space(0.5), borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
+  swatch: { minWidth: 96, paddingHorizontal: space(1), paddingVertical: space(0.5), borderRadius: radius.plate, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
   toast: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.control, padding: space(1.5) },
-  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.parked },
+  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.plate, backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
-  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.pill, backgroundColor: colors.highlight, justifyContent: 'center' },
-  loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
+  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.plate, backgroundColor: colors.highlight, justifyContent: 'center' },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.plate, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
   fab: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
 });

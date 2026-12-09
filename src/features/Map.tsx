@@ -88,8 +88,8 @@ function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
   const W = w * PIN_SCALE, H = h * PIN_SCALE;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="scale(${PIN_SCALE})">`
     // Soft drop shadow (offset rect: Android's SVG renderer has no blur filter) + a surface-coloured ring lift the pill off the map.
-    + `<rect x="2" y="2.5" width="${w - 4}" height="${h - 4}" rx="${(h - 4) / 2}" fill="#000" fill-opacity="0.22"/>`
-    + `<rect x="1.5" y="1" width="${w - 3}" height="${h - 3.5}" rx="${(h - 3.5) / 2}" fill="${p.color}" stroke="${colors.surface}" stroke-width="1.5"/>`
+    + `<rect x="2" y="2.5" width="${w - 4}" height="${h - 4}" rx="4" fill="#000" fill-opacity="0.22"/>`
+    + `<rect x="1.5" y="1" width="${w - 3}" height="${h - 3.5}" rx="4" fill="${p.color}" stroke="${colors.surface}" stroke-width="1.5"/>`
     + `<text x="${w / 2}" y="${h / 2 + 4.5}" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="${p.textColor}">${esc(p.label)}</text></g></svg>`;
   return `data:image/svg+xml;base64,${btoa(svg)}`; // Android Glide rejects the ;utf8 form
 }

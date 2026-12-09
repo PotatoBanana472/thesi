@@ -36,7 +36,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
     <View style={[s.sheet, { paddingBottom: bottom + space(2) }]}>
       <View style={s.top}>
         {glyph && <SignGlyph rule={glyph} />}
-        <View style={[s.verdict, { backgroundColor: tone.bg }]}>
+        <View style={[s.verdict, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
           <T size="lg" bold color={tone.ink}>{verdictHead(verdict, now)}</T>
           <T size="sm" color={tone.muted}>{sub}</T>
         </View>
@@ -63,6 +63,6 @@ const s = StyleSheet.create({
     shadowColor: colors.shadow, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8,
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
-  verdict: { flex: 1, borderRadius: radius.card, paddingVertical: space(1), paddingHorizontal: space(1.5) },
+  verdict: { flex: 1, borderRadius: radius.plate, borderWidth: 3, paddingVertical: space(1), paddingHorizontal: space(1.5) },
   actions: { flexDirection: 'row', gap: space(1) },
 });

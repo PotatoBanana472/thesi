@@ -133,13 +133,13 @@ export const fineprint = (canPark: boolean, official: boolean) =>
 export const verdictHead = (v: Verdict, now: Date) =>
   v.canPark && v.until ? `You're good until ${formatUntil(v.until, now)}` : verdictText(v, now).head;
 
-/** Verdict card colours: teal when you can park, red tint when you can't (red = can't park). */
+/** Verdict card drawn as a sign plate: white with a green edge when you can park, red when you can't (red = can't park). */
 export const verdictInk = (canPark: boolean) => canPark
-  ? { bg: colors.accentTint, ink: colors.accentInk, muted: colors.accentInkMuted }
-  : { bg: colors.pinNoTint, ink: colors.pinNoInk, muted: colors.pinNoInk };
+  ? { bg: colors.surface, edge: colors.signPermit, ink: colors.pinLongInk, muted: colors.textMuted }
+  : { bg: colors.surface, edge: colors.signNo, ink: colors.pinNoInk, muted: colors.textMuted };
 
 export function Disclaimer({ text = DISCLAIMER }: { text?: string }) {
-  return <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>{text}</T>;
+  return <T size="sm" color={colors.textMuted}>{text}</T>;
 }
 
 // SF Symbols on iOS, Material Symbols on Android and web.
@@ -186,20 +186,20 @@ export function SpotName({ label, big, style }: { label: string; big?: boolean; 
   );
 }
 
-/** Sign glyph + name + verdict, for spot lists (saved, map list view). */
+/** Sign glyph + name + verdict, for spot lists (saved, map list view). Flat row with a divider; the list adds no gap. */
 export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onPress: () => void }) {
   const v = evaluate(spot.rules, now);
   const rule = verdictRule(v, spot.rules);
   const head = verdictText(v, now).head;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}`} onPress={onPress}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5) }}>
-        {rule && <SignGlyph rule={rule} />}
-        <View style={{ flex: 1 }}>
-          <SpotName label={spot.label} />
-          <T size="sm" color={v.canPark ? colors.accentInk : colors.signNo}>{head}</T>
-        </View>
-      </Card>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}`} onPress={onPress}
+      style={({ pressed }) => [s.listRow, pressed && { backgroundColor: colors.sunken }]}>
+      {rule && <SignGlyph rule={rule} />}
+      <View style={{ flex: 1 }}>
+        <SpotName label={spot.label} />
+        <T size="sm" bold color={v.canPark ? colors.pinLongInk : colors.signNo}>{head}</T>
+      </View>
+      <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
     </Pressable>
   );
 }
@@ -261,7 +261,8 @@ const s = StyleSheet.create({
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1) },
   card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, gap: space(1) },
-  chip: { minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  chip: { minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   floating: { minHeight: 36, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
   button: { minHeight: 48, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
@@ -278,7 +279,7 @@ const s = StyleSheet.create({
 
 /** Shared screen pieces: the tinted verdict card and the bottom action bar (add insets.bottom padding). */
 export const shared = StyleSheet.create({
-  hero: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.accentTint, gap: space(0.5) },
+  hero: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.plate, borderWidth: 3, backgroundColor: colors.surface, gap: space(0.5) },
   bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
   shadow: { shadowColor: colors.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
 });

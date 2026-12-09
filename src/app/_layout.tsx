@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
-import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
-import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
+import { Overpass_400Regular } from '@expo-google-fonts/overpass/400Regular';
+import { Overpass_700Bold } from '@expo-google-fonts/overpass/700Bold';
+import { Overpass_900Black } from '@expo-google-fonts/overpass/900Black';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthLink } from '../features/actions.ts';
 import { setupNotifications, useNotificationTaps } from '../hooks/useNotifications.ts';
@@ -19,7 +19,7 @@ export default function RootLayout() {
   useNotificationTaps();
   useAuthLink();
   // Keys must match theme.ts `family`. On a load error, render anyway with the system font.
-  const [loaded, fontError] = useFonts({ Nunito_400Regular, Nunito_700Bold, Nunito_900Black });
+  const [loaded, fontError] = useFonts({ Overpass_400Regular, Overpass_700Bold, Overpass_900Black });
   if (!loaded && !fontError) return null;
   return (
     <QueryClientProvider client={client}>

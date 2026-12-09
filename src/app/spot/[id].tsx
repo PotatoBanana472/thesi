@@ -65,7 +65,7 @@ export default function SpotScreen() {
           <Button kind="secondary" label="Drive here" onPress={() => openDirections(sp, 'drive')} style={{ alignSelf: 'flex-start', marginTop: space(1) }} />
         </View>
 
-        <View style={[shared.hero, { backgroundColor: tone.bg }]}>
+        <View style={[shared.hero, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
           <T size="xl" bold color={tone.ink}>{verdictHead(v, now)}</T>
           <T color={tone.muted}>{sub}</T>
         </View>
