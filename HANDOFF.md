@@ -1,43 +1,39 @@
-# Handoff (2026-11-30)
+# Handoff (2026-12-09)
 
 ## Goal
-Melbourne street-parking app **Ticked** (Expo SDK 58 + TS + Supabase Sydney, ref `jbhdlfpgipswmqpeppxt`). Spot = street segment (pin + label + approx_bays + rules). Brand direction B ("warm"), polishing.
+Melbourne street-parking app **Thesi** (Expo SDK 58 + TS + Supabase Sydney, ref `jbhdlfpgipswmqpeppxt`). A spot is a street segment with a pin, label, approx_bays and rules. App email: thesi.parking.app@gmail.com.
 
 ## Done
-- Earlier: v1 screens, data layer, share page, CoM import (663 spots), email sign-in, need-time chips, legend, dark map, rule editor, Direction B (ca416fe, 17b97cb), live `useLocation` (06d9215).
-- f1fe17f haptics: `src/haptics.ts` (Android `performAndroidHapticsAsync`, iOS Taptic). Tick on every `Chip` press + pin tap; confirm/reject in `useCheckInFlow` (covers map sheet + spot page).
-- 247edc5 dark map chrome: tokens `float`/`floatEdge` (search bar, map chips, locate button: `#2A2E32` + `#474C51` 1 px edge in dark; light unchanged) and `parked`/`onParked` (Parked pill solid accent `#0F8F8A` + `#041413` ink in dark so it doesn't read as a pin).
-- Design rules (Gotchas, last line) confirmed by user 2026-11-30.
-- f31d604 "Free" map chip (one chip, not Free/Paid: user said six pills was too many). Dims pins with an active meter or can't-park; `matches()` in `index.tsx`.
-- Driver-reported meter price, stored **per spot** (user's choice: the weekly import deletes/re-inserts official rules, and rules can't be edited after posting). Migration `0007_reported_price.sql` PUSHED to prod: `spots.price_cents_per_hour` (0..2000) + `price_reported_at`, in `spot_card`; RPC `report_price(spot, cents)` (active user, metered + active spot, not blocked). UI: `PriceCard` on spot page (metered only), "$X/h reported by drivers" in SpotSheet meta. `parsePrice`/`formatPrice` in rules.ts. DB checks in `check.mjs`. Save path NOT tried on prod data on purpose (no fake price on a real spot).
+- 40bf69b: **Lock-screen countdown (Android).** Local Expo module `modules/park-timer` shows an ongoing notification with a countdown chronometer. It starts on check-in, stops on check-out, sign-out or account deletion, and times out at `expires_at`. It is a no-op on iOS and on old builds. SDK 58 `expo-notifications` has no chronometer, so a module was needed.
+- 40bf69b: **"Missing can't-park pin" bug.** The pin wasn't missing; `declutter` hid it behind a parkable pin. Pins now show "+N" for hidden neighbours, and tapping a +N pin zooms in 2 levels instead of selecting. Verified on the emulator.
+- 233bac5: **Filter redesign.** The pill row under the search bar is replaced by a filter button in the search bar (`index.tsx`). It opens a panel with duration chips, "Free only" and Done. When a filter is active, a summary pill ("2h+ · Free") and a ✕ clear button show. The summary pill and the parked chip fade out while the map pans (`Map` `onMoving` prop, 300 ms debounce). Verified on the emulator.
+- Supabase Auth Site URL set to `thesi://` with the `thesi://**` redirect (user did it).
 
 ## State
-- `npm test` 33/33; tsc + lint clean; `node supabase/check.mjs supabase/migrations/*.sql` passes. Not pushed.
-- EAS dev build with expo-haptics started (df20d751-62c6-4dab-b2bb-da9ded34d62a); not installed anywhere yet. Old emulator build still runs the JS fine.
-- Haptics not felt yet (emulator has none).
+- `npm test` 33/33. Tsc and lint are clean. Not pushed (68bbc62 is the latest). `brag-output/` is untracked on purpose (25 MB). Never `git add -A` at the root.
+- **Dev build `com.pascal.thesi` installed** on the emulator (EAS build 3b3d29ce, has the notification icon); `com.pascal.ticked` uninstalled. Verified on it: `thesi://` magic-link sign-in (test account `<test account>` via `scripts/dev-signin-link.mjs` + `am start -d`), check-in posts the "Parked" countdown notification (id 7301), check-out removes it. Light mode looks fine.
 
 ## Next
-1. Maybe: check whether CoM open data publishes meter rates to seed `price_cents_per_hour` (unverified).
-2. First real price report: try it on a phone and check it shows on the map sheet.
-3. Install the new dev build on a real phone: feel haptics, time check-in, pin-label threshold under a real pinch.
-4. Waiting on user: inexact reminder (SCHEDULE_EXACT_ALARM + dev build), 4 h auto check-out shorter than sign limit, 3 throwaway accounts can hide spots, no rate limits, orphan photos, silent vote errors.
-5. Later: custom SMTP, Vercel deploy of `web/` (ask first), weekly import cron, restrict Maps key.
+1. Done in 68bbc62 (verified on EAS build 3b3d29ce): Sign in closes itself on any sign-in. `src/app/+native-intent.tsx` returns null for `#access_token`/`#error` links; without it Expo Router pushed a 2nd map on top of Sign in and `router.back()` popped that instead. The shade shows the Θ icon in teal.
+2. Done: Sign out no longer navigates (verified on the emulator: opened Saved mid-sign-out, it stayed; Menu showed the signed-out state). Delete account still goes to `/`.
+3. **Then run `/brag` again** (the user wants an Instagram-ready launch video once the app is polished). Output goes to `brag-output/` (untracked).
+4. Commit + push when the user asks (still unpushed). `ticked://` redirect removed in Supabase (user did it).
+4. iOS Live Activity (`expo-widgets` `createLiveActivity`): wait until iOS ships. No documented countdown primitive.
+5. Older items: CoM bay sensor feed, copy-from-nearby `official` filter, custom SMTP, Vercel deploy of `web/` (ask first), import cron, restrict the Maps key.
 
 ## Gotchas
-- Open app: Metro on 8082 (`curl localhost:8082/status`); else `npx expo start --dev-client --port 8082`. Then `adb reverse tcp:8082 tcp:8082`, `adb shell am start -a android.intent.action.VIEW -d "ticked://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8082"`. Package `com.pascal.ticked`.
-- Theme: `adb shell cmd uimode night no|yes` + `am force-stop` + relaunch. Pins need ~50 s. Emulator: night mode, CHECKED IN at Lonsdale (check out to re-test).
-- Emulator GPS only updates on `adb emu geo fix <lng> <lat>`; Lonsdale test spot `144.9630 -37.8118`. Emulator clock jumps after pauses.
-- `input keyevent BACK` on map exits app. Screenshot `adb exec-out screencap -p > f.png`. UI dump `sh scripts/dev-ui.sh [n]`. Gear icon top-right on map = dev client button, not ours.
-- Fonts: one family per weight; `useFonts` keys match `theme.family`. Pin SVG labels stay system font; no blur filters.
-- React Compiler lint rejects `useRef().current` in render; hold `Animated.Value` in `useState(() => ...)`.
-- Yellow `highlight` is never a pin colour. `verdictText` returns "Until HH:MM"; "You're good" added in SpotSheet only.
-- Map chrome colours come from `float`/`floatEdge` tokens, not `surface`.
-- SECURITY: never print `.env.local`, `expo config --json`, or the Management API token.
-- app.json/native change = new dev build: `npx eas-cli@latest build --profile development -p android --non-interactive --no-wait`. Never touch `ios/`/`android/`.
-- DB checks need PGlite, not in package.json: `npm i --no-save @electric-sql/pglite @electric-sql/pglite-postgis`. Migrations: `npx supabase db push --remote --dry-run`, then `--remote --yes` (without `--remote` it targets a local Docker stack that isn't running).
-- `ticked://spot/<id>` deep link doesn't navigate; tap a pin instead.
-- GateGuard hook: state facts (importers, affected API, user's verbatim instruction) before first Bash/Edit per file; just retry.
-- Design rules (B, confirmed): no emoji/gradients; 8 pt grid; 4 sizes; weights regular/bold + heavy for countdowns/celebration; red only for can't-park; 44 pt+ targets; 24 h clock.
+- **`setSession` from the email link takes ~10–15 s on the emulator.** Wait ~20 s before you decide Sign in didn't close. JS `console.*` doesn't reach logcat; for debugging, render the value on screen and read it with `dev-ui.sh`.
+- **Open the app:** Metro usually already runs on 8082; if not, `npx expo start --dev-client --port 8082`. Then `adb reverse tcp:8082 tcp:8082`. GPS: `adb emu geo fix 144.9641 -37.8098`. Restart: `am force-stop <pkg>` plus `monkey -p <pkg> -c android.intent.category.LAUNCHER 1`.
+- **Fast refresh can leave Map state stale** (no +N shown). Force-stop and relaunch before you conclude anything.
+- **Testing overdue:** use a service-role PATCH on `check_ins.started_at`. Keep `expires_at` in the future. Never fake the device clock.
+- **Deep links** into the dev build are flaky; navigate in the app instead. Fresh install opens the dev launcher: type `http://localhost:8082` and Connect. The dev-tools gear can cover the account button; drag it down.
+- **Check-in stuck "busy" on the emulator** = waiting on a GPS fix. Send `adb emu geo fix` again (must be within 150 m of the spot).
+- **UI dump:** `sh scripts/dev-ui.sh N`. **Screenshots:** Bash `adb exec-out screencap -p > f` (PowerShell corrupts it).
+- The hook blocks heredoc file writes. Use the Write tool for scratch scripts, then run `node --env-file=.env.local <script>`.
+- **Don't close the filter panel in `onMoving`.** The map moves by itself after it loads, so the panel would close and taps would fall through to the pins.
+- **Red is reserved** for can't-park and overdue. Declutter priority: selected, then parkable, then can't-park, then filtered-out.
+- **SECURITY:** never print `.env.local`, `expo config --json`, or the Management API token. Never touch `ios/` or `android/`.
+- **DB:** `npx supabase db push --remote --dry-run`, then `--remote --yes`.
 
 ## Key files
-`src/theme.ts`, `src/ui/index.tsx`, `src/app/index.tsx`, `src/rules.ts`, `src/features/RuleEditor.tsx`, `src/features/SpotSheet.tsx`, `src/features/actions.ts`, `src/haptics.ts`
+`modules/park-timer/` (native timer), `src/hooks/useNotifications.ts`, `src/features/actions.ts`, `src/features/Map.tsx` (declutter/+N/zoom), `src/app/index.tsx`, `src/geo.ts`, `src/rules.ts`, `supabase/migrations/`

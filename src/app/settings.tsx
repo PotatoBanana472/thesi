@@ -21,16 +21,18 @@ export default function SettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Sign out doesn't navigate: the network signOut can take seconds, and replacing the route afterwards
+  // would yank whatever screen the user opened meanwhile. This card re-renders signed-out via useSession.
   async function run(fn: () => Promise<void>) {
     setError(null);
     setBusy(true);
-    try { await fn(); router.replace('/'); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
   function confirmDelete() {
     Alert.alert('Delete account?', 'Your spots, votes, saved spots and sign photos are deleted. This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => run(() => deleteAccount(userId!)) },
+      { text: 'Delete', style: 'destructive', onPress: () => run(async () => { await deleteAccount(userId!); router.replace('/'); }) },
     ]);
   }
 
