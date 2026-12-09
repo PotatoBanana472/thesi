@@ -47,6 +47,13 @@ export async function signInWithApple() {
   must(await supabase.auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken }));
 }
 
+/** Google, or Apple off iOS: the provider's page opens in the browser, which returns to thesi://?code=... for useAuthLink.
+ * ponytail: system browser via Linking (no native module, so it ships OTA); expo-web-browser's auth session is nicer, add at the next rebuild. */
+export async function signInWithProvider(provider: 'google' | 'apple') {
+  const { url } = must(await supabase.auth.signInWithOAuth({ provider, options: { skipBrowserRedirect: true } }));
+  await Linking.openURL(url);
+}
+
 export async function sendEmailCode(email: string) {
   must(await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } }));
 }
@@ -61,7 +68,7 @@ export function useAuthLink() {
   useEffect(() => {
     const link = parseAuthLink(url);
     if (!link) return;
-    if ('error' in link) { Alert.alert("Couldn't sign in", `${link.error}. Request a new code from the sign-in screen.`); return; }
+    if ('error' in link) { Alert.alert("Couldn't sign in", `${link.error}. Try again from the sign-in screen.`); return; }
     // The sign-in screen closes itself when the session arrives.
     supabase.auth.exchangeCodeForSession(link.code)
       .then(({ error }) => { if (error) throw error; })
