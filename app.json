@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.pascal.thesi"
+      "package": "com.pascal.thesi",
+      "allowBackup": false
     },
     "web": {
       "favicon": "./assets/favicon.png"

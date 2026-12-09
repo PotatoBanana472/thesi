@@ -1,14 +1,16 @@
-// Email sign-in link: Supabase's verify page redirects to thesi://#access_token=...&refresh_token=...
-// (implicit flow) or thesi://#error=...&error_description=... when the link is used up or expired.
-
-export type AuthLink = { access_token: string; refresh_token: string } | { error: string } | null
+// Email sign-in link (PKCE): Supabase's verify page redirects to thesi://?code=... or, when the link is used up
+// or expired, thesi://?error=...&error_description=... (some errors arrive in the #fragment instead).
+// The code is useless without the verifier this device stored at signInWithOtp, so an app that hijacks the
+// thesi:// scheme can't sign in with it. Implicit #access_token links are deliberately not accepted.
+export type AuthLink = { code: string } | { error: string } | null
 
 export function parseAuthLink(url: string | null): AuthLink {
-  const hash = url?.split('#')[1]
-  if (!hash) return null
-  const p = new URLSearchParams(hash)
-  const access_token = p.get('access_token'), refresh_token = p.get('refresh_token')
-  if (access_token && refresh_token) return { access_token, refresh_token }
-  const error = p.get('error_description') ?? p.get('error')
-  return error ? { error } : null
+  if (!url) return null
+  const [beforeHash, hash = ''] = url.split('#')
+  const query = beforeHash.split('?')[1] ?? ''
+  const q = new URLSearchParams(query), h = new URLSearchParams(hash)
+  const error = q.get('error_description') ?? q.get('error') ?? h.get('error_description') ?? h.get('error')
+  if (error) return { error }
+  const code = q.get('code')
+  return code ? { code } : null
 }

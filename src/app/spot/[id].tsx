@@ -94,7 +94,7 @@ export default function SpotScreen() {
             onPress={() => { if (requireAuth()) castVote.mutate('outdated'); }} />
           <View style={{ flex: 1 }} />
           <Pressable accessibilityRole="link" hitSlop={12}
-            onPress={() => { if (requireAuth()) router.push({ pathname: '/report', params: { spotId: String(sp.id), userId: sp.created_by ?? undefined } }); }}>
+            onPress={() => { if (requireAuth()) router.push({ pathname: '/report', params: { spotId: String(sp.id), poster: sp.official || sp.mine ? undefined : '1' } }); }}>
             <T size="sm" color={colors.textMuted}>Report</T>
           </Pressable>
         </View>

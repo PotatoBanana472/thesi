@@ -1,5 +1,6 @@
-// Mint a magic-link URL for a test account via the Supabase admin API (no email sent).
-// Usage: node scripts/dev-signin-link.mjs <path-to-.env.local> <email>   -> prints only the action_link (a secret; pipe it, don't log it).
+// Mint a sign-in code for a test account via the Supabase admin API (no email sent). The app uses PKCE, so an
+// admin magic link (implicit tokens) won't sign in; type this 6-digit code on the sign-in screen instead.
+// Usage: node scripts/dev-signin-link.mjs <path-to-.env.local> <email>   -> prints only the code (a secret; pipe it, don't log it).
 import { readFileSync } from 'node:fs';
 const env = Object.fromEntries(readFileSync(process.argv[2], 'utf8').split(/\r?\n/)
   .filter((l) => l.includes('=') && !l.startsWith('#'))
@@ -12,4 +13,4 @@ const res = await fetch(`${url}/auth/v1/admin/generate_link`, {
 });
 const j = await res.json();
 if (!res.ok) { console.error(res.status, j.msg ?? j.error_description ?? j.error); process.exit(1); }
-console.log(j.action_link ?? j.properties?.action_link);
+console.log(j.email_otp ?? j.properties?.email_otp);

@@ -12,6 +12,7 @@ export const supabase = createClient(url, key, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    flowType: 'pkce', // email links carry a one-time code only this device can redeem (src/authLink.ts)
   },
 });
 

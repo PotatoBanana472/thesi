@@ -13,7 +13,7 @@ export const SpotCardSchema = z.object({
   lng: z.number(),
   approx_bays: z.number(),
   sign_photo_path: z.string().nullable(),
-  created_by: z.string().nullable(), // null for official (City of Melbourne) spots
+  mine: z.boolean(), // posted by the signed-in user (poster ids are never sent: migration 0008)
   created_at: z.string(),
   official: z.boolean(),
   price_cents_per_hour: z.number().nullable(), // driver-reported meter price
@@ -208,7 +208,7 @@ export function useReport() {
 export function useBlock() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (blockedId: string) => { must(await supabase.from('blocks').insert({ blocked_id: blockedId })); },
+    mutationFn: async (spotId: number) => { must(await supabase.rpc('block_spot_poster', { p_spot_id: spotId })); },
     onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
   });
 }

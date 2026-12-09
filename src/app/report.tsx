@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { errorText } from '../features/actions.ts';
-import { useBlock, useReport, useSession, type ReportReason } from '../queries.ts';
+import { useBlock, useReport, type ReportReason } from '../queries.ts';
 import { colors, space } from '../theme.ts';
 import { Button, Card, ErrorText, Chip, Header, Input, T } from '../ui/index.tsx';
 
@@ -13,10 +13,9 @@ const REASONS: [ReportReason, string][] = [
 ];
 
 export default function ReportScreen() {
-  const params = useLocalSearchParams<{ spotId?: string; userId?: string }>();
+  const params = useLocalSearchParams<{ spotId?: string; poster?: string }>();
   const spotId = params.spotId ? Number(params.spotId) : undefined;
-  const poster = params.userId;
-  const { userId } = useSession();
+  const poster = params.poster === '1' && spotId !== undefined; // a driver posted it, not the caller
   const report = useReport();
   const block = useBlock();
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -25,7 +24,7 @@ export default function ReportScreen() {
   function confirmBlock() {
     Alert.alert('Block this poster?', "You won't see spots they post.", [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Block', style: 'destructive', onPress: () => block.mutate(poster!, { onSuccess: () => router.replace('/') }) },
+      { text: 'Block', style: 'destructive', onPress: () => block.mutate(spotId!, { onSuccess: () => router.replace('/') }) },
     ]);
   }
 
@@ -54,9 +53,9 @@ export default function ReportScreen() {
             accessibilityLabel="Details" style={s.input} />
           {report.error && <ErrorText>{errorText(report.error)}</ErrorText>}
           <Button label="Send report" disabled={!reason} loading={report.isPending}
-            onPress={() => report.mutate({ spotId, userId: spotId ? undefined : poster, reason: reason!, details: details.trim() })} />
+            onPress={() => report.mutate({ spotId, reason: reason!, details: details.trim() })} />
         </Card>
-        {poster && poster !== userId && (
+        {poster && (
           <Card>
             <T size="sm" color={colors.textMuted}>Blocking hides every spot this person posts, for you only.</T>
             {block.error && <ErrorText>{errorText(block.error)}</ErrorText>}

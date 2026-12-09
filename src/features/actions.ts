@@ -63,7 +63,7 @@ export function useAuthLink() {
     if (!link) return;
     if ('error' in link) { Alert.alert("Couldn't sign in", `${link.error}. Request a new code from the sign-in screen.`); return; }
     // The sign-in screen closes itself when the session arrives.
-    supabase.auth.setSession(link)
+    supabase.auth.exchangeCodeForSession(link.code)
       .then(({ error }) => { if (error) throw error; })
       .catch((e) => Alert.alert("Couldn't sign in", errorText(e)));
   }, [url]);
