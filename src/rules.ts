@@ -121,14 +121,21 @@ export function evaluate(rules: Rule[], now: Date = new Date()): Verdict {
   }
 
   // Can park: the earliest of the next block starting, or a max stay running out.
-  // The clock on a time limit only runs while its window is in force (park at 7am under 2P 8-6 -> until 10am).
+  // The clock on a time limit only runs while its window is in force (park at 7am under 2P 8-6 -> until 10am),
+  // and it does not restart when one limited rule hands straight over to another (2P 7-19 then 2P 19-22).
   let until = Infinity
   let limitedBy: Rule | null = null
   const nextBlock = blocks.find((w) => w.start > t)
   if (nextBlock) until = nextBlock.start
-  for (const w of ws) {
-    if (w.rule.max_stay_min === null) continue
-    const deadline = Math.max(t, w.start) + w.rule.max_stay_min * 60_000
+  const limited = ws.filter((w) => w.rule.max_stay_min !== null)
+  for (const w of limited) {
+    let chainStart = w.start
+    for (let moved = true; moved; ) {
+      moved = false
+      for (const x of limited) if (x.start < chainStart && x.end >= chainStart) { chainStart = x.start; moved = true }
+    }
+    // Already past this rule's limit when it starts -> must move as it starts.
+    const deadline = Math.max(Math.max(t, chainStart) + w.rule.max_stay_min! * 60_000, w.start)
     if (deadline < w.end && deadline < until) { until = deadline; limitedBy = w.rule }
   }
   const metered = ws.some((w) => w.rule.type === 'metered' && w.start <= t && t < w.end)

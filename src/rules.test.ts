@@ -102,6 +102,21 @@ test('2P anytime does not reset at midnight', () => {
   assert.equal(until(rules, AEDT('2026-11-30T23:00')), AEDT('2026-12-01T01:00').toISOString())
 })
 
+test('limit does not reset when one rule hands over to the next', () => {
+  // Lonsdale St: 2P meter 07-19 then 2P meter 19-22. Parked 18:00 -> 20:00, not 21:00.
+  const lonsdale = [rule({ type: 'metered', start_time: '07:00', end_time: '19:00' }), rule({ type: 'metered', start_time: '19:00', end_time: '22:00' })]
+  assert.equal(until(lonsdale, AEDT('2026-11-30T18:00')), AEDT('2026-11-30T20:00').toISOString())
+  // 1P until 18:00 then 2P: parked 17:30 -> 2P counted from 17:30.
+  const oneThenTwo = [rule({ max_stay_min: 60 }), rule({ start_time: '18:00', end_time: '22:00' })]
+  assert.equal(until(oneThenTwo, AEDT('2026-11-30T17:30')), AEDT('2026-11-30T19:30').toISOString())
+  // 3P then 30min: parked 16:00, already past 30 min when it starts -> move at 18:00.
+  const threeThenHalf = [rule({ max_stay_min: 180 }), rule({ start_time: '18:00', end_time: '22:00', max_stay_min: 30 })]
+  assert.equal(until(threeThenHalf, AEDT('2026-11-30T16:00')), AEDT('2026-11-30T18:00').toISOString())
+  // A gap between rules still resets: 2P 8-18, 2P 19-22, parked 17:00 -> 21:00.
+  const gap = [TWO_P, rule({ start_time: '19:00', end_time: '22:00' })]
+  assert.equal(until(gap, AEDT('2026-11-30T17:00')), AEDT('2026-11-30T21:00').toISOString())
+})
+
 test('public holidays excepted: Christmas + Boxing Day substitute skipped', () => {
   const rules = [rule({ public_holidays_excepted: true })]
   // Thu 24 Dec 17:00 -> Fri 25 (holiday), Mon 28 (substitute) skipped -> Tue 29 10:00
