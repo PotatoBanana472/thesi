@@ -12,6 +12,7 @@ import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
 import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
+import { usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, pinColor, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { Button, Card, Chip, IconButton, shared, SpotRow, StateView, T } from '../ui/index.tsx';
@@ -106,6 +107,17 @@ export default function MapScreen() {
   const nearby = useMemo(() => [...(spots.data ?? [])].sort((a, b) => distanceM(center, a) - distanceM(center, b)), [spots.data, center]);
 
   const spot: SpotCard | undefined = spots.data?.find((sp) => sp.id === selected);
+
+  // Sheet slides up from the bottom edge and back down; the Post/locate row rides on top of it.
+  // Switching pins swaps the content in place (no motion: it happens many times a session).
+  const reduce = useReducedMotion();
+  const sheet = usePresence(!!spot, 220, 160);
+  const [sheetSpot, setSheetSpot] = useState(spot); // last selected spot, kept on screen while the sheet exits
+  if (spot && spot !== sheetSpot) setSheetSpot(spot);
+  const [sheetH, setSheetH] = useState(360); // measured on layout; the guess only matters for the first open
+  const rise = Math.max(0, sheetH - insets.bottom); // the row already pads for the inset
+  const lift = reduce ? (spot ? -rise : 0) : sheet.v.interpolate({ inputRange: [0, 1], outputRange: [0, -rise] });
+  const slide = sheet.v.interpolate({ inputRange: [0, 1], outputRange: [sheetH, 0] });
 
   // Toast hides after 5 s or on tap; a new message shows again.
   const toast = searchError ?? locError ?? (spots.error ? "Couldn't load spots. Check your connection." : null);
@@ -228,9 +240,10 @@ export default function MapScreen() {
         )}
       </View>
 
-      <View style={[s.bottom, listOpen && { display: 'none' }]} pointerEvents="box-none">
+      {/* The whole row moves (not just the buttons): Android drops taps outside a parent's bounds. */}
+      <Animated.View style={[s.bottom, listOpen && { display: 'none' }, { transform: [{ translateY: lift }] }]} pointerEvents="box-none">
         {!legendSeen && !spot && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
-        <View style={[s.fabs, { paddingBottom: spot ? space(2) : insets.bottom + space(2) }]} pointerEvents="box-none">
+        <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           {!spot && (
             <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={({ pressed }) => [s.pill, shared.shadow, pressed && { opacity: 0.75 }]}
               onPress={() => { if (requireAuth()) router.push('/post'); }}>
@@ -239,19 +252,22 @@ export default function MapScreen() {
           )}
           <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.shadow, { marginLeft: 'auto' }]} />
         </View>
-        {spot && (
+      </Animated.View>
+      {sheet.mounted && sheetSpot && (
+        <Animated.View pointerEvents={spot ? 'box-none' : 'none'} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (h > 0) setSheetH(h); }}
+          style={[s.sheet, listOpen && { display: 'none' }, reduce ? { opacity: sheet.v } : { transform: [{ translateY: slide }] }]}>
           <SpotSheet
-            spot={spot}
-            verdict={verdicts.get(spot.id)!}
+            spot={sheetSpot}
+            verdict={verdicts.get(sheetSpot.id) ?? evaluate(sheetSpot.rules, now)}
             now={now}
             here={coords}
             checkingIn={checkIn.busy}
             error={checkIn.error}
-            onRules={() => router.push({ pathname: '/spot/[id]', params: { id: String(spot.id) } })}
+            onRules={() => router.push({ pathname: '/spot/[id]', params: { id: String(sheetSpot.id) } })}
             onCheckIn={onCheckIn}
           />
-        )}
-      </View>
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -332,6 +348,7 @@ const s = StyleSheet.create({
   toast: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.control, padding: space(1.5) },
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.plate, backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
   pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.plate, backgroundColor: colors.highlight, justifyContent: 'center' },
   loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.plate, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
