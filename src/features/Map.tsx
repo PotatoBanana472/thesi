@@ -23,6 +23,8 @@ type Props = {
   showUser?: boolean;
   onPinPress?: (id: string) => void;
   onRegion?: (bbox: Bbox, center: LatLng) => void;
+  /** True while the camera moves, false once it settles (same 300 ms debounce as onRegion). */
+  onMoving?: (moving: boolean) => void;
   onPress?: (c: LatLng) => void;
   style?: StyleProp<ViewStyle>;
 };
@@ -92,7 +94,7 @@ function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
   return `data:image/svg+xml;base64,${btoa(svg)}`; // Android Glide rejects the ;utf8 form
 }
 
-export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onPress, style }: Props) {
+export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onMoving, onPress, style }: Props) {
   const apple = useRef<AppleMaps.MapView>(null);
   const google = useRef<GoogleMaps.MapView>(null);
   // Google Maps throws a native SecurityException if my-location is on without the permission.
@@ -158,7 +160,9 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     if (latitude === undefined || longitude === undefined) return;
     const c = { lat: latitude, lng: longitude };
     clearTimeout(timer.current);
+    onMoving?.(true);
     timer.current = setTimeout(() => {
+      onMoving?.(false);
       if (e.zoom !== undefined) setZoomNow(Math.round(e.zoom * 4) / 4); // quarter steps: tiny pinches don't re-layout
       onRegion?.(bboxOf(c, e.latitudeDelta ?? 0.01, e.longitudeDelta ?? 0.01), c);
     }, 300);

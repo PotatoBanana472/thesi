@@ -1,6 +1,6 @@
 // Map home: search, pins coloured by how long you could park now, sheet for the selected spot.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, BackHandler, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,6 +46,19 @@ export default function MapScreen() {
   const [query, setQuery] = useState('');
   const [need, setNeed] = useState<number | null>(null); // minutes; null = show all
   const [freeOnly, setFreeOnly] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterLabel = [NEEDS.find((n) => n.min === need)?.label, freeOnly && 'Free'].filter(Boolean).join(' · ');
+
+  // Controls under the search bar fade out while the map pans and come back when it settles.
+  const [moving, setMoving] = useState(false);
+  const [fade] = useState(() => new Animated.Value(1));
+  const movingNow = useRef(false);
+  const onMoving = useCallback((m: boolean) => {
+    if (movingNow.current === m) return; // camera events stream; act on changes only
+    movingNow.current = m;
+    setMoving(m);
+    Animated.timing(fade, { toValue: m ? 0 : 1, duration: m ? 120 : 220, useNativeDriver: true }).start();
+  }, [fade]);
   const [legendSeen, setLegendSeen] = useState(() => !!localStorage.getItem(LEGEND_KEY));
   const dismissLegend = () => { localStorage.setItem(LEGEND_KEY, '1'); setLegendSeen(true); };
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -57,12 +70,13 @@ export default function MapScreen() {
   // Android Back closes the topmost layer (list, then sheet) before leaving the app.
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (filterOpen) { setFilterOpen(false); return true; }
       if (listOpen) { setListOpen(false); return true; }
       if (selected !== null) { setSelected(null); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [listOpen, selected]));
+  }, [filterOpen, listOpen, selected]));
 
   const verdicts = useMemo(() => {
     const m = new globalThis.Map<number, Verdict>();
@@ -133,6 +147,7 @@ export default function MapScreen() {
         pins={pins}
         showUser={!!coords}
         onRegion={(b, c) => { setBbox(b); setCenter(c); }}
+        onMoving={onMoving}
         onPinPress={(id) => { haptic.select(); setSelected(Number(id)); }}
         onPress={() => setSelected(null)}
       />
@@ -167,18 +182,38 @@ export default function MapScreen() {
             accessibilityLabel="Search a street or suburb"
             style={s.input}
           />
+          {!listOpen && (
+            <IconButton icon="filter" label={filterLabel ? `Filters: ${filterLabel}` : 'Filters'} color={filterLabel ? colors.accentInk : colors.text}
+              onPress={() => setFilterOpen((o) => !o)} />
+          )}
           <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} />
           <IconButton icon="account" label="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')} />
         </View>
-        {!listOpen && (
-          <View style={s.needs} accessibilityLabel="How long do you need?">
-            {NEEDS.map((n) => (
-              <Chip key={n.min} floating label={n.label} selected={need === n.min}
-                onPress={() => setNeed((cur) => (cur === n.min ? null : n.min))} color={need === n.min ? colors.accentInk : colors.text} />
-            ))}
-            <Chip floating label="Free" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} />
+        {!listOpen && filterOpen && (
+          <View style={[s.panel, shared.shadow]}>
+            <T size="sm" bold>How long do you need?</T>
+            <View style={s.needs}>
+              <Chip label="Any" selected={need === null} onPress={() => setNeed(null)} color={need === null ? colors.accentInk : colors.text} />
+              {NEEDS.map((n) => (
+                <Chip key={n.min} label={n.label} selected={need === n.min} onPress={() => setNeed(n.min)} color={need === n.min ? colors.accentInk : colors.text} />
+              ))}
+            </View>
+            <View style={s.needs}>
+              <Chip label="Free only" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} />
+            </View>
+            <Button label="Done" kind="secondary" onPress={() => setFilterOpen(false)} />
           </View>
         )}
+        {/* Fades while the map moves so the pins underneath stay readable. */}
+        <Animated.View style={[s.fading, { opacity: fade }]} pointerEvents={moving ? 'none' : 'box-none'}>
+          {!listOpen && !filterOpen && filterLabel && (
+            <View style={s.needs}>
+              <Chip floating selected label={filterLabel} onPress={() => setFilterOpen(true)} />
+              <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setFreeOnly(false); }} style={[s.clear, shared.shadow]} />
+            </View>
+          )}
+          <ParkedChip userId={userId} now={now} />
+        </Animated.View>
         {spots.isLoading && !listOpen && (
           <View style={[s.loading, shared.shadow]} accessibilityRole="progressbar" accessibilityLabel="Loading spots">
             <ActivityIndicator size="small" color={colors.accent} />
@@ -191,7 +226,6 @@ export default function MapScreen() {
             <T size="sm">{toast}</T>
           </Pressable>
         )}
-        <ParkedChip userId={userId} now={now} />
       </View>
 
       <View style={[s.bottom, listOpen && { display: 'none' }]} pointerEvents="box-none">
@@ -272,7 +306,13 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: colors.floatEdge, borderRadius: radius.control, paddingLeft: space(0.5), minHeight: 48,
   },
   input: { flex: 1, fontSize: font.md, color: colors.text, paddingVertical: space(1.5) },
-  needs: { flexDirection: 'row', gap: space(1) },
+  needs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
+  fading: { gap: space(1), alignItems: 'flex-start' },
+  panel: {
+    alignSelf: 'stretch', gap: space(1.5), backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge,
+    borderRadius: radius.control, padding: space(2),
+  },
+  clear: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   swatch: { minWidth: 96, paddingHorizontal: space(1), paddingVertical: space(0.5), borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
   toast: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.control, padding: space(1.5) },

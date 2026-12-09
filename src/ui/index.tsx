@@ -151,6 +151,7 @@ export const ICONS = {
   minus: sym('minus', 'remove'),
   plus: sym('plus', 'add'),
   list: sym('list.bullet', 'list'),
+  filter: sym('line.3.horizontal.decrease.circle', 'tune'),
   map: sym('map', 'map'),
   chevron: sym('chevron.right', 'chevron_right'),
 };
