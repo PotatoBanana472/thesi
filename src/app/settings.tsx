@@ -48,6 +48,7 @@ export default function SettingsScreen() {
           <Row label="Where I parked" onPress={() => router.push('/parked')} />
           <Row label="Saved spots" onPress={() => router.push('/saved')} />
           <Row label="Send feedback" onPress={() => Linking.openURL(FEEDBACK_URL).catch(() => setError(`Couldn't open your email app. Write to ${FEEDBACK_EMAIL}.`))} />
+          <Row label="Credits" onPress={() => router.push('/credits')} />
         </Card>
         <Card>
           {session ? (
