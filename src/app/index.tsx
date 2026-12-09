@@ -158,7 +158,7 @@ export default function MapScreen() {
             <FlatList
               data={nearby}
               keyExtractor={(sp) => String(sp.id)}
-              ListHeaderComponent={<View style={{ paddingBottom: space(2) }}><Legend /></View>}
+              ListHeaderComponent={<View style={{ paddingBottom: space(1.5) }}><Legend compact /></View>}
               contentContainerStyle={{ paddingTop: space(1), paddingBottom: insets.bottom + space(2) }}
               renderItem={({ item }) => (
                 <SpotRow spot={item} now={now} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
@@ -265,8 +265,18 @@ const LEGEND = [
   { c: pinColor(null, false), sample: 'No stopping', text: 'Can\'t park now' },
 ];
 
-/** What pin colours mean. Shown once on the map, and at the top of the list. */
-function Legend({ onDismiss }: { onDismiss?: () => void }) {
+/** What pin colours mean. Shown once on the map as a card; the list keeps a compact key (its rows already say the time). */
+function Legend({ onDismiss, compact }: { onDismiss?: () => void; compact?: boolean }) {
+  if (compact) return (
+    <View style={s.keyRow} accessibilityLabel={`Pin colours: ${LEGEND.map((l) => l.text).join(', ')}`}>
+      {LEGEND.map((l) => (
+        <View key={l.text} style={s.keyItem}>
+          <View style={[s.keyDot, { backgroundColor: l.c.fill, borderColor: l.c.text }]} />
+          <T size="sm" color={colors.textMuted}>{l.text}</T>
+        </View>
+      ))}
+    </View>
+  );
   return (
     <Card>
       <T bold>Pins show the time limit, or when you must move by</T>
@@ -314,6 +324,9 @@ const s = StyleSheet.create({
   },
   clear: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
+  keyRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(2), rowGap: space(1), paddingHorizontal: space(2) },
+  keyItem: { flexDirection: 'row', alignItems: 'center', gap: space(0.75) },
+  keyDot: { width: 12, height: 12, borderRadius: 3, borderWidth: 1.5 },
   swatch: { minWidth: 96, paddingHorizontal: space(1), paddingVertical: space(0.5), borderRadius: radius.plate, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
   toast: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.control, padding: space(1.5) },
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.plate, backgroundColor: colors.parked },
