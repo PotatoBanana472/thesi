@@ -9,7 +9,7 @@ import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, evaluate, formatPrice, parsePrice, verdictText } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
-import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, RuleRow, shared, StateView, T, verdictHead, verdictInk } from '../../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, RuleRow, shared, SpotName, StateView, T, verdictHead, verdictInk } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 
@@ -60,7 +60,7 @@ export default function SpotScreen() {
       <Header onBack={back} right={share} />
       <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
         <View style={{ paddingHorizontal: space(2) }}>
-          <T size="lg" bold>{sp.label}</T>
+          <SpotName label={sp.label} big />
           <T color={colors.textMuted}>{`~${sp.approx_bays} bays · ${sp.occupied} checked in now`}</T>
           <Button kind="secondary" label="Drive here" onPress={() => openDirections(sp, 'drive')} style={{ alignSelf: 'flex-start', marginTop: space(1) }} />
         </View>

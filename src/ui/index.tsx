@@ -7,6 +7,7 @@ import type { SpotCard } from '../queries.ts';
 import { evaluate, formatRule, formatUntil, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
 import { colors, family, font, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
+import { splitLabel } from '../geo.ts';
 
 // ---------- text ----------
 
@@ -73,12 +74,12 @@ export function Button({ label, onPress, kind = 'primary', loading, disabled, st
 // ---------- sign glyph ----------
 
 // Prohibitions draw as a ring with a slash; the rest as text on a plate. The row text beside it names the type.
-const PLATE: Record<Rule['type'], { color: string; big: (r: Rule) => string; ring?: boolean; filled?: boolean }> = {
+const PLATE: Record<Rule['type'], { color: string; big: (r: Rule) => string; ring?: boolean; filled?: boolean; icon?: keyof typeof ICONS }> = {
   timed: { color: colors.signPermit, big: (r) => stayLabel(r) },
   metered: { color: colors.signPermit, big: (r) => stayLabel(r) || 'P' },
   permit: { color: colors.signPermit, big: () => 'P' },
   disabled: { color: colors.signDisabled, big: () => 'P', filled: true },
-  loading: { color: colors.signNo, big: () => 'LZ' },
+  loading: { color: colors.signNo, big: () => '', icon: 'truck' },
   no_parking: { color: colors.signNo, big: () => 'P', ring: true },
   no_stopping: { color: colors.signNo, big: () => 'S', ring: true },
   clearway: { color: colors.signNo, big: () => 'S', ring: true },
@@ -94,7 +95,9 @@ export function SignGlyph({ rule }: { rule: Rule }) {
       importantForAccessibility="no-hide-descendants"
       style={[s.plate, { borderColor: p.color, backgroundColor: p.filled ? p.color : colors.surface }]}
     >
-      {p.ring ? (
+      {p.icon ? (
+        <SymbolView name={ICONS[p.icon]} size={28} tintColor={p.color} />
+      ) : p.ring ? (
         <View style={[s.ring, { borderColor: p.color }]}>
           <T size="sm" bold maxScale={1}>{text}</T>
           <View style={[s.slash, { backgroundColor: p.color }]} />
@@ -153,6 +156,7 @@ export const ICONS = {
   list: sym('list.bullet', 'list'),
   filter: sym('line.3.horizontal.decrease.circle', 'tune'),
   map: sym('map', 'map'),
+  truck: sym('truck.box', 'local_shipping'),
   chevron: sym('chevron.right', 'chevron_right'),
 };
 
@@ -171,6 +175,17 @@ export function Input({ style, ...props }: TextInputProps) {
   return <TextInput placeholderTextColor={colors.textMuted} {...props} style={[s.input, style]} />;
 }
 
+/** Spot label as street (bold) over cross-streets (muted). Screen readers get the full, unabbreviated label. */
+export function SpotName({ label, big, style }: { label: string; big?: boolean; style?: StyleProp<ViewStyle> }) {
+  const { title, sub } = splitLabel(label);
+  return (
+    <View accessible accessibilityLabel={label} style={style}>
+      <T size={big ? 'lg' : 'md'} bold numberOfLines={big ? undefined : 2}>{title}</T>
+      {sub && <T size="sm" color={colors.textMuted} numberOfLines={1}>{sub}</T>}
+    </View>
+  );
+}
+
 /** Sign glyph + name + verdict, for spot lists (saved, map list view). */
 export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onPress: () => void }) {
   const v = evaluate(spot.rules, now);
@@ -181,7 +196,7 @@ export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onP
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5) }}>
         {rule && <SignGlyph rule={rule} />}
         <View style={{ flex: 1 }}>
-          <T bold numberOfLines={1}>{spot.label}</T>
+          <SpotName label={spot.label} />
           <T size="sm" color={v.canPark ? colors.accentInk : colors.signNo}>{head}</T>
         </View>
       </Card>

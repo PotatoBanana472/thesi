@@ -13,7 +13,7 @@ import { haptic } from '../haptics.ts';
 import { useCreateSpot, useSession, useSpots } from '../queries.ts';
 import { formatRule, sortRules, type Rule } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Card, ErrorText, Header, IconButton, Input, RuleRow, shared, T } from '../ui/index.tsx';
+import { Button, Card, ErrorText, Header, IconButton, Input, RuleRow, shared, SpotName, T } from '../ui/index.tsx';
 
 const MAX_RULES = 10;
 
@@ -144,7 +144,7 @@ export default function PostScreen() {
                   onPress={() => { haptic.select(); setRules(sortRules(sp.rules.slice(0, MAX_RULES))); setError(null); }}
                   style={s.nearby}>
                   <View style={s.between}>
-                    <T bold numberOfLines={1} style={{ flex: 1 }}>{sp.label}</T>
+                    <SpotName label={sp.label} style={{ flex: 1 }} />
                     <T size="sm" color={colors.textMuted}>{distanceLabel(m)}</T>
                   </View>
                   {sp.rules.slice(0, 3).map((r, i) => <T key={i} size="sm" color={colors.textMuted} numberOfLines={1}>{formatRule(r)}</T>)}

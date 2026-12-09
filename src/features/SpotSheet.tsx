@@ -5,7 +5,7 @@ import { distanceLabel, distanceM } from '../geo.ts';
 import type { SpotCard } from '../queries.ts';
 import { formatPrice, verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Disclaimer, fineprint, SignGlyph, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
+import { Button, Disclaimer, fineprint, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
 import { openDirections } from './actions.ts';
 
@@ -42,7 +42,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
         </View>
       </View>
       <View>
-        <T bold numberOfLines={1}>{spot.label}</T>
+        <SpotName label={spot.label} />
         <T size="sm" color={colors.textMuted}>{meta}</T>
       </View>
       {error && <ErrorText>{error}</ErrorText>}

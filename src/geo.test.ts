@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, walkMin } from './geo.ts'
+import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, splitLabel, walkMin } from './geo.ts'
+
+test('splitLabel: street as title, cross-streets below; other labels untouched', () => {
+  assert.deepEqual(splitLabel('Elizabeth Street between Little Bourke Street and Lonsdale Street'),
+    { title: 'Elizabeth St', sub: 'Little Bourke St – Lonsdale St' })
+  assert.deepEqual(splitLabel('Lygon St between Grattan St and Elgin St'), { title: 'Lygon St', sub: 'Grattan St – Elgin St' })
+  assert.deepEqual(splitLabel('Outside the Street cafe'), { title: 'Outside the Street cafe', sub: null })
+})
 
 test('directionsUrl: mode and platform pick the right app and travel mode', () => {
   const to = { lat: -37.81, lng: 144.96 }

@@ -36,6 +36,15 @@ export function bboxOf(c: LatLng, latDelta: number, lngDelta: number): Bbox {
 }
 
 /** Map pin pill size in dp. ponytail: width estimated from char count, not measured. */
+const SUFFIX: Record<string, string> = { Street: 'St', Road: 'Rd', Avenue: 'Ave', Parade: 'Pde', Place: 'Pl', Lane: 'La', Terrace: 'Tce', Highway: 'Hwy', Boulevard: 'Bvd', Crescent: 'Cres', Drive: 'Dr' }
+const shortStreet = (s: string) => s.trim().replace(/\b(\w+)$/, (w) => SUFFIX[w] ?? w)
+
+/** "X between A and B" -> title "X", sub "A – B", street suffixes abbreviated for display. Other labels pass through. */
+export function splitLabel(label: string): { title: string; sub: string | null } {
+  const m = /^(.+?) between (.+?) and (.+)$/.exec(label)
+  return m ? { title: shortStreet(m[1]), sub: `${shortStreet(m[2])} – ${shortStreet(m[3])}` } : { title: label, sub: null }
+}
+
 export const PILL_H = 28
 export const pillWidth = (label: string) => Math.round(16 + label.length * 7.5)
 /** Unlabelled pin (zoomed out) = coloured dot, this many dp across. */
