@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { deleteAccount, errorText, signOut } from '../features/actions.ts';
 import { useSession } from '../queries.ts';
 import { colors, space } from '../theme.ts';
 import { SymbolView } from 'expo-symbols';
 import { Button, Card, ErrorText, Disclaimer, Header, ICONS, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
+
+// Public app address (not personal).
+const FEEDBACK_EMAIL = 'thesi.parking.app@gmail.com';
+const FEEDBACK_URL = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Thesi beta feedback')}`;
 
 function Row({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -43,6 +47,7 @@ export default function SettingsScreen() {
         <Card>
           <Row label="Where I parked" onPress={() => router.push('/parked')} />
           <Row label="Saved spots" onPress={() => router.push('/saved')} />
+          <Row label="Send feedback" onPress={() => Linking.openURL(FEEDBACK_URL).catch(() => setError(`Couldn't open your email app. Write to ${FEEDBACK_EMAIL}.`))} />
         </Card>
         <Card>
           {session ? (
