@@ -124,6 +124,8 @@ export default function MapScreen() {
   // Toast hides after 5 s or on tap; a new message shows again.
   const toast = searchError ?? locError ?? (spots.error ? "Couldn't load spots. Check your connection." : null);
   const [hiddenToast, setHiddenToast] = useState<string | null>(null);
+  const [lastToast, setLastToast] = useState(toast); // kept while the toast fades out after its error clears
+  if (toast && toast !== lastToast) setLastToast(toast);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setHiddenToast(toast), 5000);
@@ -228,18 +230,19 @@ export default function MapScreen() {
           )}
           <ParkedChip userId={userId} now={now} />
         </Animated.View>
-        {spots.isLoading && !listOpen && (
+        {/* Status drops in from under the search bar and fades out faster than it came. */}
+        <Appear show={spots.isLoading && !listOpen} y={-8}>
           <View style={[s.loading, shared.shadow]} accessibilityRole="progressbar" accessibilityLabel="Loading spots">
             <ActivityIndicator size="small" color={colors.accent} />
             <T size="sm" color={colors.textMuted}>Loading spots…</T>
           </View>
-        )}
-        {toast && toast !== hiddenToast && (
+        </Appear>
+        <Appear show={!!toast && toast !== hiddenToast} y={-8} style={{ alignSelf: 'stretch' }}>
           <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityHint="Tap to dismiss"
             onPress={() => setHiddenToast(toast)} style={s.toast}>
-            <T size="sm">{toast}</T>
+            <T size="sm">{lastToast}</T>
           </Pressable>
-        )}
+        </Appear>
       </View>
 
       {/* The whole row moves (not just the buttons): Android drops taps outside a parent's bounds. */}
