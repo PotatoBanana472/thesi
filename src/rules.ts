@@ -33,7 +33,8 @@ export type Rule = z.infer<typeof RuleSchema>
 
 export type Verdict =
   | { canPark: false; because: RuleType; until: Date | null } // until = when parking opens again
-  | { canPark: true; until: Date | null; limitedBy: Rule | null; metered: boolean } // until null = no limit in the next week
+  // until null = no limit in the next week; meterFrom = a meter starts before `until` while it's free now
+  | { canPark: true; until: Date | null; limitedBy: Rule | null; metered: boolean; meterFrom: Date | null }
 
 // ---------- timezone helpers (Intl only, no date library) ----------
 
@@ -139,8 +140,12 @@ export function evaluate(rules: Rule[], now: Date = new Date()): Verdict {
     if (deadline < w.end && deadline < until) { until = deadline; limitedBy = w.rule }
   }
   const metered = ws.some((w) => w.rule.type === 'metered' && w.start <= t && t < w.end)
+  const nextMeter = metered ? undefined : ws.find((w) => w.rule.type === 'metered' && w.start > t && w.start < until)
   if (until !== Infinity && limitedBy === null && nextBlock) limitedBy = nextBlock.rule
-  return { canPark: true, until: until === Infinity ? null : new Date(until), limitedBy, metered }
+  return {
+    canPark: true, until: until === Infinity ? null : new Date(until), limitedBy, metered,
+    meterFrom: nextMeter ? new Date(nextMeter.start) : null,
+  }
 }
 
 // ---------- display ----------
@@ -205,10 +210,11 @@ export function duration(until: Date, now: Date = new Date()): string {
 /** Hero copy: head "Until 15:40" / "No stopping", sub "1h52 · 2P limit" / "Until 18:30". */
 export function verdictText(v: Verdict, now: Date = new Date()): { head: string; sub: string } {
   if (!v.canPark) return { head: TYPE_LABEL[v.because], sub: v.until ? `Until ${formatUntil(v.until, now)}` : 'All week' }
-  if (!v.until) return { head: v.metered ? 'Meter, no time limit' : 'No time limit', sub: 'Nothing on the sign for a week' }
+  const meter = v.meterFrom ? `Meter from ${formatUntil(v.meterFrom, now)}` : ''
+  if (!v.until) return { head: v.metered ? 'Meter, no time limit' : 'No time limit', sub: meter || 'Nothing on the sign for a week' }
   const r = v.limitedBy
   const why = !r ? '' : BLOCKING.includes(r.type) ? `${TYPE_LABEL[r.type]} from ${formatUntil(v.until, now)}` : `${stayLabel(r)} limit`
-  return { head: `Until ${formatUntil(v.until, now)}`, sub: [duration(v.until, now), why].filter(Boolean).join(' · ') }
+  return { head: `Until ${formatUntil(v.until, now)}`, sub: [duration(v.until, now), meter, why].filter(Boolean).join(' · ') }
 }
 
 /** When a checked-in car must move: the sign's limit at check-in time, capped by the 4 h auto check-out. */

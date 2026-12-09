@@ -132,8 +132,22 @@ test('DST start (Sun 4 Oct 2026): 8am AEDT is 21:00Z', () => {
 
 test('meter with no max stay: no limit, metered flag', () => {
   const v = evaluate([rule({ type: 'metered', max_stay_min: null })], AEDT('2026-11-30T10:00'))
-  assert.deepEqual(v, { canPark: true, until: null, limitedBy: null, metered: true })
+  assert.deepEqual(v, { canPark: true, until: null, limitedBy: null, metered: true, meterFrom: null })
   assert.equal(pinLabel(v), 'Meter')
+})
+
+test('free overnight: says when the meter starts', () => {
+  // Meter 07-19 Mon-Fri, no max stay. Parked Mon 23:00 -> free now, meter from Tue 07:00.
+  const noLimit = [rule({ type: 'metered', start_time: '07:00', end_time: '19:00', max_stay_min: null })]
+  const at = AEDT('2026-11-30T23:00')
+  const v = evaluate(noLimit, at)
+  assert.equal(v.canPark && v.meterFrom?.toISOString(), AEDT('2026-12-01T07:00').toISOString())
+  assert.deepEqual(verdictText(v, at), { head: 'No time limit', sub: 'Meter from Tue 07:00' })
+  // 2P meter 07-19: until Tue 09:00, and the meter starts at 07:00.
+  const twoP = [rule({ type: 'metered', start_time: '07:00', end_time: '19:00' })]
+  assert.deepEqual(verdictText(evaluate(twoP, at), at), { head: 'Until Tue 09:00', sub: '10h · Meter from Tue 07:00 · 2P limit' })
+  // Already metered: no "Meter from".
+  assert.equal((evaluate(twoP, AEDT('2026-12-01T10:00')) as { meterFrom: Date | null }).meterFrom, null)
 })
 
 test('schema rejects nonsense', () => {
