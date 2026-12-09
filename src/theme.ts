@@ -100,6 +100,9 @@ export const colors = isDark() ? dark : light;
 export const scheme = colors === dark ? 'dark' : 'light';
 
 export const font = { sm: 13, md: 16, lg: 20, xl: 28 } as const;
+// Leading tightens and tracking goes negative as type grows; small text gets a little air. Checked on Android for clipped ascenders.
+export const leading = { sm: 1.35, md: 1.3, lg: 1.2, xl: 1.15 } as const;
+export const tracking = { sm: 0.1, md: 0, lg: -0.2, xl: -0.4 } as const;
 // Overpass (Highway Gothic lineage: reads like road signage), loaded in _layout.tsx. One family per weight: Android ignores fontWeight on custom fonts.
 export const family = { regular: 'Overpass_400Regular', bold: 'Overpass_700Bold', heavy: 'Overpass_900Black' } as const;
 export const space = (n: number) => n * 8;

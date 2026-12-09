@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import type { SpotCard } from '../queries.ts';
 import { evaluate, formatRule, formatUntil, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
-import { colors, family, font, radius, space } from '../theme.ts';
+import { colors, family, font, leading, radius, space, tracking } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
@@ -47,7 +47,7 @@ export function T({ size = 'md', bold, heavy, color = colors.text, numberOfLines
     <Text
       numberOfLines={numberOfLines}
       maxFontSizeMultiplier={maxScale}
-      style={[{ fontSize: font[size], lineHeight: Math.round(font[size] * 1.3), fontFamily: family[heavy ? 'heavy' : bold ? 'bold' : 'regular'], color, fontVariant: ['tabular-nums'] }, style]}
+      style={[{ fontSize: font[size], lineHeight: Math.round(font[size] * leading[size]), letterSpacing: tracking[size], fontFamily: family[heavy ? 'heavy' : bold ? 'bold' : 'regular'], color, fontVariant: ['tabular-nums'] }, style]}
     >
       {children}
     </Text>
