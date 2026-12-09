@@ -84,11 +84,12 @@ const PLATE: Record<Rule['type'], { color: string; big: (r: Rule) => string; rin
   no_stopping: { color: colors.signNo, big: () => 'S', ring: true },
   clearway: { color: colors.signNo, big: () => 'S', ring: true },
 };
+const FREE = { color: colors.signPermit, big: () => 'P' } as (typeof PLATE)[Rule['type']];
 
 /** 40x48 sign plate, read at a glance in rule lists. Decorative: RuleRow carries the label, which scales. The plate mirrors a physical sign, so its text doesn't. */
-export function SignGlyph({ rule }: { rule: Rule }) {
-  const p = PLATE[rule.type];
-  const text = p.big(rule);
+export function SignGlyph({ rule }: { rule?: Rule }) {
+  const p = rule ? PLATE[rule.type] : FREE;
+  const text = rule ? p.big(rule) : 'P';
   return (
     <View
       accessibilityElementsHidden
@@ -194,7 +195,7 @@ export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onP
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}`} onPress={onPress}
       style={({ pressed }) => [s.listRow, pressed && { backgroundColor: colors.sunken }]}>
-      {rule && <SignGlyph rule={rule} />}
+      <SignGlyph rule={rule} />
       <View style={{ flex: 1 }}>
         <SpotName label={spot.label} />
         <T size="sm" bold color={v.canPark ? colors.pinLongInk : colors.signNo}>{head}</T>

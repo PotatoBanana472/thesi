@@ -171,8 +171,12 @@ export const stayLabel = (r: Rule) =>
   r.max_stay_min === null ? '' : r.max_stay_min % 60 === 0 ? `${r.max_stay_min / 60}P` : `${r.max_stay_min}min`
 
 /** The rule to draw for a verdict: the limiting one if you can park, else the one stopping you. */
+// Red-sign rules. When you can park, the glyph shows what lets you, never the red sign that ends it.
+const RED: readonly RuleType[] = ['loading', 'no_parking', 'no_stopping', 'clearway']
+
+/** The rule whose sign stands for the verdict. Undefined when you can park and only red signs apply: callers draw a plain green P. */
 export const verdictRule = (v: Verdict, rules: Rule[]): Rule | undefined =>
-  v.canPark ? v.limitedBy ?? rules[0] : rules.find((r) => r.type === v.because)
+  v.canPark ? [v.limitedBy, ...rules].find((r): r is Rule => !!r && !RED.includes(r.type)) : rules.find((r) => r.type === v.because)
 
 /** Reads like the sign: "2P Meter 08:00–18:00 Mon–Fri" */
 export function formatRule(r: Rule): string {

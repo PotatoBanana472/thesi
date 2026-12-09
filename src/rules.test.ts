@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { confirmedLabel, duration, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, reminderAt, RuleSchema, sortRules, typedTime, verdictText, type Rule } from './rules.ts'
+import { confirmedLabel, duration, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, reminderAt, RuleSchema, sortRules, typedTime, verdictRule, verdictText, type Rule } from './rules.ts'
 
 test('sortRules: by first day, then start time', () => {
   const r = (days: number[], start_time: string): Rule =>
@@ -204,4 +204,12 @@ test('parsePrice / formatPrice: dollars in, cents stored, capped at $20/h', () =
     [300, 320, 320, 50, 2000, null, null, null, null, null])
   assert.equal(formatPrice(320), '$3.20/h')
   assert.equal(confirmedLabel(AEDT('2026-11-30T09:12'), AEDT('2026-11-30T13:48'), 'Reported'), 'Reported today 09:12')
+})
+
+test('verdict glyph: free until a loading zone shows no red sign', () => {
+  const lz = rule({ type: 'loading', start_time: '07:00', end_time: '10:00', max_stay_min: null })
+  const at = AEDT('2026-11-30T02:00')
+  assert.equal(verdictRule(evaluate([lz], at), [lz]), undefined)
+  assert.equal(verdictRule(evaluate([lz, TWO_P], at), [lz, TWO_P]), TWO_P)
+  assert.equal(verdictRule(evaluate([lz], AEDT('2026-11-30T08:00')), [lz])?.type, 'loading')
 })
