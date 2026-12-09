@@ -46,7 +46,10 @@
       ],
       [
         "expo-notifications",
-        { "icon": "./assets/android-icon-monochrome.png", "color": "#087F7A" }
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#087F7A"
+        }
       ]
     ],
     "scheme": "thesi",
@@ -63,6 +66,12 @@
         "projectId": "769deb4a-9520-4b61-babb-197617f876e8"
       }
     },
-    "owner": "potatobanana472"
+    "owner": "potatobanana472",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/769deb4a-9520-4b61-babb-197617f876e8"
+    }
   }
 }
