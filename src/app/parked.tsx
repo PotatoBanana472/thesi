@@ -70,7 +70,7 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (!alive) return;
       const show = reduce ? Animated.timing(pop, { toValue: 1, duration: 0, useNativeDriver: true })
-        : Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true });
+        : Animated.spring(pop, { toValue: 1, friction: 7, tension: 120, useNativeDriver: true });
       Animated.sequence([show, Animated.delay(2600), Animated.timing(pop, { toValue: 0, duration: 250, useNativeDriver: true })])
         .start(({ finished }) => {
           if (!finished || !alive) return;
@@ -83,7 +83,7 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
   if (gone) return null;
   return (
     <Animated.View accessibilityRole="alert" accessibilityLiveRegion="polite"
-      style={[s.party, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }]}>
+      style={[s.party, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
       <T size="lg" bold color={colors.onHighlight} style={{ textAlign: 'center' }}>{`Parked! Enjoy your ${stay}.`}</T>
       {at && <T size="sm" bold color={colors.onHighlight} style={{ textAlign: 'center' }}>{`We'll nudge you at ${formatUntil(at, now)}`}</T>}
     </Animated.View>
