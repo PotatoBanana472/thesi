@@ -168,8 +168,8 @@ export default function MapScreen() {
         onPress={() => setSelected(null)}
       />
 
-      {listOpen && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: topH }]}>
+      {/* Map ↔ list: a short crossfade, no movement (toggled often). */}
+      <Appear show={listOpen} inMs={150} outMs={150} style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: topH }]}>
           <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && 'No spots in this area. Move the map or search a street.'}>
             <FlatList
               data={nearby}
@@ -181,8 +181,7 @@ export default function MapScreen() {
               )}
             />
           </StateView>
-        </View>
-      )}
+      </Appear>
 
       <View style={[s.top, { paddingTop: insets.top + space(1) }]} pointerEvents="box-none"
         onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
