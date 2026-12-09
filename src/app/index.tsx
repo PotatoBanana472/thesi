@@ -12,7 +12,7 @@ import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
 import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
-import { colors, font, pinColor, radius, space } from '../theme.ts';
+import { colors, family, font, pinColor, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { Button, Card, Chip, IconButton, shared, SpotRow, StateView, T } from '../ui/index.tsx';
 import 'expo-sqlite/localStorage/install';
@@ -198,10 +198,10 @@ export default function MapScreen() {
                 <Chip key={n.min} label={n.label} selected={need === n.min} onPress={() => setNeed(n.min)} color={need === n.min ? colors.accentInk : colors.text} />
               ))}
             </View>
-            <View style={s.needs}>
+            <View style={s.panelFoot}>
               <Chip label="Free only" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} />
+              <Button label="Done" kind="secondary" onPress={() => setFilterOpen(false)} style={{ paddingHorizontal: space(3) }} />
             </View>
-            <Button label="Done" kind="secondary" onPress={() => setFilterOpen(false)} />
           </View>
         )}
         {/* Fades while the map moves so the pins underneath stay readable. */}
@@ -315,8 +315,9 @@ const s = StyleSheet.create({
     alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.float,
     borderWidth: 1, borderColor: colors.floatEdge, borderRadius: radius.control, paddingLeft: space(0.5), minHeight: 48,
   },
-  input: { flex: 1, fontSize: font.md, color: colors.text, paddingVertical: space(1.5) },
+  input: { flex: 1, fontSize: font.md, fontFamily: family.regular, color: colors.text, paddingVertical: space(1.5) },
   needs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
+  panelFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
   fading: { gap: space(1), alignItems: 'flex-start' },
   panel: {
     alignSelf: 'stretch', gap: space(1.5), backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge,
