@@ -8,7 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.pascal.ticked",
+      "bundleIdentifier": "com.pascal.thesi",
       "usesAppleSignIn": true
     },
     "android": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.pascal.ticked"
+      "package": "com.pascal.thesi"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -45,7 +45,7 @@
       ],
       "expo-notifications"
     ],
-    "scheme": "ticked",
+    "scheme": "thesi",
     "experiments": {
       "typedRoutes": true
     },

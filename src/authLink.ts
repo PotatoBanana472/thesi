@@ -1,5 +1,5 @@
-// Email sign-in link: Supabase's verify page redirects to ticked://#access_token=...&refresh_token=...
-// (implicit flow) or ticked://#error=...&error_description=... when the link is used up or expired.
+// Email sign-in link: Supabase's verify page redirects to thesi://#access_token=...&refresh_token=...
+// (implicit flow) or thesi://#error=...&error_description=... when the link is used up or expired.
 
 export type AuthLink = { access_token: string; refresh_token: string } | { error: string } | null
 
