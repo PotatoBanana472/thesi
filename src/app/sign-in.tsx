@@ -47,7 +47,7 @@ export default function SignInScreen() {
           </>
         ) : (
           <>
-            <T>{`We emailed a sign-in link to ${email.trim()}. Open it on this phone and Ticked signs you in.`}</T>
+            <T>{`We emailed a sign-in link to ${email.trim()}. Open it on this phone and Thesi signs you in.`}</T>
             {/* The free-tier email has only the link; the code field works once a custom SMTP template adds {{ .Token }}. OTP length is a project setting (6-10); this project sends 8. */}
             <T size="sm" color={colors.textMuted}>Email has a code instead? Enter it here.</T>
             <Input value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="12345678" maxLength={10}

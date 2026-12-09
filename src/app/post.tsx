@@ -8,8 +8,10 @@ import { errorText, takePhoto, uploadSignPhoto } from '../features/actions.ts';
 import { Map, MELBOURNE, type LatLng } from '../features/Map.tsx';
 import { NEW_RULE, RuleEditor } from '../features/RuleEditor.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
-import { useCreateSpot, useSession } from '../queries.ts';
-import { sortRules, type Rule } from '../rules.ts';
+import { bboxOf, distanceLabel, distanceM } from '../geo.ts';
+import { haptic } from '../haptics.ts';
+import { useCreateSpot, useSession, useSpots } from '../queries.ts';
+import { formatRule, sortRules, type Rule } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Card, ErrorText, Header, IconButton, Input, RuleRow, shared, T } from '../ui/index.tsx';
 
@@ -40,6 +42,12 @@ export default function PostScreen() {
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const placePin = (c: LatLng) => { setPin(c); setGuessed(false); setError(null); };
+
+  // Nearby blocks usually share signs: offer the 3 closest spots' rules as a starting point.
+  const nearby = useSpots(pin && !guessed ? bboxOf(pin, 0.004, 0.005) : null).data;
+  const closest = pin && nearby
+    ? nearby.map((sp) => ({ sp, m: distanceM(pin, sp) })).sort((a, b) => a.m - b.m).slice(0, 3)
+    : [];
 
   const pins = pin ? [{ id: 'new', ...pin, label: 'Here', color: colors.accent, textColor: colors.onAccent }] : [];
 
@@ -128,6 +136,23 @@ export default function PostScreen() {
               </Pressable>
             </View>
           ))}
+          {!rules.length && editing === null && closest.length > 0 && (
+            <View style={{ gap: space(1) }}>
+              <T size="sm" color={colors.textMuted}>Same sign as a spot nearby? Tap to copy its rules, then check them.</T>
+              {closest.map(({ sp, m }) => (
+                <Pressable key={sp.id} accessibilityRole="button" accessibilityLabel={`Copy rules from ${sp.label}`}
+                  onPress={() => { haptic.select(); setRules(sortRules(sp.rules.slice(0, MAX_RULES))); setError(null); }}
+                  style={s.nearby}>
+                  <View style={s.between}>
+                    <T bold numberOfLines={1} style={{ flex: 1 }}>{sp.label}</T>
+                    <T size="sm" color={colors.textMuted}>{distanceLabel(m)}</T>
+                  </View>
+                  {sp.rules.slice(0, 3).map((r, i) => <T key={i} size="sm" color={colors.textMuted} numberOfLines={1}>{formatRule(r)}</T>)}
+                  {sp.rules.length > 3 && <T size="sm" color={colors.textMuted}>{`+${sp.rules.length - 3} more`}</T>}
+                </Pressable>
+              ))}
+            </View>
+          )}
           {editing === 'new' ? (
             <RuleEditor initial={NEW_RULE} onCancel={() => setEditing(null)}
               onDone={(nr) => { setRules(sortRules([...rules, nr])); setEditing(null); setError(null); }} />
@@ -159,5 +184,6 @@ const s = StyleSheet.create({
   note: { position: 'absolute', top: 0, left: 0, right: 0, padding: space(1), backgroundColor: colors.surface },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  nearby: { minHeight: 44, padding: space(1), borderRadius: radius.control, backgroundColor: colors.sunken },
   edit: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
 });
