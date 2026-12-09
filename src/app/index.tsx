@@ -15,7 +15,7 @@ import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, pinColor, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
-import { Button, Card, Chip, IconButton, pressedStyle, shared, SpotRow, StateView, T } from '../ui/index.tsx';
+import { Appear, Button, Card, Chip, IconButton, pressedStyle, shared, SpotRow, StateView, T } from '../ui/index.tsx';
 import 'expo-sqlite/localStorage/install';
 
 /** Minutes you could park now for pin colour; null = can't park. Metered with no limit reads as 1 h (white). */
@@ -118,6 +118,8 @@ export default function MapScreen() {
   const rise = Math.max(0, sheetH - insets.bottom); // the row already pads for the inset
   const lift = reduce ? (spot ? -rise : 0) : sheet.v.interpolate({ inputRange: [0, 1], outputRange: [0, -rise] });
   const slide = sheet.v.interpolate({ inputRange: [0, 1], outputRange: [sheetH, 0] });
+  const panelShown = !listOpen && filterOpen;
+  const panel = usePresence(panelShown, 150, 120);
 
   // Toast hides after 5 s or on tap; a new message shows again.
   const toast = searchError ?? locError ?? (spots.error ? "Couldn't load spots. Check your connection." : null);
@@ -201,8 +203,8 @@ export default function MapScreen() {
           <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} />
           <IconButton icon="account" label="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')} />
         </View>
-        {!listOpen && filterOpen && (
-          <View style={[s.panel, shared.shadow]}>
+        {/* Grows out of the filter button (top right); exits faster than it enters. */}
+        <Appear show={panelShown} presence={panel} scale={0.97} y={-4} style={[s.panel, shared.shadow, { transformOrigin: 'top right' }]}>
             <T size="sm" bold>How long do you need?</T>
             <View style={s.needs}>
               <Chip label="Any" selected={need === null} onPress={() => setNeed(null)} color={need === null ? colors.accentInk : colors.text} />
@@ -214,11 +216,11 @@ export default function MapScreen() {
               <Chip label="Free only" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} />
               <Button label="Done" kind="secondary" onPress={() => setFilterOpen(false)} style={{ paddingHorizontal: space(3) }} />
             </View>
-          </View>
-        )}
+        </Appear>
         {/* Fades while the map moves so the pins underneath stay readable. */}
         <Animated.View style={[s.fading, { opacity: fade }]} pointerEvents={moving ? 'none' : 'box-none'}>
-          {!listOpen && !filterOpen && filterLabel && (
+          {/* Waits for the panel's exit, else it shows under the closing panel and jumps up when that unmounts. */}
+          {!listOpen && !panel.mounted && filterLabel && (
             <View style={s.needs}>
               <Chip floating selected label={filterLabel} onPress={() => setFilterOpen(true)} />
               <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setFreeOnly(false); }} style={[s.clear, shared.shadow]} />

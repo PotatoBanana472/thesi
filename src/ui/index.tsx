@@ -12,18 +12,20 @@ import { usePresence, useReducedMotion } from '../hooks/motion.ts';
 
 // ---------- motion ----------
 
-/** Fades in with a small move (`y` px) or grow (`scale`), and stays mounted until its exit ends. Reduced motion: fade only. */
-export function Appear({ show, y = 0, scale = 1, inMs, outMs, style, children }: {
-  show: boolean; y?: number; scale?: number; inMs?: number; outMs?: number; style?: StyleProp<ViewStyle>; children: ReactNode;
+/** Fades in with a small move (`y` px) or grow (`scale`), and stays mounted until its exit ends. Reduced motion: fade only.
+ *  Pass `presence` (from usePresence) when the parent needs to know the exit has finished. */
+export function Appear({ show, presence, y = 0, scale = 1, inMs, outMs, style, children }: {
+  show: boolean; presence?: ReturnType<typeof usePresence>; y?: number; scale?: number; inMs?: number; outMs?: number; style?: StyleProp<ViewStyle>; children: ReactNode;
 }) {
   const reduce = useReducedMotion();
-  const { v, mounted } = usePresence(show, inMs, outMs);
+  const own = usePresence(show, inMs, outMs);
+  const { v, mounted } = presence ?? own;
   if (!mounted) return null;
   const transform = reduce ? [] : [
     ...(y ? [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [y, 0] }) }] : []),
     ...(scale !== 1 ? [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [scale, 1] }) }] : []),
   ];
-  return <Animated.View pointerEvents={show ? 'box-none' : 'none'} style={[style, { opacity: v, transform }]}>{children}</Animated.View>;
+  return <Animated.View pointerEvents={show ? 'auto' : 'none'} style={[style, { opacity: v, transform }]}>{children}</Animated.View>;
 }
 
 // ---------- text ----------
