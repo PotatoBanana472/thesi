@@ -38,9 +38,7 @@ export default function ParkedScreen() {
               {fresh && <Celebrate until={active.until} now={now} />}
               <View style={shared.hero}>
                 <T size="sm" color={colors.accentInkMuted} numberOfLines={1}>{`Checked in · ${active.spot.label}`}</T>
-                <T size="xl" bold color={colors.accentInk}>{`${duration(active.until, now)} left`}</T>
-                <T color={colors.accentInkMuted}>{`Move by ${formatUntil(active.until, now)}`}</T>
-                <Progress start={new Date(active.ci.started_at)} end={active.until} now={now} />
+                <Ring start={new Date(active.ci.started_at)} end={active.until} now={now} />
               </View>
               <Reminder until={active.until} label={active.spot.label} now={now} />
             </>
@@ -95,12 +93,39 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
   );
 }
 
-function Progress({ start, end, now }: { start: Date; end: Date; now: Date }) {
+const RING = 220, STROKE = 14;
+const clock = (ms: number) => {
+  const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
+  return `${h}:${String(m).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+
+/** Time-left ring, drawn clockwise from 12 o'clock. Plain Views: two clipped half-rings, no SVG dependency. */
+function Ring({ start, end, now }: { start: Date; end: Date; now: Date }) {
+  const tick = useNow(1000); // seconds only matter here; the rest of the screen keeps the 30 s tick
+  const t = Math.max(now.getTime(), tick.getTime());
   const total = end.getTime() - start.getTime();
-  const done = total > 0 ? Math.min(1, Math.max(0, (now.getTime() - start.getTime()) / total)) : 1;
+  const left = total > 0 ? Math.min(1, Math.max(0, (end.getTime() - t) / total)) : 0;
+  const deg = left * 360;
+  const half = (side: 'right' | 'left', rot: number) => (
+    <View style={[s.half, { left: side === 'right' ? RING / 2 : 0 }]}>
+      <View style={[s.spin, { left: side === 'right' ? -RING / 2 : 0, transform: [{ rotate: `${rot}deg` }] }]}>
+        <View style={[s.half, { left: side === 'right' ? 0 : RING / 2 }]}>
+          <View style={[s.ring, { left: side === 'right' ? 0 : -RING / 2, borderColor: colors.accent }]} />
+        </View>
+      </View>
+    </View>
+  );
   return (
-    <View style={s.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(done * 100) }}>
-      <View style={[s.fill, { width: `${done * 100}%` }]} />
+    <View style={s.ringBox} accessibilityRole="progressbar" accessibilityLabel={`${duration(end, new Date(t))} left, move by ${formatUntil(end, new Date(t))}`}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(left * 100) }}>
+      <View style={[s.ring, { borderColor: colors.surface }]} />
+      {half('right', Math.min(deg, 180))}
+      {half('left', Math.max(0, deg - 180))}
+      <View style={s.ringText}>
+        <T size="sm" color={colors.accentInkMuted} style={s.center}>Time left</T>
+        <T size="xl" heavy color={colors.accentInk} style={{ fontVariant: ['tabular-nums'] }}>{clock(end.getTime() - t)}</T>
+        <T size="sm" color={colors.accentInkMuted} style={s.center}>{`Move by ${formatUntil(end, new Date(t))}`}</T>
+      </View>
     </View>
   );
 }
@@ -169,8 +194,12 @@ function CarCard({ parked }: { parked: Parked }) {
 
 const s = StyleSheet.create({
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, borderBottomWidth: 3, borderBottomColor: colors.highlightEdge, gap: space(0.5) },
-  track: { height: 8, borderRadius: radius.plate, backgroundColor: colors.surface, overflow: 'hidden', marginTop: space(1) },
-  fill: { height: 8, backgroundColor: colors.accent },
+  ringBox: { width: RING, height: RING, alignSelf: 'center', marginVertical: space(1) },
+  ring: { position: 'absolute', top: 0, left: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: STROKE },
+  half: { position: 'absolute', top: 0, width: RING / 2, height: RING, overflow: 'hidden' },
+  spin: { position: 'absolute', top: 0, width: RING, height: RING },
+  center: { alignSelf: 'stretch', textAlign: 'center' },
+  ringText: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.control, backgroundColor: colors.sunken },
 });
