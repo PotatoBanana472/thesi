@@ -6,10 +6,13 @@ Currently seeded with City of Melbourne open data, with community-posted spots o
 
 ## Screenshots
 
-<!-- Replace with real captures, e.g. docs/screenshots/map.png -->
-| Map | Spot sheet | Where I parked |
+| Map | Spot sheet | Spot detail |
 |---|---|---|
-| _screenshot_ | _screenshot_ | _screenshot_ |
+| ![Map](docs/screenshots/01-map.png) | ![Spot sheet](docs/screenshots/02-spot-sheet.png) | ![Spot detail](docs/screenshots/03-spot-detail.png) |
+
+| Filters | List | Credits |
+|---|---|---|
+| ![Filters](docs/screenshots/04-filters.png) | ![List](docs/screenshots/06-list.png) | ![Credits](docs/screenshots/05-credits.png) |
 
 ## Features
 
