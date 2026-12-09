@@ -128,7 +128,7 @@ export const DISCLAIMER = 'Posted by users. May be wrong or out of date. Always 
 // CC BY 4.0 attribution for imported spots (scripts/import-com.ts).
 export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0).';
 export const fineprint = (canPark: boolean, official: boolean) =>
-  `${canPark ? 'Reminder 10 min before you must move · ' : ''}${official ? 'City data' : 'Posted by drivers'}, may be out of date. Check the sign.`;
+  `${canPark ? 'Reminder 10 min before you must move • ' : ''}${official ? 'City data' : 'Posted by drivers'}, may be out of date. Check the sign.`;
 
 /** Verdict headline on the sheet and spot detail; lists keep the short verdictText head. */
 export const verdictHead = (v: Verdict, now: Date) =>

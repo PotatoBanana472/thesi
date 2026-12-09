@@ -57,7 +57,7 @@ export async function scheduleMoveCarReminder(until: Date, spotLabel: string): P
 
 /** Lock-screen countdown for the whole check-in (Android only; separate from the reminder toggle). */
 export async function showParkTimer(until: Date, expires: Date, spotLabel: string) {
-  if (await allowed()) startParkTimer(until, expires, 'Parked', `${spotLabel} · move by ${formatUntil(until)}`);
+  if (await allowed()) startParkTimer(until, expires, 'Parked', `${spotLabel} • move by ${formatUntil(until)}`);
 }
 export const hideParkTimer = () => stopParkTimer();
 

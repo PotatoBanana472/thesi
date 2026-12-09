@@ -30,7 +30,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
     verdict.canPark && verdict.metered && spot.price_cents_per_hour !== null ? `${formatPrice(spot.price_cents_per_hour)} reported by drivers` : null,
     spot.occupied ? `${spot.occupied} checked in` : null,
     here ? distanceLabel(distanceM(here, spot)) : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' • ');
 
   return (
     <View style={[s.sheet, { paddingBottom: bottom + space(2) }]}>

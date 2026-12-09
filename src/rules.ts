@@ -211,14 +211,14 @@ export function duration(until: Date, now: Date = new Date()): string {
   return mins >= 60 ? `${Math.floor(mins / 60)}h${mins % 60 ? String(mins % 60).padStart(2, '0') : ''}` : `${mins}m`
 }
 
-/** Hero copy: head "Until 15:40" / "No stopping", sub "1h52 · 2P limit" / "Until 18:30". */
+/** Hero copy: head "Until 15:40" / "No stopping", sub "1h52 • 2P limit" / "Until 18:30". */
 export function verdictText(v: Verdict, now: Date = new Date()): { head: string; sub: string } {
   if (!v.canPark) return { head: TYPE_LABEL[v.because], sub: v.until ? `Until ${formatUntil(v.until, now)}` : 'All week' }
   const meter = v.meterFrom ? `Meter from ${formatUntil(v.meterFrom, now)}` : ''
   if (!v.until) return { head: v.metered ? 'Meter, no time limit' : 'No time limit', sub: meter || 'Nothing on the sign for a week' }
   const r = v.limitedBy
   const why = !r ? '' : BLOCKING.includes(r.type) ? `${TYPE_LABEL[r.type]} from ${formatUntil(v.until, now)}` : `${stayLabel(r)} limit`
-  return { head: `Until ${formatUntil(v.until, now)}`, sub: [duration(v.until, now), meter, why].filter(Boolean).join(' · ') }
+  return { head: `Until ${formatUntil(v.until, now)}`, sub: [duration(v.until, now), meter, why].filter(Boolean).join(' • ') }
 }
 
 /** When a checked-in car must move: the sign's limit at check-in time, capped by the 4 h auto check-out. */

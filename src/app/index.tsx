@@ -47,7 +47,7 @@ export default function MapScreen() {
   const [need, setNeed] = useState<number | null>(null); // minutes; null = show all
   const [freeOnly, setFreeOnly] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterLabel = [NEEDS.find((n) => n.min === need)?.label, freeOnly && 'Free'].filter(Boolean).join(' · ');
+  const filterLabel = [NEEDS.find((n) => n.min === need)?.label, freeOnly && 'Free'].filter(Boolean).join(' • ');
 
   // Controls under the search bar fade out while the map pans and come back when it settles.
   const [moving, setMoving] = useState(false);
@@ -98,7 +98,7 @@ export default function MapScreen() {
       const c = sp.id === selected ? { fill: colors.accent, text: colors.onAccent }
         : !matches(v, now, need, freeOnly) ? { fill: colors.pinFull, text: colors.textMuted }
         : pinColor(pinMinutes(v, now), full);
-      return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' · full' : ''), color: c.fill, textColor: c.text };
+      return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' • full' : ''), color: c.fill, textColor: c.text };
     });
   }, [spots.data, verdicts, selected, now, need, freeOnly]);
 
@@ -261,7 +261,7 @@ const LEGEND = [
   { c: pinColor(120, false), sample: '2P', text: '2 h or more' },
   { c: pinColor(90, false), sample: '15:30', text: '1 to 2 h' },
   { c: pinColor(30, false), sample: '14:30', text: 'Under 1 h' },
-  { c: pinColor(120, true), sample: '18:00 · full', text: 'Drivers say it\'s full' },
+  { c: pinColor(120, true), sample: '18:00 • full', text: 'Drivers say it\'s full' },
   { c: pinColor(null, false), sample: 'No stopping', text: 'Can\'t park now' },
 ];
 
@@ -293,7 +293,7 @@ function Legend({ onDismiss, compact }: { onDismiss?: () => void; compact?: bool
   );
 }
 
-/** "Parked · 1h52 left" when this account has an active check-in. */
+/** "Parked • 1h52 left" when this account has an active check-in. */
 function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
   const ci = useMyCheckIn(userId).data;
   const spot = useSpot(ci?.spot_id ?? 0);
@@ -303,7 +303,7 @@ function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
   return (
     <Pressable accessibilityRole="button" style={[s.parked, over && { backgroundColor: colors.pinNo }]} onPress={() => router.push('/parked')}>
       <T size="sm" bold color={over ? colors.onAccent : colors.onParked}>
-        {over ? `Overdue ${duration(now, until)} · move your car` : `Parked · ${duration(until, now)} left`}
+        {over ? `Overdue ${duration(now, until)} • move your car` : `Parked • ${duration(until, now)} left`}
       </T>
     </Pressable>
   );

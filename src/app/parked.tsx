@@ -119,7 +119,7 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
   const at = new Date(t);
   return (
     <View style={[shared.hero, { backgroundColor: bg, borderColor: edge }]}>
-      <T size="sm" bold={over} color={inkMuted} numberOfLines={1}>{over ? `Time's up · ${label}` : `Checked in · ${label}`}</T>
+      <T size="sm" bold={over} color={inkMuted} numberOfLines={1}>{over ? `Time's up • ${label}` : `Checked in • ${label}`}</T>
       <View style={s.ringBox} accessibilityRole="progressbar"
         accessibilityLabel={over ? `Overdue by ${duration(at, end)}, move your car now` : `${duration(end, at)} left, move by ${formatUntil(end, at)}`}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(left * 100) }}>
@@ -129,7 +129,7 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
         <View style={s.ringText}>
           <T size="sm" color={inkMuted} style={s.center}>{over ? 'Overdue by' : 'Time left'}</T>
           <T size="xl" heavy color={ink} style={{ fontVariant: ['tabular-nums'] }}>{clock(Math.abs(end.getTime() - t))}</T>
-          <T size="sm" color={inkMuted} style={s.center}>{over ? `Move now · was due ${formatUntil(end, at)}` : `Move by ${formatUntil(end, at)}`}</T>
+          <T size="sm" color={inkMuted} style={s.center}>{over ? `Move now • was due ${formatUntil(end, at)}` : `Move by ${formatUntil(end, at)}`}</T>
         </View>
       </View>
     </View>
@@ -187,11 +187,11 @@ function CarCard({ parked }: { parked: Parked }) {
     <Card>
       <T bold>Your car</T>
       {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of where you parked" />}
-      <T size="sm" color={colors.textMuted}>{`Saved on this phone only · ${formatUntil(new Date(parked.at))}`}</T>
+      <T size="sm" color={colors.textMuted}>{`Saved on this phone only • ${formatUntil(new Date(parked.at))}`}</T>
       {error && <ErrorText>{error}</ErrorText>}
       <View style={{ flexDirection: 'row', gap: space(1) }}>
         <Button kind="secondary" label={parked.photo ? 'Retake photo' : 'Add photo'} onPress={photo} style={{ flex: 1 }} />
-        <Button label={mins ? `Walk back · ${mins} min` : 'Walk back'} style={{ flex: 1 }}
+        <Button label={mins ? `Walk back • ${mins} min` : 'Walk back'} style={{ flex: 1 }}
           onPress={() => openDirections(parked, 'walk')} />
       </View>
     </Card>

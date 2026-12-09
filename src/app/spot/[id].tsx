@@ -61,7 +61,7 @@ export default function SpotScreen() {
       <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
         <View style={{ paddingHorizontal: space(2) }}>
           <SpotName label={sp.label} big />
-          <T color={colors.textMuted}>{`~${sp.approx_bays} bays · ${sp.occupied} checked in now`}</T>
+          <T color={colors.textMuted}>{`~${sp.approx_bays} bays • ${sp.occupied} checked in now`}</T>
           <Button kind="secondary" label="Drive here" onPress={() => openDirections(sp, 'drive')} style={{ alignSelf: 'flex-start', marginTop: space(1) }} />
         </View>
 
@@ -88,9 +88,9 @@ export default function SpotScreen() {
         {sp.rules.some((r) => r.type === 'metered') && <PriceCard spot={sp} now={now} />}
 
         <View style={s.votes}>
-          <Chip label={`Still right · ${sp.accurate}`} selected={vote === 'accurate'}
+          <Chip label={`Still right • ${sp.accurate}`} selected={vote === 'accurate'}
             onPress={() => { if (requireAuth()) castVote.mutate('accurate'); }} />
-          <Chip label={`Outdated · ${sp.outdated}`} selected={vote === 'outdated'}
+          <Chip label={`Outdated • ${sp.outdated}`} selected={vote === 'outdated'}
             onPress={() => { if (requireAuth()) castVote.mutate('outdated'); }} />
           <View style={{ flex: 1 }} />
           <Pressable accessibilityRole="link" hitSlop={12}
@@ -135,7 +135,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
     <Card>
       <View style={s.cardHead}>
         <View style={{ flex: 1 }}>
-          <T bold>{price === null ? 'Meter price' : `${formatPrice(price)} · reported by drivers`}</T>
+          <T bold>{price === null ? 'Meter price' : `${formatPrice(price)} • reported by drivers`}</T>
           <T size="sm" color={colors.textMuted}>
             {spot.price_reported_at ? confirmedLabel(new Date(spot.price_reported_at), now, 'Reported') : 'No price reported yet'}
           </T>

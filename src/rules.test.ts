@@ -145,7 +145,7 @@ test('free overnight: says when the meter starts', () => {
   assert.deepEqual(verdictText(v, at), { head: 'No time limit', sub: 'Meter from Tue 07:00' })
   // 2P meter 07-19: until Tue 09:00, and the meter starts at 07:00.
   const twoP = [rule({ type: 'metered', start_time: '07:00', end_time: '19:00' })]
-  assert.deepEqual(verdictText(evaluate(twoP, at), at), { head: 'Until Tue 09:00', sub: '10h · Meter from Tue 07:00 · 2P limit' })
+  assert.deepEqual(verdictText(evaluate(twoP, at), at), { head: 'Until Tue 09:00', sub: '10h • Meter from Tue 07:00 • 2P limit' })
   // Already metered: no "Meter from".
   assert.equal((evaluate(twoP, AEDT('2026-12-01T10:00')) as { meterFrom: Date | null }).meterFrom, null)
 })
@@ -178,8 +178,8 @@ const CLEARWAY_STREET = [
 
 test('verdictText: limit, next block, blocked, no limit', () => {
   const at = (s: string) => { const now = AEDT(s); return verdictText(evaluate(CLEARWAY_STREET, now), now) }
-  assert.deepEqual(at('2026-11-30T13:48'), { head: 'Until 15:48', sub: '2h · 2P limit' })
-  assert.deepEqual(at('2026-11-30T15:00'), { head: 'Until 16:30', sub: '1h30 · Clearway from 16:30' })
+  assert.deepEqual(at('2026-11-30T13:48'), { head: 'Until 15:48', sub: '2h • 2P limit' })
+  assert.deepEqual(at('2026-11-30T15:00'), { head: 'Until 16:30', sub: '1h30 • Clearway from 16:30' })
   assert.deepEqual(at('2026-11-30T17:00'), { head: 'Clearway', sub: 'Until 18:30' })
   assert.equal(verdictText(evaluate([], AEDT('2026-11-30T17:00'))).head, 'No time limit')
 })
