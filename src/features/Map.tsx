@@ -105,8 +105,10 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   // Overlapping pills hide behind the first (input order = priority); zooming in reveals them. Recomputed when zoom settles.
   const [zoomNow, setZoomNow] = useState(zoom);
   // Zoomed out, labels are a wall of identical "2P": show colour-only dots until the driver zooms in.
+  // A pill that hides others says so ("Loading zone +1"), else a hidden spot is invisible until the right zoom.
   const pins = useMemo(
-    () => declutter(zoomNow < DOT_ZOOM ? allPins.map((p) => ({ ...p, label: '' })) : allPins, zoomNow),
+    () => declutter(zoomNow < DOT_ZOOM ? allPins.map((p) => ({ ...p, label: '' })) : allPins, zoomNow)
+      .map((p) => (p.label && p.more ? { ...p, label: `${p.label} +${p.more}` } : p)),
     [allPins, zoomNow],
   );
 
@@ -131,6 +133,16 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         .finally(() => loading.delete(k));
     }
   }, [pins]);
+
+  // A "+N" pin zooms in to split its stack; a lone pin selects. ponytail: +2 per tap, a dense stack may take two taps.
+  const pinPress = (id: string | undefined) => {
+    const p = pins.find((q) => q.id === id);
+    if (!p) return;
+    if (!p.more) { onPinPress?.(p.id); return; }
+    const pos = { coordinates: toCoords(p), zoom: zoomNow + 2 };
+    apple.current?.setCameraPosition(pos);
+    google.current?.setCameraPosition({ ...pos, duration: 300 });
+  };
 
   useImperativeHandle(ref, () => ({
     moveTo: (c, z = 17) => {
@@ -166,7 +178,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         annotations={pins.map((p) => ({
           id: p.id, coordinates: toCoords(p), text: p.label, textColor: p.textColor, backgroundColor: p.color,
         }))}
-        onAnnotationClick={(a) => { if (a.id) onPinPress?.(a.id); }}
+        onAnnotationClick={(a) => pinPress(a.id)}
         onCameraMove={onCameraMove}
         onMapClick={onMapClick}
         properties={{ isMyLocationEnabled: myLocation }}
@@ -187,7 +199,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
           if (!icon) return [];
           return [{ id: p.id, coordinates: toCoords(p), icon, anchor: { x: 0.5, y: 0.5 } }];
         })}
-        onMarkerClick={(m) => { if (m.id) onPinPress?.(m.id); }}
+        onMarkerClick={(m) => pinPress(m.id)}
         onCameraMove={onCameraMove}
         onMapClick={onMapClick}
         // colorScheme alone is ignored by the legacy renderer, so dark mode also needs an explicit style.

@@ -11,7 +11,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { haptic } from '../haptics.ts';
 import { useLocation } from '../hooks/useLocation.ts';
-import { cancelMoveCarReminder, scheduleMoveCarReminder } from '../hooks/useNotifications.ts';
+import { cancelMoveCarReminder, hideParkTimer, scheduleMoveCarReminder, showParkTimer } from '../hooks/useNotifications.ts';
 import { clearParked, setParked } from '../parked.ts';
 import { useCheckIn, useCheckOut, useSession, type CheckIn, type SpotCard } from '../queries.ts';
 import { evaluate, moveBy, type Rule } from '../rules.ts';
@@ -74,6 +74,7 @@ export function useAuthLink() {
 
 export async function signOut() {
   await cancelMoveCarReminder();
+  hideParkTimer();
   must(await supabase.auth.signOut());
 }
 
@@ -84,6 +85,7 @@ export async function deleteAccount(userId: string) {
   if (data?.length) must(await bucket.remove(data.map((f) => `${userId}/${f.name}`)));
   must(await supabase.rpc('delete_account'));
   await cancelMoveCarReminder();
+  hideParkTimer();
   clearParked();
   await supabase.auth.signOut();
 }
@@ -110,7 +112,9 @@ export function useCheckInFlow() {
       const ci = await checkIn.mutateAsync({ spotId: spot.id, lat: here.lat, lng: here.lng });
       setParked({ lat: here.lat, lng: here.lng, spotId: spot.id });
       // A refused notification permission shouldn't fail the check-in.
-      await scheduleMoveCarReminder(checkInUntil(ci, spot.rules), spot.label).catch(() => false);
+      const until = checkInUntil(ci, spot.rules);
+      await scheduleMoveCarReminder(until, spot.label).catch(() => false);
+      await showParkTimer(until, new Date(ci.expires_at), spot.label).catch(() => {});
       haptic.success();
       return true;
     } catch (e) {
@@ -130,6 +134,7 @@ export function useCheckOutFlow() {
     run: async () => {
       await checkOut.mutateAsync();
       await cancelMoveCarReminder();
+      hideParkTimer();
       clearParked();
     },
     busy: checkOut.isPending,

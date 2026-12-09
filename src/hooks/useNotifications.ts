@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
 import { formatUntil, reminderAt } from '../rules.ts';
+import { startParkTimer, stopParkTimer } from '../../modules/park-timer/index.ts';
 
 const KEY = 'moveCarReminder';
 const CHANNEL = 'move-car';
@@ -53,6 +54,12 @@ export async function scheduleMoveCarReminder(until: Date, spotLabel: string): P
   localStorage.setItem(KEY, id);
   return true;
 }
+
+/** Lock-screen countdown for the whole check-in (Android only; separate from the reminder toggle). */
+export async function showParkTimer(until: Date, expires: Date, spotLabel: string) {
+  if (await allowed()) startParkTimer(until, expires, 'Parked', `${spotLabel} · move by ${formatUntil(until)}`);
+}
+export const hideParkTimer = () => stopParkTimer();
 
 /** Root layout: tapping a reminder opens its screen (also on cold start). */
 export function useNotificationTaps() {
