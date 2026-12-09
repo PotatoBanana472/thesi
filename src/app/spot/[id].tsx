@@ -7,12 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openDirections, useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
-import { confirmedLabel, evaluate, formatPrice, formatUntil, moveBy, parsePrice, reminderAt, verdictText } from '../../rules.ts';
+import { confirmedLabel, evaluate, formatPrice, parsePrice, verdictText } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
-import { Button, Card, CHECK_IN_HINT, ErrorText, Chip, Disclaimer, Header, IconButton, Input, OFFICIAL_DISCLAIMER, RuleRow, shared, StateView, T } from '../../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, RuleRow, shared, StateView, T, verdictHead, verdictInk } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
-const AUTO_CHECKOUT_MS = 4 * 3600_000;
 
 export default function SpotScreen() {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
@@ -45,8 +44,8 @@ export default function SpotScreen() {
   }
 
   const v = evaluate(sp.rules, now);
-  const { head, sub } = verdictText(v, now);
-  const autoEnd = new Date(now.getTime() + AUTO_CHECKOUT_MS); // matches expires_at; the move-by reminder is separate
+  const { sub } = verdictText(v, now);
+  const tone = verdictInk(v.canPark);
   const here = myCheckIn?.spot_id === sp.id;
   const photo = sp.sign_photo_path ? signPhotoUrl(sp.sign_photo_path) : null;
 
@@ -66,10 +65,9 @@ export default function SpotScreen() {
           <Button kind="secondary" label="Drive here" onPress={() => openDirections(sp, 'drive')} style={{ alignSelf: 'flex-start', marginTop: space(1) }} />
         </View>
 
-        <View style={shared.hero}>
-          <T size="sm" color={colors.accentInkMuted}>If you park now</T>
-          <T size="xl" bold color={v.canPark ? colors.accentInk : colors.signNo}>{head}</T>
-          <T color={colors.accentInkMuted}>{sub}</T>
+        <View style={[shared.hero, { backgroundColor: tone.bg }]}>
+          <T size="xl" bold color={tone.ink}>{verdictHead(v, now)}</T>
+          <T color={tone.muted}>{sub}</T>
         </View>
 
         <Card>
@@ -100,16 +98,15 @@ export default function SpotScreen() {
             <T size="sm" color={colors.textMuted}>Report</T>
           </Pressable>
         </View>
-        <View style={{ paddingHorizontal: space(2) }}><Disclaimer text={sp.official ? OFFICIAL_DISCLAIMER : undefined} /></View>
       </ScrollView>
 
       <View style={[shared.bar, { paddingBottom: insets.bottom + space(1) }]}>
         {checkIn.error && <ErrorText>{checkIn.error}</ErrorText>}
-        {!here && v.canPark && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>{CHECK_IN_HINT}</T>}
+        {!here && <Disclaimer text={fineprint(v.canPark, sp.official)} />}
         <View style={{ flexDirection: 'row', gap: space(1) }}>
           <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flex: 1 }}
             onPress={() => { if (requireAuth()) toggleSave.mutate({ spotId: sp.id, saved }); }} />
-          <Button label={here ? 'View parked car' : `Park here · nudge ${formatUntil(reminderAt(moveBy(v, autoEnd), now) ?? moveBy(v, autoEnd), now)}`} style={{ flex: 2 }}
+          <Button label={here ? 'View parked car' : 'Park here'} style={{ flex: 2 }}
             loading={checkIn.busy} disabled={!here && !v.canPark} onPress={onCheckIn} />
         </View>
       </View>

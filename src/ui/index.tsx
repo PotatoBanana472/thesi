@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type S
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import type { SpotCard } from '../queries.ts';
-import { evaluate, formatRule, stayLabel, verdictRule, verdictText, type Rule } from '../rules.ts';
+import { evaluate, formatRule, formatUntil, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
 import { colors, family, font, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 
@@ -13,7 +13,7 @@ import { haptic } from '../haptics.ts';
 type TProps = {
   size?: keyof typeof font;
   bold?: boolean;
-  heavy?: boolean; // countdowns and celebrations only
+  heavy?: boolean; // countdown digits only; headlines use bold
   color?: string;
   numberOfLines?: number;
   maxScale?: number; // cap on system font scaling
@@ -59,7 +59,7 @@ export function Button({ label, onPress, kind = 'primary', loading, disabled, st
         s.button,
         primary ? s.primary : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
         { opacity: disabled ? 0.4 : 1 },
-        pressed && { transform: [{ translateY: 2 }], opacity: 0.9 },
+        pressed && { opacity: 0.75 },
         style,
       ]}
     >
@@ -123,8 +123,17 @@ export function RuleRow({ rule, active }: { rule: Rule; active?: boolean }) {
 export const DISCLAIMER = 'Posted by users. May be wrong or out of date. Always check the sign.';
 // CC BY 4.0 attribution for imported spots (scripts/import-com.ts).
 export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0).';
-export const CHECK_IN_HINT = "We'll save where you parked and nudge you 10 min before you need to move.";
-export const OFFICIAL_DISCLAIMER ='From City of Melbourne open data. May be out of date. Always check the sign.';
+export const fineprint = (canPark: boolean, official: boolean) =>
+  `${canPark ? 'Reminder 10 min before you must move · ' : ''}${official ? 'City data' : 'Posted by drivers'}, may be out of date. Check the sign.`;
+
+/** Verdict headline on the sheet and spot detail; lists keep the short verdictText head. */
+export const verdictHead = (v: Verdict, now: Date) =>
+  v.canPark && v.until ? `You're good until ${formatUntil(v.until, now)}` : verdictText(v, now).head;
+
+/** Verdict card colours: teal when you can park, red tint when you can't (red = can't park). */
+export const verdictInk = (canPark: boolean) => canPark
+  ? { bg: colors.accentTint, ink: colors.accentInk, muted: colors.accentInkMuted }
+  : { bg: colors.pinNoTint, ink: colors.pinNoInk, muted: colors.pinNoInk };
 
 export function Disclaimer({ text = DISCLAIMER }: { text?: string }) {
   return <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>{text}</T>;
@@ -240,11 +249,11 @@ const s = StyleSheet.create({
   floating: { minHeight: 36, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
   button: { minHeight: 48, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
-  primary: { backgroundColor: colors.highlight, borderBottomWidth: 3, borderBottomColor: colors.highlightEdge },
+  primary: { backgroundColor: colors.highlight },
   plate: { width: 40, height: 48, borderWidth: 2, borderRadius: radius.plate, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 28, height: 28, borderRadius: radius.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   slash: { position: 'absolute', width: 3, height: 32, transform: [{ rotate: '45deg' }] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingVertical: space(1), paddingHorizontal: space(1), borderRadius: radius.control, minHeight: 56 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingVertical: space(1), paddingHorizontal: space(1), borderRadius: radius.control, minHeight: 56, marginHorizontal: -space(1) },
   input: {
     minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
     fontSize: font.md, fontFamily: family.regular, color: colors.text, backgroundColor: colors.surface,

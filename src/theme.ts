@@ -20,7 +20,6 @@ const light = {
   // Direction B "warm" (2026-11-30): sunflower for primary buttons, selected map chips, the check-in card. Never a pin colour.
   highlight: '#FFCB47',
   onHighlight: '#3A2A00',
-  highlightEdge: '#C99200', // pressable bottom edge
 
   pinLong: '#1B6E45', // >= 2 h
   pinShort: '#9A5B00', // < 1 h
@@ -64,7 +63,6 @@ const dark: typeof light = {
 
   highlight: '#FFCB47',
   onHighlight: '#3A2A00',
-  highlightEdge: '#A87A00',
 
   pinLong: '#237A4E',
   pinShort: '#A86400',

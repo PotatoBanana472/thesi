@@ -1,6 +1,6 @@
 // Map home: search, pins coloured by how long you could park now, sheet for the selected spot.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -179,6 +179,12 @@ export default function MapScreen() {
             <Chip floating label="Free" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} />
           </View>
         )}
+        {spots.isLoading && !listOpen && (
+          <View style={[s.loading, shared.shadow]} accessibilityRole="progressbar" accessibilityLabel="Loading spots">
+            <ActivityIndicator size="small" color={colors.accent} />
+            <T size="sm" color={colors.textMuted}>Loading spots…</T>
+          </View>
+        )}
         {toast && toast !== hiddenToast && (
           <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityHint="Tap to dismiss"
             onPress={() => setHiddenToast(toast)} style={s.toast}>
@@ -191,11 +197,13 @@ export default function MapScreen() {
       <View style={[s.bottom, listOpen && { display: 'none' }]} pointerEvents="box-none">
         {!legendSeen && !spot && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: spot ? space(2) : insets.bottom + space(2) }]} pointerEvents="box-none">
-          <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={[s.pill, shared.shadow]}
-            onPress={() => { if (requireAuth()) router.push('/post'); }}>
-            <T size="sm" bold color={colors.onHighlight}>Post spot</T>
-          </Pressable>
-          <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.shadow]} />
+          {!spot && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={({ pressed }) => [s.pill, shared.shadow, pressed && { opacity: 0.75 }]}
+              onPress={() => { if (requireAuth()) router.push('/post'); }}>
+              <T size="sm" bold color={colors.onHighlight}>Post spot</T>
+            </Pressable>
+          )}
+          <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.shadow, { marginLeft: 'auto' }]} />
         </View>
         {spot && (
           <SpotSheet
@@ -247,9 +255,12 @@ function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
   const spot = useSpot(ci?.spot_id ?? 0);
   if (!ci || !spot.data) return null;
   const until = checkInUntil(ci, spot.data.rules);
+  const over = now >= until;
   return (
-    <Pressable accessibilityRole="button" style={s.parked} onPress={() => router.push('/parked')}>
-      <T size="sm" bold color={colors.onParked}>{`Parked · ${duration(until, now)} left`}</T>
+    <Pressable accessibilityRole="button" style={[s.parked, over && { backgroundColor: colors.pinNo }]} onPress={() => router.push('/parked')}>
+      <T size="sm" bold color={over ? colors.onAccent : colors.onParked}>
+        {over ? `Overdue ${duration(now, until)} · move your car` : `Parked · ${duration(until, now)} left`}
+      </T>
     </Pressable>
   );
 }
@@ -268,6 +279,7 @@ const s = StyleSheet.create({
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
-  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.pill, backgroundColor: colors.highlight, borderBottomWidth: 3, borderBottomColor: colors.highlightEdge, justifyContent: 'center' },
+  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.pill, backgroundColor: colors.highlight, justifyContent: 'center' },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
   fab: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
 });
