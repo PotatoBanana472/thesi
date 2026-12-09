@@ -34,7 +34,7 @@ const toCoords = (c: LatLng) => ({ latitude: c.lat, longitude: c.lng });
 
 const icons = new globalThis.Map<string, ImageRef>();
 const loading = new Set<string>();
-const iconKey = (p: Pin) => `${p.color}|${p.textColor}|${p.label}`;
+const iconKey = (p: Pin & { more?: number }) => `${p.color}|${p.textColor}|${p.label}|${Math.min(p.more ?? 0, 2)}`;
 // Calibration knob: if pins look 3x too big/small on the phone, set this to 1 (or raise it).
 const PIN_SCALE = PixelRatio.get();
 // Calibration knob: below this zoom pins drop their labels and become dots.
@@ -76,21 +76,29 @@ const DARK_STYLE = JSON.stringify(quiet({
   label: '#7E858B', faint: '#5F656B', strong: '#A3A9AE',
 }));
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'>) {
+function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'> & { more?: number }) {
   if (!p.label) {
     const D = DOT * PIN_SCALE;
     const dot = `<svg xmlns="http://www.w3.org/2000/svg" width="${D}" height="${D}" viewBox="0 0 ${D} ${D}"><g transform="scale(${PIN_SCALE})">`
       + `<circle cx="${DOT / 2}" cy="${DOT / 2}" r="${DOT / 2 - 1}" fill="${p.color}" stroke="${colors.surface}" stroke-width="1.5"/></g></svg>`;
     return `data:image/svg+xml;base64,${btoa(dot)}`;
   }
-  const h = PILL_H, w = pillWidth(p.label);
+  // Spots hidden under this one show as sign plates stacked behind it (one or two, offset up-right), not a second number in the label.
+  const stack = Math.min(p.more ?? 0, 2), o = 3; // dp per plate
+  const w = pillWidth(p.label), h = PILL_H, ww = w + stack * o, hh = h + stack * o;
   // Android Glide sizes the bitmap from the viewBox, not width/height, so the scale lives in the viewBox + transform.
-  const W = w * PIN_SCALE, H = h * PIN_SCALE;
+  const W = ww * PIN_SCALE, H = hh * PIN_SCALE;
+  const plate = (dx: number, dy: number, fill: string) =>
+    `<rect x="${1.5 + dx}" y="${1 + dy}" width="${w - 3}" height="${h - 3.5}" rx="4" fill="${fill}" stroke="${colors.surface}" stroke-width="1.5"/>`;
+  let back = '';
+  for (let i = stack; i >= 1; i--) back += plate(i * o, (stack - i) * o, p.color);
+  const y0 = stack * o; // front plate sits bottom-left of the stack
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="scale(${PIN_SCALE})">`
     // Soft drop shadow (offset rect: Android's SVG renderer has no blur filter) + a surface-coloured ring lift the pill off the map.
-    + `<rect x="2" y="2.5" width="${w - 4}" height="${h - 4}" rx="4" fill="#000" fill-opacity="0.22"/>`
-    + `<rect x="1.5" y="1" width="${w - 3}" height="${h - 3.5}" rx="4" fill="${p.color}" stroke="${colors.surface}" stroke-width="1.5"/>`
-    + `<text x="${w / 2}" y="${h / 2 + 4.5}" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="${p.textColor}">${esc(p.label)}</text></g></svg>`;
+    + `<rect x="2" y="${2.5 + y0}" width="${w - 4}" height="${h - 4}" rx="4" fill="#000" fill-opacity="0.22"/>`
+    + back
+    + plate(0, y0, p.color)
+    + `<text x="${w / 2}" y="${y0 + h / 2 + 4.5}" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="${p.textColor}">${esc(p.label)}</text></g></svg>`;
   return `data:image/svg+xml;base64,${btoa(svg)}`; // Android Glide rejects the ;utf8 form
 }
 
@@ -108,9 +116,10 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   const [zoomNow, setZoomNow] = useState(zoom);
   // Zoomed out, labels are a wall of identical "2P": show colour-only dots until the driver zooms in.
   // A pill that hides others says so ("Loading zone +1"), else a hidden spot is invisible until the right zoom.
+  // Android draws a hidden stack as plates behind the pill; iOS annotations can't, so they keep the "+N" text.
   const pins = useMemo(
     () => declutter(zoomNow < DOT_ZOOM ? allPins.map((p) => ({ ...p, label: '' })) : allPins, zoomNow)
-      .map((p) => (p.label && p.more ? { ...p, label: `${p.label} +${p.more}` } : p)),
+      .map((p) => (Platform.OS === 'ios' && p.label && p.more ? { ...p, label: `${p.label} +${p.more}` } : p)),
     [allPins, zoomNow],
   );
 
