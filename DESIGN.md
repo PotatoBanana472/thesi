@@ -196,7 +196,7 @@ Surface fill, 10 px radius, 16 px padding, 8 px internal gap, 16 px side margin,
 44 px minimum height, 8 px radius, 1 px border. Selected: green tint fill with a coloured border. Floating (on the map): 36 px visual with hitSlop to 44, white with hairline edge and shadow; selected becomes sunflower.
 
 ### Rule Row and Sign Glyph
-56 px minimum row with a 40x48 sign plate beside the rule as written on the sign. Prohibitions draw as a ringed slash; the rest as text on a plate. The active rule (the one deciding the verdict) takes the green tint and Bold. Plate text does not scale (it mirrors a physical sign); the row label does.
+56 px minimum row with a 40x48 sign plate beside the rule as written on the sign. Prohibitions draw as a ringed slash; the rest as text on a plate. The active rule (the one deciding the verdict) takes the green tint and Bold, plus a small Bold Green Ink line above the rule that says when it ends your parking ("Ends 07:00 • Loading zone", "Ends 10:00 • 2P limit"); screen readers hear that line first. Plate text does not scale (it mirrors a physical sign); the row label does.
 
 ### Verdict Card
 White plate, 3 px edge, 4 px radius: green edge when you can park, red when you can't. This is the verdict on the spot detail and sheet.
