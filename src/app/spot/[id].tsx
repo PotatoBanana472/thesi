@@ -148,9 +148,9 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
             placeholder="Dollars per hour, e.g. 3.20" accessibilityLabel="Meter price in dollars per hour" />
           {draft.trim() !== '' && cents === null && <ErrorText>Enter dollars per hour, up to $20.</ErrorText>}
           {report.isError && <ErrorText>{"Couldn't save the price. Try again."}</ErrorText>}
-          <View style={{ flexDirection: 'row', gap: space(1) }}>
-            <Button kind="secondary" label="Cancel" style={{ flex: 1 }} onPress={() => setDraft(null)} />
-            <Button label="Save price" disabled={cents === null} loading={report.isPending} style={{ flex: 1 }}
+          <View style={s.actions}>
+            <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => setDraft(null)} />
+            <Button label="Save price" disabled={cents === null} loading={report.isPending} style={{ flexGrow: 1, flexBasis: 140 }}
               onPress={() => report.mutate(cents!, { onSuccess: () => setDraft(null) })} />
           </View>
         </>

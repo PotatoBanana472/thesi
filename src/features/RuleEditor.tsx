@@ -89,10 +89,10 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
       </View>
 
       {error && <ErrorText>{error}</ErrorText>}
-      <View style={{ flexDirection: 'row', gap: space(1) }}>
-        {onDelete && <Button kind="secondary" label="Remove" onPress={onDelete} style={{ flex: 1 }} />}
-        <Button kind="secondary" label="Cancel" onPress={onCancel} style={{ flex: 1 }} />
-        <Button label="Done" onPress={save} style={{ flex: 1 }} />
+      <View style={s.wrap}>
+        {onDelete && <Button kind="secondary" label="Remove" onPress={onDelete} style={s.btn} />}
+        <Button kind="secondary" label="Cancel" onPress={onCancel} style={s.btn} />
+        <Button label="Done" onPress={save} style={s.btn} />
       </View>
     </Card>
   );
@@ -110,6 +110,7 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
 
 const s = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
+  btn: { flexGrow: 1, flexBasis: 96 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   times: { flexDirection: 'row', gap: space(2) },
 });

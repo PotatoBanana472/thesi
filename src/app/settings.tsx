@@ -75,5 +75,5 @@ export default function SettingsScreen() {
 }
 
 const s = StyleSheet.create({
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center' },
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center' },
 });
