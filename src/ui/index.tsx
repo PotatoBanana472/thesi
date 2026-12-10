@@ -61,6 +61,7 @@ export const pressedStyle = (pressed: boolean) => (pressed ? s.pressed : null);
 
 type ButtonProps = {
   label: string;
+  icon?: ReactNode; // drawn left of the label, e.g. a provider logo
   onPress: () => void;
   kind?: 'primary' | 'secondary';
   loading?: boolean;
@@ -68,7 +69,7 @@ type ButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ label, onPress, kind = 'primary', loading, disabled, style }: ButtonProps) {
+export function Button({ label, icon, onPress, kind = 'primary', loading, disabled, style }: ButtonProps) {
   const primary = kind === 'primary';
   const off = disabled || loading;
   return (
@@ -88,7 +89,10 @@ export function Button({ label, onPress, kind = 'primary', loading, disabled, st
     >
       {loading
         ? <ActivityIndicator color={primary ? colors.onHighlight : colors.text} />
-        : <T bold color={primary ? colors.onHighlight : colors.text}>{label}</T>}
+        : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5) }}>
+            {icon}
+            <T bold color={primary ? colors.onHighlight : colors.text}>{label}</T>
+          </View>}
     </Pressable>
   );
 }
