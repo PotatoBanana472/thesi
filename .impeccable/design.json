@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T00:00:00Z",
+  "title": "Design System: Thesi",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Thesi Green", "canonical": "#1B6E45", "tonalRamp": ["#0B2E1C", "#12512F", "#14532F", "#1B6E45", "#3B8F63", "#7DBF98", "#DCEEE2", "#EEF7F1"] },
+      "highlight": { "role": "secondary", "displayName": "Sunflower", "canonical": "#FFCB47", "tonalRamp": ["#3A2A00", "#7A5800", "#B88A00", "#E0A800", "#FFCB47", "#FFD97A", "#FFE9B0", "#FFF6DC"] },
+      "no": { "role": "tertiary", "displayName": "Stop Red", "canonical": "#B3261E", "tonalRamp": ["#3A0F0C", "#6B1812", "#8C1D17", "#B3261E", "#D4574F", "#E8928C", "#F6DFDC", "#FBF0EE"] },
+      "bg": { "role": "neutral", "displayName": "Paper", "canonical": "#F2F1EC", "tonalRamp": ["#16181A", "#5C6166", "#C9C8C2", "#E4E3DD", "#E6E5E0", "#ECEBE6", "#F2F1EC", "#FFFFFF"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Parked! hero time and Move now." },
+      "title": { "displayName": "Title", "purpose": "Screen titles, verdict line." },
+      "body": { "displayName": "Body", "purpose": "Rows, buttons, card titles." },
+      "label": { "displayName": "Label", "purpose": "Captions, fine print, status lines." }
+    },
+    "shadows": [
+      { "name": "ambient", "value": "0 4px 12px rgba(0,0,0,0.18) / elevation 6", "purpose": "Parked! hero and floating map chrome." }
+    ],
+    "motion": [
+      { "name": "press", "value": "scale 0.97, opacity 0.85", "purpose": "Every pressable control." },
+      { "name": "celebrate", "value": "spring friction 7 tension 120, hold 2600ms, fade 250ms", "purpose": "Check-in card; fade only under Reduce Motion." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button", "kind": "button", "refersTo": "button-primary",
+      "description": "Sunflower action; wraps rather than clips.",
+      "html": "<button class=\"ds-btn-primary\">Check out</button>",
+      "css": ".ds-btn-primary{background:#FFCB47;color:#3A2A00;min-height:48px;padding:0 16px;border:0;border-radius:8px;font:700 16px/1.3 Overpass,sans-serif}.ds-btn-primary:active{transform:scale(.97);opacity:.85}.ds-btn-primary:focus-visible{outline:2px solid #16181A;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button", "kind": "button", "refersTo": "button-secondary",
+      "description": "White with border, for pay-app links and secondary actions.",
+      "html": "<button class=\"ds-btn-secondary\">EasyPark</button>",
+      "css": ".ds-btn-secondary{background:#fff;color:#16181A;min-height:48px;padding:0 16px;border:1px solid #C9C8C2;border-radius:8px;font:700 16px/1.3 Overpass,sans-serif}.ds-btn-secondary:active{transform:scale(.97);opacity:.85}.ds-btn-secondary:focus-visible{outline:2px solid #16181A;outline-offset:2px}"
+    },
+    {
+      "name": "Card", "kind": "card", "refersTo": "card",
+      "description": "Paper-white container for reminder, car and pay content.",
+      "html": "<div class=\"ds-card\"><b>Move-car reminder</b><small>16:50, 10 min before</small></div>",
+      "css": ".ds-card{background:#fff;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px;font:400 16px/1.3 Overpass,sans-serif;color:#16181A}.ds-card small{font-size:13px;color:#5C6166}"
+    },
+    {
+      "name": "Parked! Hero", "kind": "custom", "refersTo": "parked-hero",
+      "description": "Green verdict field with sunflower time-left ring; turns red when overdue.",
+      "html": "<div class=\"ds-hero\"><small>Checked in &bull; Collins St</small><span>You're good until</span><strong>17:00</strong><div class=\"ds-ring\"><b>1:12:30</b><small>left</small></div></div>",
+      "css": ".ds-hero{background:#1B6E45;color:#fff;border-radius:16px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:Overpass,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.18)}.ds-hero small{color:#CFE8D9;font-size:13px;font-weight:700}.ds-hero span{font-size:20px;font-weight:700}.ds-hero strong{font-size:44px;font-weight:900;letter-spacing:-.8px;line-height:1.1}.ds-ring{width:160px;height:160px;border-radius:50%;border:11px solid #FFCB47;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center}.ds-ring b{font-size:28px;font-weight:900}"
+    },
+    {
+      "name": "Verdict Card", "kind": "card", "refersTo": "card",
+      "description": "Sign-plate verdict: green edge can park, red edge can't.",
+      "html": "<div class=\"ds-verdict\">You're good until 09:00</div>",
+      "css": ".ds-verdict{background:#DCEEE2;color:#14532F;border:3px solid #1B6E45;border-radius:4px;padding:16px;font:700 20px/1.2 Overpass,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Road Sign in Your Pocket",
+    "overview": "Thesi answers can I park here and until when in the manner of a road sign: a flat colour field, heavy numerals, nothing decorative. Warm paper surfaces, Thesi green with one sunflower accent, Overpass type. The answer outranks the chrome. Built for one-handed, in-sunlight use and 1.3x font scale.",
+    "keyCharacteristics": [
+      "Green is the brand and the yes; sunflower is the action; red means no and nothing else.",
+      "One text component, five sizes, three weights, tabular digits.",
+      "Flat paper surfaces with one soft ambient shadow.",
+      "Android (Material) conventions, same look on iOS."
+    ],
+    "rules": [
+      { "name": "The Red Is No Rule", "body": "Red appears only for can't-park states and overdue on the Parked! screen. Errors and warnings use neutral ink.", "section": "colors" },
+      { "name": "The Sunflower Is Never a Pin Rule", "body": "Map pins use green, amber, grey-full or red; sunflower marks actions and the user's own state.", "section": "colors" },
+      { "name": "The Paired Ink Rule", "body": "A tinted fill always takes its dark ink.", "section": "colors" },
+      { "name": "The One Text Component Rule", "body": "All text goes through T with a size key from font.", "section": "typography" },
+      { "name": "The Heavy Is Digits Rule", "body": "Black weight is for countdown and verdict digits only.", "section": "typography" },
+      { "name": "The Wrap Not Clip Rule", "body": "Buttons wrap their label and grow in height instead of clipping; pairs stack at large font scale.", "section": "layout" },
+      { "name": "The One Shadow Rule", "body": "One soft ambient shadow vocabulary, never a hard offset.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do lead every screen with the verdict, then the action.",
+      "Do build text with T and colours/spacing/radii from src/theme.ts only.",
+      "Do verify new layouts at 1.3x font scale; use wrap rows for button pairs.",
+      "Do announce changing state to screen readers.",
+      "Do give every tinted fill its paired dark ink.",
+      "Do reserve red for can't-park and overdue."
+    ],
+    "donts": [
+      "Don't use red for errors, warnings or destructive actions.",
+      "Don't use sunflower for map pins.",
+      "Don't set fontWeight on Overpass; pick the family file.",
+      "Don't add hard offset shadows or a second shadow style.",
+      "Don't let button text clip; let it wrap."
+    ]
+  }
+}
