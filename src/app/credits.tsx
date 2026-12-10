@@ -17,9 +17,6 @@ export default function CreditsScreen() {
             ? <T size="sm" color={colors.textMuted}>Send feedback from the Menu to get your name here.</T>
             : FOUNDING_TESTERS.map((n) => <T key={n}>{n}</T>)}
         </Card>
-        <View style={{ paddingHorizontal: space(2) }}>
-          <T size="sm" color={colors.textMuted}>Built by Pascal Souksavat</T>
-        </View>
       </ScrollView>
     </View>
   );
