@@ -28,6 +28,8 @@ type Props = {
   onPress?: (c: LatLng) => void;
   /** Height covered by controls at the top: Google's compass sits below it. */
   topInset?: number;
+  /** Height covered at the bottom: Google's logo sits above it, and a centred pin stays clear of it. */
+  bottomInset?: number;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -104,7 +106,7 @@ function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'> & { more?: number
   return `data:image/svg+xml;base64,${btoa(svg)}`; // Android Glide rejects the ;utf8 form
 }
 
-export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onMoving, onPress, topInset = 0, style }: Props) {
+export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onMoving, onPress, topInset = 0, bottomInset = 0, style }: Props) {
   const apple = useRef<AppleMaps.MapView>(null);
   const google = useRef<GoogleMaps.MapView>(null);
   // Google Maps throws a native SecurityException if my-location is on without the permission.
@@ -147,13 +149,14 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     }
   }, [pins]);
 
-  // Any pin opens its sheet at once; a stacked pin also nudges the zoom so the spots behind it split apart.
+  // Any pin opens its sheet at once and pans to the middle of the map, above the sheet (as Google Maps does);
+  // a stacked pin also zooms in one level so the spots behind it split apart.
   const pinPress = (id: string | undefined) => {
     const p = pins.find((q) => q.id === id);
     if (!p) return;
     onPinPress?.(p.id);
-    if (!p.more) return;
-    const pos = { coordinates: toCoords(p), zoom: zoomNow + 1 };
+    if (!onPinPress) return;
+    const pos = { coordinates: toCoords(p), zoom: zoomNow + (p.more ? 1 : 0) };
     apple.current?.setCameraPosition(pos);
     google.current?.setCameraPosition({ ...pos, duration: 300 });
   };
@@ -221,7 +224,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         // colorScheme alone is ignored by the legacy renderer, so dark mode also needs an explicit style.
         properties={{ isMyLocationEnabled: myLocation, mapStyleOptions: { json: scheme === 'dark' ? DARK_STYLE : LIGHT_STYLE } }}
         uiSettings={{ myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false }}
-        contentPadding={{ top: topInset }} // keeps the compass (shown once rotated) under the search bar
+        contentPadding={{ top: topInset, bottom: bottomInset }} // compass under the search bar, logo above the bottom controls
       />
     );
   }

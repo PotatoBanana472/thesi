@@ -67,6 +67,9 @@ export default function MapScreen() {
   const [searchBottom, setSearchBottom] = useState(0);
   const [topH, setTopH] = useState(0); // top bar incl. toast + parked chip; the list starts below it
   const spots = useSpots(bbox);
+  // Last good pins stay up when a fetch fails (an empty map reads as "no parking here").
+  const [data, setData] = useState(spots.data);
+  if (spots.data && spots.data !== data) setData(spots.data);
   const requireAuth = useRequireAuth();
   const checkIn = useCheckInFlow();
 
@@ -83,9 +86,9 @@ export default function MapScreen() {
 
   const verdicts = useMemo(() => {
     const m = new globalThis.Map<number, Verdict>();
-    for (const sp of spots.data ?? []) m.set(sp.id, evaluate(sp.rules, now));
+    for (const sp of data ?? []) m.set(sp.id, evaluate(sp.rules, now));
     return m;
-  }, [spots.data, now]);
+  }, [data, now]);
 
   // Order = declutter priority: selected first (never hidden), then parkable before can't-park,
   // so a red pill never hides green ones nearby. Stable sort keeps the server's nearest-first order within each.
@@ -95,7 +98,7 @@ export default function MapScreen() {
       const v = verdicts.get(sp.id)!;
       return sp.id === selected ? 0 : !matches(v, now, need, freeOnly) ? 3 : v.canPark ? 1 : 2;
     };
-    return [...(spots.data ?? [])].sort((a, b) => rank(a) - rank(b)).map((sp) => {
+    return [...(data ?? [])].sort((a, b) => rank(a) - rank(b)).map((sp) => {
       const v = verdicts.get(sp.id)!;
       const full = sp.occupied >= sp.approx_bays;
       // Selected is an ink plate: green now means 2 h+, so the accent can't mark selection.
@@ -104,12 +107,12 @@ export default function MapScreen() {
         : pinColor(pinMinutes(v, now), full);
       return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' • full' : ''), color: c.fill, textColor: c.text };
     });
-  }, [spots.data, verdicts, selected, now, need, freeOnly]);
+  }, [data, verdicts, selected, now, need, freeOnly]);
 
   // Same spots as the pins, nearest the map centre first: the screen-reader path to every spot.
-  const nearby = useMemo(() => [...(spots.data ?? [])].sort((a, b) => distanceM(center, a) - distanceM(center, b)), [spots.data, center]);
+  const nearby = useMemo(() => [...(data ?? [])].sort((a, b) => distanceM(center, a) - distanceM(center, b)), [data, center]);
 
-  const spot: SpotCard | undefined = spots.data?.find((sp) => sp.id === selected);
+  const spot: SpotCard | undefined = data?.find((sp) => sp.id === selected);
 
   // Sheet slides up from the bottom edge and back down; the Post/locate row rides on top of it.
   // Switching pins swaps the content in place (no motion: it happens many times a session).
@@ -171,6 +174,7 @@ export default function MapScreen() {
         onPinPress={(id) => { haptic.select(); setSelected(Number(id)); }}
         onPress={() => setSelected(null)}
         topInset={searchBottom}
+        bottomInset={insets.bottom + space(2) + 56 + space(1)} // Google logo sits above the Post row (56 dp pill), not under it
       />
 
       {/* Map ↔ list: a short crossfade, no movement (toggled often). */}
@@ -220,6 +224,10 @@ export default function MapScreen() {
             </View>
             <View style={s.panelFoot}>
               <Chip label="Free only" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} />
+              <Pressable accessibilityRole="button" hitSlop={8} style={s.link}
+                onPress={() => { setFilterOpen(false); setSelected(null); setLegendSeen(false); }}>
+                <T size="sm" bold color={colors.accentInk}>Pin colours</T>
+              </Pressable>
               <Button label="Done" kind="secondary" onPress={() => setFilterOpen(false)} style={{ paddingHorizontal: space(3) }} />
             </View>
         </Appear>
@@ -241,9 +249,14 @@ export default function MapScreen() {
             <T size="sm" color={colors.textMuted}>Loading spots…</T>
           </View>
         </Appear>
+        <Appear show={!listOpen && !spots.isFetching && !spots.error && data?.length === 0} y={-8}>
+          <View style={[s.loading, shared.shadow]} accessibilityLiveRegion="polite">
+            <T size="sm" color={colors.textMuted}>No spots in view. Zoom out or search a street.</T>
+          </View>
+        </Appear>
         <Appear show={!!toast && toast !== hiddenToast} y={-8} style={{ alignSelf: 'stretch' }}>
           <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityHint="Tap to dismiss"
-            onPress={() => setHiddenToast(toast)} style={s.toast}>
+            onPress={() => setHiddenToast(toast)} style={[s.toast, shared.shadow]}>
             <T size="sm">{lastToast}</T>
           </Pressable>
         </Appear>
@@ -277,6 +290,7 @@ export default function MapScreen() {
             error={checkIn.error}
             onRules={() => router.push({ pathname: '/spot/[id]', params: { id: String(sheetSpot.id) } })}
             onCheckIn={onCheckIn}
+            onClose={() => setSelected(null)}
           />
         </Animated.View>
       )}
@@ -345,7 +359,7 @@ const s = StyleSheet.create({
   },
   input: { flex: 1, fontSize: font.md, fontFamily: family.regular, color: colors.text, paddingVertical: space(1.5) },
   needs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
-  panelFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
+  panelFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
   fading: { gap: space(1), alignItems: 'flex-start' },
   panel: {
     alignSelf: 'stretch', gap: space(1.5), backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge,
@@ -357,7 +371,8 @@ const s = StyleSheet.create({
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: space(0.75) },
   keyDot: { width: 12, height: 12, borderRadius: 3, borderWidth: 1.5 },
   swatch: { minWidth: 96, paddingHorizontal: space(1), paddingVertical: space(0.5), borderRadius: radius.plate, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
-  toast: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.control, padding: space(1.5) },
+  toast: { alignSelf: 'stretch', backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge, borderRadius: radius.control, padding: space(1.5) },
+  link: { minHeight: 44, justifyContent: 'center', marginRight: 'auto' },
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.plate, backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },

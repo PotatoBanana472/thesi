@@ -163,6 +163,6 @@ const s = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   thumb: { width: 48, height: 56, borderRadius: radius.thumb, backgroundColor: colors.sunken },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
-  votes: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(2) },
+  votes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1), paddingHorizontal: space(2) },
   full: { flex: 1, backgroundColor: colors.shadow },
 });
