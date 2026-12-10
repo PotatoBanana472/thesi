@@ -214,11 +214,11 @@ function CarCard({ parked }: { parked: Parked }) {
     <Card>
       <T bold>Your car</T>
       {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of where you parked" />}
-      <T size="sm" color={colors.textMuted}>{`Saved on this phone only • ${formatUntil(new Date(parked.at))}`}</T>
+      <T size="sm" color={colors.textMuted}>{`Saved on this phone only • ${formatUntil(new Date(parked.at))}${mins ? ` • ${mins} min walk` : ''}`}</T>
       {error && <ErrorText>{error}</ErrorText>}
       <View style={s.wrapRow}>
         <Button kind="secondary" label={parked.photo ? 'Retake photo' : 'Add photo'} onPress={photo} style={s.wrapBtn} />
-        <Button label={mins ? `Walk back • ${mins} min` : 'Walk back'} style={s.wrapBtn}
+        <Button label="Walk back" style={s.wrapBtn}
           onPress={() => openDirections(parked, 'walk')} />
       </View>
     </Card>
