@@ -1,15 +1,16 @@
-// Spot detail: verdict if you park now, the sign's rules, votes, save, check in.
+// Spot detail: the sign's rules, price and votes scroll; the verdict and Park here stay in a bottom card (same as the map sheet).
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image'; // downsamples the 1280 px sign photo to the 48x56 thumb
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openDirections, useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
+import { VerdictRow } from '../../features/SpotSheet.tsx';
 import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
-import { confirmedLabel, evaluate, formatPrice, parsePrice, verdictText } from '../../rules.ts';
+import { confirmedLabel, evaluate, formatPrice, parsePrice } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
-import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, RuleRow, shared, SpotName, StateView, T, verdictHead, verdictInk } from '../../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 
@@ -44,8 +45,6 @@ export default function SpotScreen() {
   }
 
   const v = evaluate(sp.rules, now);
-  const { sub } = verdictText(v, now);
-  const tone = verdictInk(v.canPark);
   const here = myCheckIn?.spot_id === sp.id;
   const photo = sp.sign_photo_path ? signPhotoUrl(sp.sign_photo_path) : null;
 
@@ -62,12 +61,6 @@ export default function SpotScreen() {
         <View style={{ paddingHorizontal: space(2) }}>
           <SpotName label={sp.label} big />
           <T color={colors.textMuted}>{`~${sp.approx_bays} bays • ${sp.occupied} checked in now`}</T>
-          <Button kind="secondary" label="Drive here" onPress={() => openDirections(sp, 'drive')} style={{ alignSelf: 'flex-start', marginTop: space(1) }} />
-        </View>
-
-        <View style={[shared.hero, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
-          <T size="xl" bold color={tone.ink}>{verdictHead(v, now)}</T>
-          <T color={tone.muted}>{sub}</T>
         </View>
 
         <Card>
@@ -100,15 +93,17 @@ export default function SpotScreen() {
         </View>
       </ScrollView>
 
-      <View style={[shared.bar, { paddingBottom: insets.bottom + space(1) }]}>
+      <View style={[shared.sheet, { paddingBottom: insets.bottom + space(2) }]}>
+        <VerdictRow spot={sp} verdict={v} now={now} />
         {checkIn.error && <ErrorText>{checkIn.error}</ErrorText>}
-        {!here && <Disclaimer text={fineprint(v.canPark, sp.official)} />}
-        <View style={{ flexDirection: 'row', gap: space(1) }}>
+        <View style={s.actions}>
           <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flex: 1 }}
             onPress={() => { if (requireAuth()) toggleSave.mutate({ spotId: sp.id, saved }); }} />
+          <Button kind="secondary" label="Drive" onPress={() => openDirections(sp, 'drive')} style={{ flex: 1 }} />
           <Button label={here ? 'View parked car' : 'Park here'} style={{ flex: 2 }}
             loading={checkIn.busy} disabled={!here && !v.canPark} onPress={onCheckIn} />
         </View>
+        {!here && <Disclaimer text={fineprint(v.canPark, sp.official)} />}
       </View>
 
       {photo && (
@@ -164,6 +159,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
 const s = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   thumb: { width: 48, height: 56, borderRadius: radius.thumb, backgroundColor: colors.sunken },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   votes: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(2) },
   full: { flex: 1, backgroundColor: colors.shadow },
 });

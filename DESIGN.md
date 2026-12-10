@@ -231,10 +231,10 @@ Card holding a title and muted caption left, system switch right (green track on
 - **Don't** add hard offset shadows or a second shadow style.
 - **Don't** let button text clip; let it wrap.
 
-## Planned (not shipped)
+## Bottom Spot Card
 
-The PayStay-style bottom card is the intended direction for the spot sheet: a persistent card anchored to the bottom carrying the verdict and the primary action. It is not built. Do not treat it as an existing pattern; the spot sheet today uses the verdict card and bottom action bar (`shared.bar`).
+Map sheet and spot screen share one bottom card (`shared.sheet`: surface, 16 top radius, soft upward shadow). Top: `VerdictRow` (sign glyph + tinted verdict plate, `src/features/SpotSheet.tsx`). Then the error line, one action row (secondaries flex 1, Park here flex 2), then the fine print. The verdict and the primary action always sit together in the thumb zone; supporting detail (rules, price, votes) scrolls above.
 
 ## Known drift (not canonized)
 
-Verdict cards in `shared.hero` and the Parked! hero use different radii (4 vs 16) and different fields (tinted plate vs solid); this is deliberate (sign plate vs celebratory hero) but should not be merged or copied between surfaces without a decision.
+The verdict plate (`VerdictRow`) and the Parked! hero use different radii (4 vs 16) and different fields (tinted plate vs solid); this is deliberate (sign plate vs celebratory hero) but should not be merged or copied between surfaces without a decision.

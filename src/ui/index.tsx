@@ -308,9 +308,13 @@ const s = StyleSheet.create({
   },
 });
 
-/** Shared screen pieces: the tinted verdict card and the bottom action bar (add insets.bottom padding). */
+/** Shared screen pieces: the bottom spot card (map + spot screen), the bottom action bar. Both need insets.bottom padding. */
 export const shared = StyleSheet.create({
-  hero: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.plate, borderWidth: 3, backgroundColor: colors.surface, gap: space(0.5) },
+  sheet: {
+    backgroundColor: colors.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
+    paddingHorizontal: space(2), paddingTop: space(2), gap: space(1.5),
+    shadowColor: colors.shadow, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8,
+  },
   bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
   shadow: { shadowColor: colors.shadow, shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
 });

@@ -1,11 +1,11 @@
-// Bottom sheet for the selected pin on the map: verdict, distance, Rules + Check in.
+// Bottom sheet for the selected pin on the map: verdict, distance, Rules + Check in. VerdictRow is shared with the spot screen.
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { distanceLabel, distanceM } from '../geo.ts';
 import type { SpotCard } from '../queries.ts';
 import { formatPrice, verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Disclaimer, fineprint, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
+import { Button, Disclaimer, fineprint, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
 import { openDirections } from './actions.ts';
 
@@ -22,9 +22,6 @@ type Props = {
 
 export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checkingIn, error }: Props) {
   const bottom = useSafeAreaInsets().bottom;
-  const { sub } = verdictText(verdict, now);
-  const tone = verdictInk(verdict.canPark);
-  const glyph = verdictRule(verdict, spot.rules);
   const meta = [
     `~${spot.approx_bays} bays`,
     verdict.canPark && verdict.metered && spot.price_cents_per_hour !== null ? `${formatPrice(spot.price_cents_per_hour)} reported by drivers` : null,
@@ -33,14 +30,8 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
   ].filter(Boolean).join(' • ');
 
   return (
-    <View style={[s.sheet, { paddingBottom: bottom + space(2) }]}>
-      <View style={s.top}>
-        <SignGlyph rule={glyph} />
-        <View style={[s.verdict, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
-          <T size="lg" bold color={tone.ink}>{verdictHead(verdict, now)}</T>
-          <T color={tone.muted}>{sub}</T>
-        </View>
-      </View>
+    <View style={[shared.sheet, { paddingBottom: bottom + space(2) }]}>
+      <VerdictRow spot={spot} verdict={verdict} now={now} />
       <View>
         <SpotName label={spot.label} />
         <T size="sm" color={colors.textMuted}>{meta}</T>
@@ -56,12 +47,22 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
   );
 }
 
+/** Sign glyph + tinted verdict plate: the top of every bottom spot card. */
+export function VerdictRow({ spot, verdict, now }: { spot: SpotCard; verdict: Verdict; now: Date }) {
+  const { sub } = verdictText(verdict, now);
+  const tone = verdictInk(verdict.canPark);
+  return (
+    <View style={s.top}>
+      <SignGlyph rule={verdictRule(verdict, spot.rules)} />
+      <View style={[s.verdict, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
+        <T size="lg" bold color={tone.ink}>{verdictHead(verdict, now)}</T>
+        <T color={tone.muted}>{sub}</T>
+      </View>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
-  sheet: {
-    backgroundColor: colors.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
-    paddingHorizontal: space(2), paddingTop: space(2), gap: space(1.5),
-    shadowColor: colors.shadow, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8,
-  },
   top: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   verdict: { flex: 1, borderRadius: radius.plate, borderWidth: 3, paddingVertical: space(1), paddingHorizontal: space(1.5) },
   actions: { flexDirection: 'row', gap: space(1) },
