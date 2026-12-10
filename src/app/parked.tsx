@@ -40,7 +40,7 @@ export default function ParkedScreen() {
             <>
               <Countdown label={active.spot.label} start={new Date(active.ci.started_at)} end={active.until} now={now} />
               {fresh && <Celebrate until={active.until} now={now} />}
-              {metered && !over && <PayCard />}
+              {metered && !over && <PayCard from={v.canPark && !v.metered ? v.meterFrom : null} now={now} />}
               {!over && <Reminder until={active.until} label={active.spot.label} now={now} />}
             </>
           )}
@@ -148,11 +148,11 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
 /** Metered now (or soon): Thesi doesn't take payment, so point to the apps that do.
  *  A bay takes one or the other and our data doesn't say which, so the copy points to the sign. App icons from their Play listings. */
 const PAY_ICONS = { EasyPark: require('../../assets/pay/easypark.jpg'), PayStay: require('../../assets/pay/paystay.png') } as const;
-function PayCard() {
+function PayCard({ from, now }: { from: Date | null; now: Date }) {
   return (
     <Card>
       <T bold>Pay in a parking app</T>
-      <T size="sm" color={colors.textMuted}>This spot is metered. {"Use the app named on the meter or sign. Thesi isn't affiliated with these apps."}</T>
+      <T size="sm" color={colors.textMuted}>{from ? `Pay from ${formatUntil(from, now)}. ` : 'This spot is metered. '}{"Use the app named on the meter or sign. Thesi isn't affiliated with these apps."}</T>
       <View style={s.wrapRow}>
         {(['EasyPark', 'PayStay'] as const).map((name) => (
           <Button key={name} kind="secondary" label={name} onPress={() => openPayApp(name)} style={s.wrapBtn}

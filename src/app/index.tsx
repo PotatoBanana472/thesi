@@ -113,12 +113,13 @@ export default function MapScreen() {
   // Sheet slides up from the bottom edge and back down; the Post/locate row rides on top of it.
   // Switching pins swaps the content in place (no motion: it happens many times a session).
   const reduce = useReducedMotion();
-  const sheet = usePresence(!!spot, 220, 160);
+  const sheetUp = !!spot && !listOpen; // list view lowers the sheet, so the row's lift animates back to 0
+  const sheet = usePresence(sheetUp, 220, 160);
   const [sheetSpot, setSheetSpot] = useState(spot); // last selected spot, kept on screen while the sheet exits
   if (spot && spot !== sheetSpot) setSheetSpot(spot);
   const [sheetH, setSheetH] = useState(360); // measured on layout; the guess only matters for the first open
   const rise = Math.max(0, sheetH - insets.bottom); // the row already pads for the inset
-  const lift = reduce ? (spot ? -rise : 0) : sheet.v.interpolate({ inputRange: [0, 1], outputRange: [0, -rise] });
+  const lift = reduce ? (sheetUp ? -rise : 0) : sheet.v.interpolate({ inputRange: [0, 1], outputRange: [0, -rise] });
   const slide = sheet.v.interpolate({ inputRange: [0, 1], outputRange: [sheetH, 0] });
   const panelShown = !listOpen && filterOpen;
   const panel = usePresence(panelShown, 150, 120);
@@ -177,7 +178,7 @@ export default function MapScreen() {
               data={nearby}
               keyExtractor={(sp) => String(sp.id)}
               ListHeaderComponent={<View style={{ paddingBottom: space(1.5) }}><Legend compact /></View>}
-              contentContainerStyle={{ paddingTop: space(1), paddingBottom: insets.bottom + space(10) }}
+              contentContainerStyle={{ paddingTop: space(1), paddingBottom: insets.bottom + space(11) }} // clears the 72 dp Post row with room to spare
               renderItem={({ item }) => (
                 <SpotRow spot={item} now={now} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
               )}
@@ -248,7 +249,8 @@ export default function MapScreen() {
 
       {/* The whole row moves (not just the buttons): Android drops taps outside a parent's bounds. */}
       {/* Stays up in list view too (Post is the only way in); the sheet covers it while a spot is selected. */}
-      <Animated.View style={[s.bottom, { transform: [{ translateY: listOpen ? 0 : lift }] }]} pointerEvents="box-none">
+      {/* Never swap `lift` for a static 0: with the native driver Android keeps the old offset (Post floated mid-list). */}
+      <Animated.View style={[s.bottom, { transform: [{ translateY: lift }] }]} pointerEvents="box-none">
         {!legendSeen && !spot && !listOpen && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           {(!spot || listOpen) && (

@@ -141,12 +141,16 @@ export function SignGlyph({ rule }: { rule?: Rule }) {
 
 // ---------- rule row ----------
 
-/** Glyph + the rule as the sign reads. `active` = the rule deciding the verdict right now. */
-export function RuleRow({ rule, active }: { rule: Rule; active?: boolean }) {
+/** Glyph + the rule as the sign reads. `active` = the rule deciding the verdict right now; `note` says how ("Ends 07:00 • Loading zone"). */
+export function RuleRow({ rule, active, note }: { rule: Rule; active?: boolean; note?: string | null }) {
   return (
-    <View style={[s.row, active && { backgroundColor: colors.accentTint }]} accessible accessibilityLabel={formatRule(rule)}>
+    <View style={[s.row, active && { backgroundColor: colors.accentTint }]} accessible
+      accessibilityLabel={[note, formatRule(rule)].filter(Boolean).join(', ')}>
       <SignGlyph rule={rule} />
-      <T style={{ flex: 1 }} bold={active}>{formatRule(rule)}</T>
+      <View style={{ flex: 1 }}>
+        {note && <T size="sm" bold color={colors.accentInk}>{note}</T>}
+        <T bold={active}>{formatRule(rule)}</T>
+      </View>
     </View>
   );
 }
@@ -219,7 +223,7 @@ export function SpotName({ label, big, style }: { label: string; big?: boolean; 
 /** Sign glyph + name + verdict, for spot lists (saved, map list view). Flat row with a divider; the list adds no gap. */
 export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onPress: () => void }) {
   const v = evaluate(spot.rules, now);
-  const rule = verdictRule(v, spot.rules);
+  const rule = verdictRule(v, spot.rules, now);
   const head = verdictText(v, now).head;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}`} onPress={onPress}

@@ -8,7 +8,7 @@ import { openDirections, useCheckInFlow, useRequireAuth } from '../../features/a
 import { VerdictRow } from '../../features/SpotSheet.tsx';
 import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
-import { confirmedLabel, evaluate, formatPrice, parsePrice } from '../../rules.ts';
+import { confirmedLabel, endsLabel, evaluate, formatPrice, parsePrice } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
 import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
 
@@ -75,7 +75,10 @@ export default function SpotScreen() {
               </Pressable>
             )}
           </View>
-          {sp.rules.map((r, i) => <RuleRow key={i} rule={r} active={v.canPark && v.limitedBy === r} />)}
+          {sp.rules.map((r, i) => {
+            const active = v.canPark && v.limitedBy === r;
+            return <RuleRow key={i} rule={r} active={active} note={active ? endsLabel(v, now) : null} />;
+          })}
         </Card>
 
         {sp.rules.some((r) => r.type === 'metered') && <PriceCard spot={sp} now={now} />}

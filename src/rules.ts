@@ -174,9 +174,21 @@ export const stayLabel = (r: Rule) =>
 // Red-sign rules. When you can park, the glyph shows what lets you, never the red sign that ends it.
 const RED: readonly RuleType[] = ['loading', 'no_parking', 'no_stopping', 'clearway']
 
-/** The rule whose sign stands for the verdict. Undefined when you can park and only red signs apply: callers draw a plain green P. */
-export const verdictRule = (v: Verdict, rules: Rule[]): Rule | undefined =>
-  v.canPark ? [v.limitedBy, ...rules].find((r): r is Rule => !!r && !RED.includes(r.type)) : rules.find((r) => r.type === v.because)
+/** The rule whose sign stands for the verdict: the time limit you're on, else a non-red rule in force now.
+ *  Undefined when nothing applies yet (01:45 before a 07:00 loading zone): callers draw a plain green P. */
+export function verdictRule(v: Verdict, rules: Rule[], now: Date = new Date()): Rule | undefined {
+  if (!v.canPark) return rules.find((r) => r.type === v.because)
+  if (v.limitedBy && !RED.includes(v.limitedBy.type)) return v.limitedBy
+  const t = now.getTime()
+  return windows(rules, t).find((w) => w.start <= t && !RED.includes(w.rule.type))?.rule
+}
+
+/** Label for the rule that ends your parking, so it doesn't read as in force: "Ends 07:00 • Loading zone", "Ends 10:00 • 2P limit". */
+export function endsLabel(v: Verdict, now: Date = new Date()): string | null {
+  if (!v.canPark || !v.until || !v.limitedBy) return null
+  const r = v.limitedBy
+  return `Ends ${formatUntil(v.until, now)} • ${BLOCKING.includes(r.type) ? TYPE_LABEL[r.type] : `${stayLabel(r)} limit`}`
+}
 
 /** Reads like the sign: "2P Meter 08:00–18:00 Mon–Fri" */
 export function formatRule(r: Rule): string {

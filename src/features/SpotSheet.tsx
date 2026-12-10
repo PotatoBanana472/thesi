@@ -53,7 +53,7 @@ export function VerdictRow({ spot, verdict, now }: { spot: SpotCard; verdict: Ve
   const tone = verdictInk(verdict.canPark);
   return (
     <View style={s.top}>
-      <SignGlyph rule={verdictRule(verdict, spot.rules)} />
+      <SignGlyph rule={verdictRule(verdict, spot.rules, now)} />
       <View style={[s.verdict, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
         <T size="lg" bold color={tone.ink}>{verdictHead(verdict, now)}</T>
         <T color={tone.muted}>{sub}</T>

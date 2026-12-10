@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { confirmedLabel, duration, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, reminderAt, RuleSchema, sortRules, typedTime, verdictRule, verdictText, type Rule } from './rules.ts'
+import { confirmedLabel, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, reminderAt, RuleSchema, sortRules, typedTime, verdictRule, verdictText, type Rule } from './rules.ts'
 
 test('sortRules: by first day, then start time', () => {
   const r = (days: number[], start_time: string): Rule =>
@@ -206,10 +206,17 @@ test('parsePrice / formatPrice: dollars in, cents stored, capped at $20/h', () =
   assert.equal(confirmedLabel(AEDT('2026-11-30T09:12'), AEDT('2026-11-30T13:48'), 'Reported'), 'Reported today 09:12')
 })
 
-test('verdict glyph: free until a loading zone shows no red sign', () => {
+test('verdict glyph + ends label: free until a loading zone shows no red sign, and no 2P before 2P starts', () => {
   const lz = rule({ type: 'loading', start_time: '07:00', end_time: '10:00', max_stay_min: null })
-  const at = AEDT('2026-11-30T02:00')
-  assert.equal(verdictRule(evaluate([lz], at), [lz]), undefined)
-  assert.equal(verdictRule(evaluate([lz, TWO_P], at), [lz, TWO_P]), TWO_P)
-  assert.equal(verdictRule(evaluate([lz], AEDT('2026-11-30T08:00')), [lz])?.type, 'loading')
+  const at = AEDT('2026-11-30T01:45')
+  assert.equal(verdictRule(evaluate([lz], at), [lz], at), undefined)
+  assert.equal(verdictRule(evaluate([lz, TWO_P], at), [lz, TWO_P], at), undefined) // 2P (08–18) isn't in force at 01:45
+  assert.equal(endsLabel(evaluate([lz, TWO_P], at), at), 'Ends 07:00 • Loading zone')
+  const day = AEDT('2026-11-30T12:00')
+  assert.equal(verdictRule(evaluate([TWO_P], day), [TWO_P], day), TWO_P)
+  assert.equal(endsLabel(evaluate([TWO_P], day), day), 'Ends 14:00 • 2P limit')
+  const open = rule({ type: 'metered', max_stay_min: null, start_time: '00:00', end_time: '00:00', days: [1, 2, 3, 4, 5, 6, 7] })
+  assert.equal(verdictRule(evaluate([lz, open], at), [lz, open], at), open) // in force now, not the limit
+  const t8 = AEDT('2026-11-30T08:00')
+  assert.equal(verdictRule(evaluate([lz], t8), [lz], t8)?.type, 'loading')
 })
