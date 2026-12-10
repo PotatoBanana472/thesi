@@ -15,7 +15,8 @@ import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, pinColor, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
-import { Appear, Button, Card, Chip, IconButton, pressedStyle, shared, SpotRow, StateView, T } from '../ui/index.tsx';
+import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, shared, SpotRow, StateView, T } from '../ui/index.tsx';
+import { SymbolView } from 'expo-symbols';
 import 'expo-sqlite/localStorage/install';
 
 /** Minutes you could park now for pin colour; null = can't park. Metered with no limit reads as 1 h (white). */
@@ -175,7 +176,7 @@ export default function MapScreen() {
               data={nearby}
               keyExtractor={(sp) => String(sp.id)}
               ListHeaderComponent={<View style={{ paddingBottom: space(1.5) }}><Legend compact /></View>}
-              contentContainerStyle={{ paddingTop: space(1), paddingBottom: insets.bottom + space(2) }}
+              contentContainerStyle={{ paddingTop: space(1), paddingBottom: insets.bottom + space(10) }}
               renderItem={({ item }) => (
                 <SpotRow spot={item} now={now} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
               )}
@@ -245,16 +246,18 @@ export default function MapScreen() {
       </View>
 
       {/* The whole row moves (not just the buttons): Android drops taps outside a parent's bounds. */}
-      <Animated.View style={[s.bottom, listOpen && { display: 'none' }, { transform: [{ translateY: lift }] }]} pointerEvents="box-none">
-        {!legendSeen && !spot && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
+      {/* Stays up in list view too (Post is the only way in); the sheet covers it while a spot is selected. */}
+      <Animated.View style={[s.bottom, { transform: [{ translateY: listOpen ? 0 : lift }] }]} pointerEvents="box-none">
+        {!legendSeen && !spot && !listOpen && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
-          {!spot && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Post spot" style={({ pressed }) => [s.pill, shared.shadow, pressedStyle(pressed)]}
+          {(!spot || listOpen) && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Post a spot" style={({ pressed }) => [s.pill, shared.shadow, pressedStyle(pressed)]}
               onPress={() => { if (requireAuth()) router.push('/post'); }}>
-              <T size="sm" bold color={colors.onHighlight}>Post spot</T>
+              <SymbolView name={ICONS.plus} size={22} tintColor={colors.onHighlight} />
+              <T bold color={colors.onHighlight}>Post a spot</T>
             </Pressable>
           )}
-          <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.shadow, { marginLeft: 'auto' }]} />
+          {!listOpen && <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.shadow, { marginLeft: 'auto' }]} />}
         </View>
       </Animated.View>
       {sheet.mounted && sheetSpot && (
@@ -354,7 +357,7 @@ const s = StyleSheet.create({
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
-  pill: { minHeight: 48, paddingHorizontal: space(3), borderRadius: radius.plate, backgroundColor: colors.highlight, justifyContent: 'center' },
+  pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), borderRadius: radius.button, backgroundColor: colors.highlight },
   loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.plate, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
   fab: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
 });

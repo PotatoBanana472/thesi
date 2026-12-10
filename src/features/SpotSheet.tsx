@@ -38,7 +38,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, checki
         <SignGlyph rule={glyph} />
         <View style={[s.verdict, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
           <T size="lg" bold color={tone.ink}>{verdictHead(verdict, now)}</T>
-          <T size="sm" color={tone.muted}>{sub}</T>
+          <T color={tone.muted}>{sub}</T>
         </View>
       </View>
       <View>

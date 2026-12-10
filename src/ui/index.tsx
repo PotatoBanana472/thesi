@@ -158,8 +158,8 @@ export const verdictHead = (v: Verdict, now: Date) =>
 
 /** Verdict card drawn as a sign plate: white with a green edge when you can park, red when you can't (red = can't park). */
 export const verdictInk = (canPark: boolean) => canPark
-  ? { bg: colors.surface, edge: colors.signPermit, ink: colors.pinLongInk, muted: colors.textMuted }
-  : { bg: colors.surface, edge: colors.signNo, ink: colors.pinNoInk, muted: colors.textMuted };
+  ? { bg: colors.pinLongTint, edge: colors.signPermit, ink: colors.pinLongInk, muted: colors.pinLongInk }
+  : { bg: colors.pinNoTint, edge: colors.signNo, ink: colors.pinNoInk, muted: colors.pinNoInk };
 
 export function Disclaimer({ text = DISCLAIMER }: { text?: string }) {
   return <T size="sm" color={colors.textMuted}>{text}</T>;
@@ -305,5 +305,5 @@ const s = StyleSheet.create({
 export const shared = StyleSheet.create({
   hero: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.plate, borderWidth: 3, backgroundColor: colors.surface, gap: space(0.5) },
   bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
-  shadow: { shadowColor: colors.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  shadow: { shadowColor: colors.shadow, shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
 });

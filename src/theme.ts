@@ -38,7 +38,7 @@ const light = {
 
   // Map chrome (search bar, map chips, locate button). Dark lifts it off the dark tiles with a lighter fill + edge.
   float: '#FFFFFF',
-  floatEdge: 'transparent',
+  floatEdge: '#DCDBD5', // hairline so white chrome doesn't melt into the pale map
   // "Parked" pill on the map: must not read as a pin.
   parked: '#DDF4F1',
   onParked: '#05524E',
@@ -109,11 +109,11 @@ export const space = (n: number) => n * 8;
 export const radius = { plate: 4, thumb: 6, chip: 8, control: 8, button: 8, card: 10, sheet: 16, pill: 999 } as const;
 
 /** Pin fill + text for minutes you could park now; null = can't park.
- *  Pale tint by default so street names stay readable; solid only for ending soon (selected is solid accent, set by the caller). */
+ *  Solid for 2 h+ and ending soon so the map isn't a wash of one pale tint; 1–2 h stays white (selected is solid accent, set by the caller). */
 export function pinColor(minutes: number | null, full: boolean): { fill: string; text: string } {
   if (minutes === null) return { fill: colors.pinNoTint, text: colors.pinNoInk };
   if (full) return { fill: colors.pinFull, text: colors.textMuted };
-  if (minutes >= 120) return { fill: colors.pinLongTint, text: colors.pinLongInk };
+  if (minutes >= 120) return { fill: colors.pinLong, text: colors.onAccent };
   if (minutes < 60) return { fill: colors.pinShort, text: colors.onAccent };
   return { fill: colors.surface, text: colors.text };
 }
