@@ -1,6 +1,6 @@
 // Checked-in view: countdown, move-car reminder, where the car is (device only), check out.
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, LayoutAnimation, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { checkInUntil, errorText, openDirections, openPayApp, takePhoto, useCheckOutFlow } from '../features/actions.ts';
@@ -28,6 +28,7 @@ export default function ParkedScreen() {
   const active = ci.data && spot.data ? { ci: ci.data, spot: spot.data, until: checkInUntil(ci.data, spot.data.rules) } : null;
   const v = active && evaluate(active.spot.rules, now);
   const metered = !!v && v.canPark && (v.metered || !!v.meterFrom);
+  const over = !!active && now >= active.until;
 
   return (
     <View style={{ flex: 1 }}>
@@ -37,17 +38,17 @@ export default function ParkedScreen() {
         <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
           {active && (
             <>
-              {fresh && <Celebrate until={active.until} now={now} />}
               <Countdown label={active.spot.label} start={new Date(active.ci.started_at)} end={active.until} now={now} />
-              {metered && <PayCard />}
-              <Reminder until={active.until} label={active.spot.label} now={now} />
+              {fresh && <Celebrate until={active.until} now={now} />}
+              {metered && !over && <PayCard />}
+              {!over && <Reminder until={active.until} label={active.spot.label} now={now} />}
             </>
           )}
           {parked && <CarCard parked={parked} />}
           {active ? (
             <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
               {checkOut.error && <ErrorText>{checkOut.error}</ErrorText>}
-              <Button kind="secondary" label="Check out" loading={checkOut.busy}
+              <Button kind={over ? 'primary' : 'secondary'} label="Check out" loading={checkOut.busy}
                 onPress={() => checkOut.run().then(back, () => {})} />
               <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>Auto check-out after 4 h.</T>
             </View>
@@ -93,7 +94,8 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
   );
 }
 
-const RING = 240, STROKE = 16;
+// ~30% of screen height so Check out stays near the fold on small phones; 240 cap on big ones.
+const RING = Math.min(240, Math.round(Dimensions.get('window').height * 0.3)), STROKE = Math.round(RING / 15);
 const clock = (ms: number) => {
   const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
   return `${h}:${String(m).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
@@ -106,10 +108,10 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
   const t = Math.max(now.getTime(), tick.getTime());
   const over = t >= end.getTime();
   const total = end.getTime() - start.getTime();
-  const left = over ? 1 : total > 0 ? Math.min(1, Math.max(0, (end.getTime() - t) / total)) : 0;
+  const left = over ? 0 : total > 0 ? Math.min(1, Math.max(0, (end.getTime() - t) / total)) : 0;
   const deg = left * 360;
   const field = over ? colors.pinNo : colors.hero;
-  const muted = over ? colors.pinNoTint : colors.onHeroMuted;
+  const muted = over ? colors.onHero : colors.onHeroMuted;
   const stroke = over ? colors.onHero : colors.highlight;
   const half = (side: 'right' | 'left', rot: number) => (
     <View style={[s.half, { left: side === 'right' ? RING / 2 : 0 }]}>
@@ -124,14 +126,14 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
   return (
     <View style={[s.hero, shared.shadow, { backgroundColor: field }]}>
       <T size="sm" bold color={muted} numberOfLines={2} style={s.center}>{over ? `Time's up • ${label}` : `Checked in • ${label}`}</T>
-      <View accessible accessibilityRole="header" style={{ alignItems: 'center' }}>
+      <View accessible accessibilityRole="header" accessibilityLiveRegion="assertive" style={{ alignItems: 'center' }}>
         <T size="lg" bold color={colors.onHero} style={s.center}>{over ? `Was due ${formatUntil(end, at)}` : "You're good until"}</T>
-        <T size="xxl" heavy color={colors.onHero} maxScale={1.3} style={s.center}>{over ? 'Move now' : formatUntil(end, at)}</T>
+        <T size="xxl" heavy color={colors.onHero} maxScale={1.3} numberOfLines={1} fit style={s.center}>{over ? 'Move now' : formatUntil(end, at)}</T>
       </View>
-      <View style={s.ringBox} accessibilityRole="progressbar"
+      <View accessible style={s.ringBox} accessibilityRole="progressbar"
         accessibilityLabel={over ? `Overdue by ${duration(at, end)}, move your car now` : `${duration(end, at)} left, move by ${formatUntil(end, at)}`}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(left * 100) }}>
-        <View style={[s.ring, { borderColor: over ? colors.pinNo : colors.heroTrack }]} />
+        <View style={[s.ring, { borderColor: over ? 'rgba(255,255,255,0.28)' : colors.heroTrack }]} />
         {half('right', Math.min(deg, 180))}
         {half('left', Math.max(0, deg - 180))}
         <View style={s.ringText}>
@@ -149,11 +151,11 @@ const PAY_ICONS = { EasyPark: require('../../assets/pay/easypark.jpg'), PayStay:
 function PayCard() {
   return (
     <Card>
-      <T bold>Pay for this spot</T>
-      <T size="sm" color={colors.textMuted}>This spot is metered. Use the app named on the meter or sign.</T>
-      <View style={{ flexDirection: 'row', gap: space(1) }}>
+      <T bold>Pay in a parking app</T>
+      <T size="sm" color={colors.textMuted}>This spot is metered. {"Use the app named on the meter or sign. Thesi isn't affiliated with these apps."}</T>
+      <View style={s.wrapRow}>
         {(['EasyPark', 'PayStay'] as const).map((name) => (
-          <Button key={name} kind="secondary" label={name} onPress={() => openPayApp(name)} style={{ flex: 1 }}
+          <Button key={name} kind="secondary" label={name} onPress={() => openPayApp(name)} style={s.wrapBtn}
             icon={<Image source={PAY_ICONS[name]} style={s.payIcon} accessible={false} />} />
         ))}
       </View>
@@ -214,9 +216,9 @@ function CarCard({ parked }: { parked: Parked }) {
       {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of where you parked" />}
       <T size="sm" color={colors.textMuted}>{`Saved on this phone only • ${formatUntil(new Date(parked.at))}`}</T>
       {error && <ErrorText>{error}</ErrorText>}
-      <View style={{ flexDirection: 'row', gap: space(1) }}>
-        <Button kind="secondary" label={parked.photo ? 'Retake photo' : 'Add photo'} onPress={photo} style={{ flex: 1 }} />
-        <Button label={mins ? `Walk back • ${mins} min` : 'Walk back'} style={{ flex: 1 }}
+      <View style={s.wrapRow}>
+        <Button kind="secondary" label={parked.photo ? 'Retake photo' : 'Add photo'} onPress={photo} style={s.wrapBtn} />
+        <Button label={mins ? `Walk back • ${mins} min` : 'Walk back'} style={s.wrapBtn}
           onPress={() => openDirections(parked, 'walk')} />
       </View>
     </Card>
@@ -224,7 +226,7 @@ function CarCard({ parked }: { parked: Parked }) {
 }
 
 const s = StyleSheet.create({
-  hero: { marginHorizontal: space(2), paddingVertical: space(3), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(1) },
+  hero: { marginHorizontal: space(2), paddingVertical: space(2.5), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(1) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
   ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(1) },
   ring: { position: 'absolute', top: 0, left: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: STROKE },
@@ -233,6 +235,9 @@ const s = StyleSheet.create({
   center: { alignSelf: 'stretch', textAlign: 'center' },
   ringText: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  // Two buttons side by side; at large font scale they stack full width instead of clipping.
+  wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
+  wrapBtn: { flexGrow: 1, flexBasis: 140 },
   payIcon: { width: 28, height: 28, borderRadius: radius.thumb },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.control, backgroundColor: colors.sunken },
 });

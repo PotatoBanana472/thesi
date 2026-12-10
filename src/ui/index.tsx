@@ -37,16 +37,19 @@ type TProps = {
   color?: string;
   numberOfLines?: number;
   maxScale?: number; // cap on system font scaling
+  fit?: boolean; // with numberOfLines: shrink (to 70%) instead of wrapping or truncating
   style?: StyleProp<TextStyle>;
   children: ReactNode;
 };
 
 /** The only text component: 4 sizes, 3 weights, tabular digits. */
-export function T({ size = 'md', bold, heavy, color = colors.text, numberOfLines, maxScale, style, children }: TProps) {
+export function T({ size = 'md', bold, heavy, color = colors.text, numberOfLines, maxScale, fit, style, children }: TProps) {
   return (
     <Text
       numberOfLines={numberOfLines}
       maxFontSizeMultiplier={maxScale}
+      adjustsFontSizeToFit={fit}
+      minimumFontScale={fit ? 0.7 : undefined}
       style={[{ fontSize: font[size], lineHeight: Math.round(font[size] * leading[size]), letterSpacing: tracking[size], fontFamily: family[heavy ? 'heavy' : bold ? 'bold' : 'regular'], color, fontVariant: ['tabular-nums'] }, style]}
     >
       {children}
@@ -89,9 +92,9 @@ export function Button({ label, icon, onPress, kind = 'primary', loading, disabl
     >
       {loading
         ? <ActivityIndicator color={primary ? colors.onHighlight : colors.text} />
-        : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5) }}>
+        : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5), flexShrink: 1 }}>
             {icon}
-            <T bold color={primary ? colors.onHighlight : colors.text}>{label}</T>
+            <T bold color={primary ? colors.onHighlight : colors.text} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</T>
           </View>}
     </Pressable>
   );

@@ -35,7 +35,7 @@ Thesi is crowdsourced parking information, not a payment app. It doesn't compete
 - Name: Thesi.
 - Contact: Thesi's public email only, never a personal address.
 - Never use the founder's name in the product or marketing.
-- Red is reserved for no stopping, clearway and can't-park.
+- Red is reserved for no stopping, clearway, can't-park, and overdue on the Parked! screen.
 
 ## Evidence on Hand
 - City of Melbourne open data (seed) and community posts.

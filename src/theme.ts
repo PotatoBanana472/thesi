@@ -1,5 +1,5 @@
 // Palette from the design canvas colour pass (2026-11-28), plus a dark scheme.
-// Red is reserved for no stopping, clearway and can't-park.
+// Red is reserved for no stopping, clearway, can't-park, and overdue on the Parked! screen.
 const light = {
   bg: '#F2F1EC',
   map: '#ECEBE6',
