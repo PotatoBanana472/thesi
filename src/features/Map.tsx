@@ -218,7 +218,8 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         onMapClick={onMapClick}
         // colorScheme alone is ignored by the legacy renderer, so dark mode also needs an explicit style.
         properties={{ isMyLocationEnabled: myLocation, mapStyleOptions: { json: scheme === 'dark' ? DARK_STYLE : LIGHT_STYLE } }}
-        uiSettings={{ myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false }}
+        // North-up only: rotating brought up Google's compass on top of the search bar.
+        uiSettings={{ myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false, compassEnabled: false, rotationGesturesEnabled: false }}
       />
     );
   }
