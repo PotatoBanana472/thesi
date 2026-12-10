@@ -64,6 +64,7 @@ export default function MapScreen() {
   const [legendSeen, setLegendSeen] = useState(() => !!localStorage.getItem(LEGEND_KEY));
   const dismissLegend = () => { localStorage.setItem(LEGEND_KEY, '1'); setLegendSeen(true); };
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchBottom, setSearchBottom] = useState(0);
   const [topH, setTopH] = useState(0); // top bar incl. toast + parked chip; the list starts below it
   const spots = useSpots(bbox);
   const requireAuth = useRequireAuth();
@@ -169,6 +170,7 @@ export default function MapScreen() {
         onMoving={onMoving}
         onPinPress={(id) => { haptic.select(); setSelected(Number(id)); }}
         onPress={() => setSelected(null)}
+        topInset={searchBottom}
       />
 
       {/* Map ↔ list: a short crossfade, no movement (toggled often). */}
@@ -188,7 +190,7 @@ export default function MapScreen() {
 
       <View style={[s.top, { paddingTop: insets.top + space(1) }]} pointerEvents="box-none"
         onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
-        <View style={[s.search, shared.shadow]}>
+        <View style={[s.search, shared.shadow]} onLayout={(e) => { const l = e.nativeEvent.layout; setSearchBottom(insets.top + space(1) + l.height); }}>
           <IconButton icon="search" label="Search" color={colors.textMuted} onPress={search} />
           <TextInput
             value={query}

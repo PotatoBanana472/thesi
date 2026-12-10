@@ -26,6 +26,8 @@ type Props = {
   /** True while the camera moves, false once it settles (same 300 ms debounce as onRegion). */
   onMoving?: (moving: boolean) => void;
   onPress?: (c: LatLng) => void;
+  /** Height covered by controls at the top: Google's compass sits below it. */
+  topInset?: number;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -102,7 +104,7 @@ function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'> & { more?: number
   return `data:image/svg+xml;base64,${btoa(svg)}`; // Android Glide rejects the ;utf8 form
 }
 
-export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onMoving, onPress, style }: Props) {
+export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onMoving, onPress, topInset = 0, style }: Props) {
   const apple = useRef<AppleMaps.MapView>(null);
   const google = useRef<GoogleMaps.MapView>(null);
   // Google Maps throws a native SecurityException if my-location is on without the permission.
@@ -218,8 +220,8 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         onMapClick={onMapClick}
         // colorScheme alone is ignored by the legacy renderer, so dark mode also needs an explicit style.
         properties={{ isMyLocationEnabled: myLocation, mapStyleOptions: { json: scheme === 'dark' ? DARK_STYLE : LIGHT_STYLE } }}
-        // North-up only: rotating brought up Google's compass on top of the search bar.
-        uiSettings={{ myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false, compassEnabled: false, rotationGesturesEnabled: false }}
+        uiSettings={{ myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false }}
+        contentPadding={{ top: topInset }} // keeps the compass (shown once rotated) under the search bar
       />
     );
   }
