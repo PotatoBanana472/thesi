@@ -97,7 +97,8 @@ export default function MapScreen() {
     return [...(spots.data ?? [])].sort((a, b) => rank(a) - rank(b)).map((sp) => {
       const v = verdicts.get(sp.id)!;
       const full = sp.occupied >= sp.approx_bays;
-      const c = sp.id === selected ? { fill: colors.accent, text: colors.onAccent }
+      // Selected is an ink plate: green now means 2 h+, so the accent can't mark selection.
+      const c = sp.id === selected ? { fill: colors.text, text: colors.bg }
         : !matches(v, now, need, freeOnly) ? { fill: colors.pinFull, text: colors.textMuted }
         : pinColor(pinMinutes(v, now), full);
       return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' • full' : ''), color: c.fill, textColor: c.text };

@@ -12,10 +12,16 @@ const light = {
   onAccent: '#FFFFFF',
   shadow: '#000000', // shadows and the photo viewer backdrop
 
-  accent: '#087F7A', // selected pin, countdown bar, switches
-  accentTint: '#DDF4F1', // hero card, bar track
-  accentInk: '#05524E', // big numbers on the tint
-  accentInkMuted: '#2F5F63',
+  // Premium pass (2026-12-11): Thesi green replaces teal as the accent, so green + sunflower carry the brand.
+  accent: '#1B6E45', // switches, spinners, active rule row, Parked! ring field
+  accentTint: '#DCEEE2',
+  accentInk: '#14532F',
+  accentInkMuted: '#3B6B4E',
+  // Parked! hero: a solid green field, sunflower ring, white type.
+  hero: '#1B6E45',
+  onHero: '#FFFFFF',
+  onHeroMuted: '#CFE8D9', // 5.0:1 on hero
+  heroTrack: '#12512F', // sunflower ring on it: 6.0:1
 
   // Direction B "warm" (2026-11-30): sunflower for primary buttons, selected map chips, the check-in card. Never a pin colour.
   highlight: '#FFCB47',
@@ -39,9 +45,9 @@ const light = {
   // Map chrome (search bar, map chips, locate button). Dark lifts it off the dark tiles with a lighter fill + edge.
   float: '#FFFFFF',
   floatEdge: '#DCDBD5', // hairline so white chrome doesn't melt into the pale map
-  // "Parked" pill on the map: must not read as a pin.
-  parked: '#DDF4F1',
-  onParked: '#05524E',
+  // "Parked" pill on the map: sunflower, so it can't read as a pin.
+  parked: '#FFCB47',
+  onParked: '#3A2A00',
 };
 
 const dark: typeof light = {
@@ -56,10 +62,14 @@ const dark: typeof light = {
   onAccent: '#FFFFFF',
   shadow: '#000000',
 
-  accent: '#0F8F8A',
-  accentTint: '#123533',
-  accentInk: '#9DE8E1',
-  accentInkMuted: '#7FC2BC',
+  accent: '#237A4E',
+  accentTint: '#1D3527',
+  accentInk: '#8FD9AE',
+  accentInkMuted: '#7DBF98',
+  hero: '#1D5E3E',
+  onHero: '#FFFFFF',
+  onHeroMuted: '#C2E0CE',
+  heroTrack: '#123F28',
 
   highlight: '#FFCB47',
   onHighlight: '#3A2A00',
@@ -81,8 +91,8 @@ const dark: typeof light = {
 
   float: '#2A2E32',
   floatEdge: '#474C51',
-  parked: '#0F8F8A', // solid accent; ink below is 4.7:1 on it
-  onParked: '#041413',
+  parked: '#FFCB47',
+  onParked: '#3A2A00',
 };
 
 // Read once at launch; theme.ts also runs under `node --test`, where react-native isn't loadable.
@@ -99,10 +109,10 @@ function isDark(): boolean {
 export const colors = isDark() ? dark : light;
 export const scheme = colors === dark ? 'dark' : 'light';
 
-export const font = { sm: 13, md: 16, lg: 20, xl: 28 } as const;
+export const font = { sm: 13, md: 16, lg: 20, xl: 28, xxl: 44 } as const;
 // Leading tightens and tracking goes negative as type grows; small text gets a little air. Checked on Android for clipped ascenders.
-export const leading = { sm: 1.35, md: 1.3, lg: 1.2, xl: 1.15 } as const;
-export const tracking = { sm: 0.1, md: 0, lg: -0.2, xl: -0.4 } as const;
+export const leading = { sm: 1.35, md: 1.3, lg: 1.2, xl: 1.15, xxl: 1.1 } as const;
+export const tracking = { sm: 0.1, md: 0, lg: -0.2, xl: -0.4, xxl: -0.8 } as const;
 // Overpass (Highway Gothic lineage: reads like road signage), loaded in _layout.tsx. One family per weight: Android ignores fontWeight on custom fonts.
 export const family = { regular: 'Overpass_400Regular', bold: 'Overpass_700Bold', heavy: 'Overpass_900Black' } as const;
 export const space = (n: number) => n * 8;

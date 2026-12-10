@@ -3,16 +3,16 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, LayoutAnimation, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { checkInUntil, errorText, openDirections, takePhoto, useCheckOutFlow } from '../features/actions.ts';
+import { checkInUntil, errorText, openDirections, openPayApp, takePhoto, useCheckOutFlow } from '../features/actions.ts';
 import { distanceM, walkMin } from '../geo.ts';
 import { useLocation } from '../hooks/useLocation.ts';
 import { cancelMoveCarReminder, hasMoveCarReminder, scheduleMoveCarReminder } from '../hooks/useNotifications.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.ts';
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
-import { duration, formatUntil, reminderAt } from '../rules.ts';
+import { duration, evaluate, formatUntil, reminderAt } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Card, ErrorText, Header, shared, StateView, T, verdictInk } from '../ui/index.tsx';
+import { Button, Card, ErrorText, Header, shared, StateView, T } from '../ui/index.tsx';
 
 export default function ParkedScreen() {
   const now = useNow();
@@ -26,6 +26,8 @@ export default function ParkedScreen() {
 
   const loading = ci.isLoading || (!!ci.data && spot.isLoading);
   const active = ci.data && spot.data ? { ci: ci.data, spot: spot.data, until: checkInUntil(ci.data, spot.data.rules) } : null;
+  const v = active && evaluate(active.spot.rules, now);
+  const metered = !!v && v.canPark && (v.metered || !!v.meterFrom);
 
   return (
     <View style={{ flex: 1 }}>
@@ -37,6 +39,7 @@ export default function ParkedScreen() {
             <>
               {fresh && <Celebrate until={active.until} now={now} />}
               <Countdown label={active.spot.label} start={new Date(active.ci.started_at)} end={active.until} now={now} />
+              {metered && <PayCard />}
               <Reminder until={active.until} label={active.spot.label} now={now} />
             </>
           )}
@@ -90,14 +93,14 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
   );
 }
 
-const RING = 220, STROKE = 14;
+const RING = 240, STROKE = 16;
 const clock = (ms: number) => {
   const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
   return `${h}:${String(m).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 };
 
-/** Hero card with the time-left ring, drawn clockwise from 12 o'clock. Plain Views: two clipped half-rings, no SVG dependency.
- *  Past the end it turns red (can't park any more) with a full ring and counts up. */
+/** Hero: the verdict in display type on a solid green field, with a sunflower time-left ring under it, drawn clockwise
+ *  from 12 o'clock. Plain Views: two clipped half-rings, no SVG dependency. Past the end the field turns red and counts up. */
 function Countdown({ label, start, end, now }: { label: string; start: Date; end: Date; now: Date }) {
   const tick = useNow(1000); // seconds only matter here; the rest of the screen keeps the 30 s tick
   const t = Math.max(now.getTime(), tick.getTime());
@@ -105,8 +108,9 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
   const total = end.getTime() - start.getTime();
   const left = over ? 1 : total > 0 ? Math.min(1, Math.max(0, (end.getTime() - t) / total)) : 0;
   const deg = left * 360;
-  const { bg, edge, ink, muted: inkMuted } = verdictInk(!over);
-  const stroke = over ? colors.pinNo : colors.accent;
+  const field = over ? colors.pinNo : colors.hero;
+  const muted = over ? colors.pinNoTint : colors.onHeroMuted;
+  const stroke = over ? colors.onHero : colors.highlight;
   const half = (side: 'right' | 'left', rot: number) => (
     <View style={[s.half, { left: side === 'right' ? RING / 2 : 0 }]}>
       <View style={[s.spin, { left: side === 'right' ? -RING / 2 : 0, transform: [{ rotate: `${rot}deg` }] }]}>
@@ -118,21 +122,42 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
   );
   const at = new Date(t);
   return (
-    <View style={[shared.hero, { backgroundColor: bg, borderColor: edge }]}>
-      <T size="sm" bold={over} color={inkMuted} numberOfLines={1}>{over ? `Time's up • ${label}` : `Checked in • ${label}`}</T>
+    <View style={[s.hero, shared.shadow, { backgroundColor: field }]}>
+      <T size="sm" bold color={muted} numberOfLines={2} style={s.center}>{over ? `Time's up • ${label}` : `Checked in • ${label}`}</T>
+      <View accessible accessibilityRole="header" style={{ alignItems: 'center' }}>
+        <T size="lg" bold color={colors.onHero} style={s.center}>{over ? `Was due ${formatUntil(end, at)}` : "You're good until"}</T>
+        <T size="xxl" heavy color={colors.onHero} maxScale={1.3} style={s.center}>{over ? 'Move now' : formatUntil(end, at)}</T>
+      </View>
       <View style={s.ringBox} accessibilityRole="progressbar"
         accessibilityLabel={over ? `Overdue by ${duration(at, end)}, move your car now` : `${duration(end, at)} left, move by ${formatUntil(end, at)}`}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(left * 100) }}>
-        <View style={[s.ring, { borderColor: colors.surface }]} />
+        <View style={[s.ring, { borderColor: over ? colors.pinNo : colors.heroTrack }]} />
         {half('right', Math.min(deg, 180))}
         {half('left', Math.max(0, deg - 180))}
         <View style={s.ringText}>
-          <T size="sm" color={inkMuted} style={s.center}>{over ? 'Overdue by' : 'Time left'}</T>
-          <T size="xl" heavy color={ink} style={{ fontVariant: ['tabular-nums'] }}>{clock(Math.abs(end.getTime() - t))}</T>
-          <T size="sm" color={inkMuted} style={s.center}>{over ? `Move now • was due ${formatUntil(end, at)}` : `Move by ${formatUntil(end, at)}`}</T>
+          <T size="xl" heavy color={colors.onHero} maxScale={1.2}>{clock(Math.abs(end.getTime() - t))}</T>
+          <T size="sm" bold color={muted} style={s.center}>{over ? 'overdue' : 'left'}</T>
         </View>
       </View>
     </View>
+  );
+}
+
+/** Metered now (or soon): Thesi doesn't take payment, so point to the apps that do.
+ *  A bay takes one or the other and our data doesn't say which, so the copy points to the sign. App icons from their Play listings. */
+const PAY_ICONS = { EasyPark: require('../../assets/pay/easypark.jpg'), PayStay: require('../../assets/pay/paystay.png') } as const;
+function PayCard() {
+  return (
+    <Card>
+      <T bold>Pay for this spot</T>
+      <T size="sm" color={colors.textMuted}>This spot is metered. Use the app named on the meter or sign.</T>
+      <View style={{ flexDirection: 'row', gap: space(1) }}>
+        {(['EasyPark', 'PayStay'] as const).map((name) => (
+          <Button key={name} kind="secondary" label={name} onPress={() => openPayApp(name)} style={{ flex: 1 }}
+            icon={<Image source={PAY_ICONS[name]} style={s.payIcon} accessible={false} />} />
+        ))}
+      </View>
+    </Card>
   );
 }
 
@@ -161,7 +186,7 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
           <T size="sm" color={colors.textMuted}>{at ? `${formatUntil(at, now)}, 10 min before` : 'Too late for a reminder'}</T>
         </View>
         <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Move-car reminder"
-          trackColor={{ true: colors.accent, false: colors.border }} />
+          trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
       </View>
       {error && <ErrorText>{error}</ErrorText>}
     </Card>
@@ -199,13 +224,15 @@ function CarCard({ parked }: { parked: Parked }) {
 }
 
 const s = StyleSheet.create({
+  hero: { marginHorizontal: space(2), paddingVertical: space(3), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(1) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
-  ringBox: { width: RING, height: RING, alignSelf: 'center', marginVertical: space(1) },
+  ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(1) },
   ring: { position: 'absolute', top: 0, left: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: STROKE },
   half: { position: 'absolute', top: 0, width: RING / 2, height: RING, overflow: 'hidden' },
   spin: { position: 'absolute', top: 0, width: RING, height: RING },
   center: { alignSelf: 'stretch', textAlign: 'center' },
   ringText: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  payIcon: { width: 28, height: 28, borderRadius: radius.thumb },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.control, backgroundColor: colors.sunken },
 });

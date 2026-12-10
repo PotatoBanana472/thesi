@@ -63,7 +63,7 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
       <View style={s.between}>
         <T bold>Anytime</T>
         <Switch value={anytime} onValueChange={(v) => { setError(null); setAnytime(v); }} accessibilityLabel="Anytime"
-          trackColor={{ true: colors.accent, false: colors.border }} />
+          trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
       </View>
       {!anytime && (
         <View style={s.times}>
@@ -85,7 +85,7 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
       <View style={s.between}>
         <T bold>Not on public holidays</T>
         <Switch value={r.public_holidays_excepted} onValueChange={(v) => set({ public_holidays_excepted: v })}
-          accessibilityLabel="Not on public holidays" trackColor={{ true: colors.accent, false: colors.border }} />
+          accessibilityLabel="Not on public holidays" trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
       </View>
 
       {error && <ErrorText>{error}</ErrorText>}

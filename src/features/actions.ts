@@ -29,6 +29,18 @@ export function openDirections(to: { lat: number; lng: number }, mode: 'walk' | 
   Linking.openURL(directionsUrl(to, mode, Platform.OS === 'ios')).catch(() => Alert.alert("Couldn't open maps."));
 }
 
+// Thesi doesn't take payment: metered spots hand off to the paid apps. The store page shows "Open" when the app is installed.
+export const PAY_APPS = {
+  EasyPark: { android: 'net.easypark.android', ios: 'id449594317' },
+  PayStay: { android: 'au.com.paystay', ios: 'id879997168' },
+} as const;
+
+export function openPayApp(name: keyof typeof PAY_APPS) {
+  const app = PAY_APPS[name];
+  const url = Platform.OS === 'ios' ? `https://apps.apple.com/au/app/${app.ios}` : `https://play.google.com/store/apps/details?id=${app.android}`;
+  Linking.openURL(url).catch(() => Alert.alert(`Couldn't open ${name}.`));
+}
+
 // ---------- auth ----------
 
 /** Returns a guard: true if signed in, otherwise opens sign-in and returns false. */
