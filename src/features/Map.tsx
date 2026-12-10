@@ -84,7 +84,7 @@ function pillSvg(p: Pick<Pin, 'label' | 'color' | 'textColor'> & { more?: number
     return `data:image/svg+xml;base64,${btoa(dot)}`;
   }
   // Spots hidden under this one show as sign plates stacked behind it (one or two, offset up-right), not a second number in the label.
-  const stack = Math.min(p.more ?? 0, 1), o = 3; // one plate behind = "more here, tap to zoom"; two read as texture in the CBD
+  const stack = Math.min(p.more ?? 0, 1), o = 3; // one plate behind = "more here"; two read as texture in the CBD
   const w = pillWidth(p.label), h = PILL_H, ww = w + stack * o, hh = h + stack * o;
   // Android Glide sizes the bitmap from the viewBox, not width/height, so the scale lives in the viewBox + transform.
   const W = ww * PIN_SCALE, H = hh * PIN_SCALE;
@@ -145,12 +145,13 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     }
   }, [pins]);
 
-  // A "+N" pin zooms in to split its stack; a lone pin selects. ponytail: +2 per tap, a dense stack may take two taps.
+  // Any pin opens its sheet at once; a stacked pin also nudges the zoom so the spots behind it split apart.
   const pinPress = (id: string | undefined) => {
     const p = pins.find((q) => q.id === id);
     if (!p) return;
-    if (!p.more) { onPinPress?.(p.id); return; }
-    const pos = { coordinates: toCoords(p), zoom: zoomNow + 2 };
+    onPinPress?.(p.id);
+    if (!p.more) return;
+    const pos = { coordinates: toCoords(p), zoom: zoomNow + 1 };
     apple.current?.setCameraPosition(pos);
     google.current?.setCameraPosition({ ...pos, duration: 300 });
   };
