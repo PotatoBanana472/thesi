@@ -174,7 +174,7 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, 
 - **Search slab and map chrome**: `float` (ink in dark, white in light) fill with a `float-edge` painted outline.
 - **Sign glyph** (`SignGlyph`): 40x48 plate, 2 dp edge, "P" or the stay length; prohibitions are a ring with a 45-degree slash. The glyph mirrors a physical sign, so its text does not scale.
 - **Map pin plate** (`Map.tsx`, SVG, Android): asphalt plate with 7 dp corners, a 2 dp edge and a 5 px painted kerb stripe in the tone colour; stencil is the label upper-cased, 13 px bold. Selected pin inverts to a solid tone fill with its paired text. A bare label-less pin is a tone block (3 dp corners) with an ink edge.
-- **Kerb line** (`Map.tsx`, both platforms): at street zoom (16+) an official spot is its painted kerb, a 5 dp line in the tone colour over a 1.5 dp ink casing each side (so white reads on concrete); 7 dp when selected. Only the selected spot also shows its plate with the count. Zoomed out, every spot is a tone block.
+- **Kerb line** (`Map.tsx`, both platforms): at street zoom (16+) an official spot is its painted kerb, a 7 dp line in the tone colour over a 2 dp ink casing each side (so white reads on concrete); 9 dp when selected. Only the selected spot also shows its plate with the count. Zoomed out, every spot is a tone block.
 - **FreeCount** (`SpotSheet.tsx`): the 84 px count + word, an "A stay ends around HH:MM" line, a 10 dp count bar (green = free share, `line` = taken, 2 dp gap), and a mono key ("NOW ~3 FREE OF ~8" / "FROM LOGGED STAYS").
 - **StayPicker**: "How long are you staying?" with wrapping chips; one tap logs the stay.
 - **Verdict plate**: square block tinted `accent-tint` or `no-tint` with a matching edge, beside the sign glyph.
