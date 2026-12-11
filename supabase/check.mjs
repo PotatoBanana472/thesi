@@ -140,7 +140,7 @@ await fails(importAs('anon', [off('com:1:1', [METER])]), /permission denied/)
 assert.deepEqual(await importAs('service_role', [off('com:1:1', [METER]), off('com:2:1', [METER])]), { upserted: 2, removed: 0 })
 const offCard = (await as(null, `select * from public.spots_in_bbox(144.96, -37.80, 144.97, -37.79)`))[0].spots_in_bbox
 assert.equal(offCard.official, true)
-assert.equal(offCard.created_by, null)
+assert.equal('created_by' in offCard, false, 'poster id never sent (0008)')
 assert.equal(offCard.rules.length, 1)
 const first = await status('com:1:1')
 await db.query(`update public.spots set status = 'hidden' where official_ref = 'com:1:1'`) // hidden by votes
@@ -166,5 +166,38 @@ await importAs('service_role', [off('com:1:1', [METER]), off('com:2:1', [METER])
 const priced = (await as(B, `select public.get_spot($1) c`, [meterId]))[0].c
 assert.equal(priced.price_cents_per_hour, 320, 'price survives import')
 assert.ok(priced.price_reported_at)
+
+// stays, capacity, car-park fullness (0009)
+const cardOf = async (sid, uid = null) => (await as(uid, `select public.get_spot($1) g`, [sid]))[0].g
+const [{ create_spot: park }] = await as(C, `select public.create_spot('Station car park', $1, $2, 300::smallint, null, $3::jsonb, 'car_park')`,
+  [LYGON.lat, LYGON.lng, rules])
+assert.equal((await cardOf(park)).kind, 'car_park')
+await fails(as(B, `select * from public.check_in($1, $2, $3, 5)`, [park, LYGON.lat, LYGON.lng]), /stay between/)
+const [stay] = await as(B, `select * from public.check_in($1, $2, $3, 60)`, [park, LYGON.lat + 0.003, LYGON.lng]) // 330 m: ok for a car park
+const mins = (r) => Math.round((new Date(r.expires_at) - new Date(r.started_at)) / 60000)
+assert.equal(mins(stay), 60)
+assert.equal((await cardOf(park)).next_free_at, null, 'one stay: no end time shown')
+await as(C, `select * from public.check_in($1, $2, $3, 90)`, [park, LYGON.lat, LYGON.lng])
+const nf = new Date((await cardOf(park)).next_free_at)
+assert.equal(nf.getTime() % (15 * 60000), 0, 'rounded to 15 min')
+assert.ok(nf >= new Date(stay.expires_at))
+assert.equal(mins((await as(B, `select * from public.extend_stay(30)`))[0]), 90)
+await fails(as(D, `select * from public.extend_stay(30)`), /No stay/)
+await fails(as(B, `select * from public.extend_stay(600)`), /extend by/)
+// capacity: median of poster + corrections
+await as(B, `select public.estimate_capacity($1, 200::smallint)`, [park])
+await as(C, `select public.estimate_capacity($1, 220::smallint)`, [park])
+assert.equal((await cardOf(park)).approx_bays, 220)
+await as(C, `select public.estimate_capacity($1, 260::smallint)`, [park]) // re-estimate replaces
+assert.equal((await cardOf(park)).approx_bays, 260)
+await fails(as(null, `select public.estimate_capacity($1, 5::smallint)`, [park]), /permission denied/)
+// fullness: car parks only, nearby, latest wins
+assert.equal((await cardOf(park)).fullness, null)
+await fails(as(B, `select public.report_fullness($1, 2::smallint, -37.81, 144.96)`, [park]), /within 500 m/)
+await fails(as(B, `select public.report_fullness($1, 2::smallint, $2, $3)`, [id2, LYGON.lat, LYGON.lng]), /within 500 m/, 'kerb spot')
+await as(B, `select public.report_fullness($1, 1::smallint, $2, $3)`, [park, LYGON.lat, LYGON.lng])
+await as(C, `select public.report_fullness($1, 3::smallint, $2, $3)`, [park, LYGON.lat, LYGON.lng])
+assert.equal((await cardOf(park)).fullness.level, 3)
+await fails(as(B, `select public.report_fullness($1, 4::smallint, $2, $3)`, [park, LYGON.lat, LYGON.lng]), /check constraint/)
 
 console.log('all database checks passed')

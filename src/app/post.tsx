@@ -1,4 +1,4 @@
-// Post a spot: sign photo, pin, label, bays, the sign's rules.
+// Post a spot: kerb or car park, sign photo, pin, label, roughly how many spaces, the sign's rules.
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -10,10 +10,10 @@ import { NEW_RULE, RuleEditor } from '../features/RuleEditor.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { bboxOf, distanceLabel, distanceM } from '../geo.ts';
 import { haptic } from '../haptics.ts';
-import { useCreateSpot, useSession, useSpots } from '../queries.ts';
+import { useCreateSpot, useSession, useSpots, type SpotKind } from '../queries.ts';
 import { formatRule, sortRules, type Rule } from '../rules.ts';
-import { colors, radius, space } from '../theme.ts';
-import { Button, Card, ErrorText, Header, IconButton, Input, RuleRow, shared, SpotName, T } from '../ui/index.tsx';
+import { colors, PAINT, radius, rule, space } from '../theme.ts';
+import { Button, Card, Chip, ErrorText, Header, IconButton, Input, RuleRow, shared, SpotName, T } from '../ui/index.tsx';
 
 const MAX_RULES = 10;
 
@@ -27,7 +27,11 @@ export default function PostScreen() {
   const [guessed, setGuessed] = useState(false); // no location: pin starts in the CBD and must be moved
   const [mapOpen, setMapOpen] = useState(false);
   const [label, setLabel] = useState('');
+  const [kind, setKind] = useState<SpotKind>('kerb');
   const [bays, setBays] = useState(4);
+  // Car parks are counted in tens; a kerb stretch holds at most 50.
+  const step = kind === 'car_park' ? 10 : 1;
+  const maxBays = kind === 'car_park' ? 2000 : 50;
   const [rules, setRules] = useState<Rule[]>([]);
   const [editing, setEditing] = useState<number | 'new' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,7 +53,7 @@ export default function PostScreen() {
     ? nearby.map((sp) => ({ sp, m: distanceM(pin, sp) })).sort((a, b) => a.m - b.m).slice(0, 3)
     : [];
 
-  const pins = pin ? [{ id: 'new', ...pin, label: 'Here', color: colors.accent, textColor: colors.onAccent }] : [];
+  const pins = pin ? [{ id: 'new', ...pin, label: 'HERE', plate: PAINT.yellow, text: PAINT.ink, kerb: PAINT.yellow }] : [];
 
   if (mapOpen && pin) {
     return (
@@ -75,7 +79,7 @@ export default function PostScreen() {
     setBusy(true);
     try {
       const path = photo ? await uploadSignPhoto(photo, userId) : null;
-      const id = await create.mutateAsync({ label: name, lat: pin.lat, lng: pin.lng, approxBays: bays, signPhotoPath: path, rules });
+      const id = await create.mutateAsync({ label: name, lat: pin.lat, lng: pin.lng, approxBays: bays, signPhotoPath: path, rules, kind });
       router.replace({ pathname: '/spot/[id]', params: { id: String(id) } });
     } catch (e) {
       setError(errorText(e));
@@ -95,7 +99,7 @@ export default function PostScreen() {
         <View style={s.tiles}>
           <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Retake sign photo' : 'Photograph the sign'}
             onPress={pickPhoto} style={s.tile}>
-            {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <T color={colors.textMuted}>Sign photo</T>}
+            {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <T color={colors.textMuted}>Add sign photo</T>}
           </Pressable>
           <View style={s.tile}>
             {pin
@@ -109,15 +113,23 @@ export default function PostScreen() {
         </View>
 
         <Card>
+          <T bold>What is it?</T>
+          <View style={s.stepper}>
+            <Chip label="Kerb" selected={kind === 'kerb'} onPress={() => { setKind('kerb'); setBays((b) => Math.min(50, b)); }} />
+            <Chip label="Car park" selected={kind === 'car_park'} onPress={() => { setKind('car_park'); setBays((b) => Math.max(b, 20)); }} />
+          </View>
           <T bold>Name</T>
-          <Input value={label} onChangeText={setLabel} maxLength={120} placeholder="e.g. Rathdowne St, east side, near Faraday"
+          <Input value={label} onChangeText={setLabel} maxLength={120} placeholder={kind === 'car_park' ? 'e.g. Box Hill station car park' : 'e.g. Rathdowne St, east side, near Faraday'}
             accessibilityLabel="Spot name" />
-          <View style={s.between}>
-            <T bold>Bays (about)</T>
+          <View style={[s.between, { marginTop: space(1.5) }]}>
+            <View style={{ flex: 1 }}>
+              <T bold>Spaces, roughly</T>
+              <T size="sm" color={colors.textMuted}>Your best guess. Others can correct it.</T>
+            </View>
             <View style={s.stepper}>
-              <IconButton icon="minus" label="Fewer bays" onPress={() => setBays((b) => Math.max(1, b - 1))} />
-              <T size="lg" bold>{String(bays)}</T>
-              <IconButton icon="plus" label="More bays" onPress={() => setBays((b) => Math.min(50, b + 1))} />
+              <IconButton icon="minus" label="Fewer spaces" onPress={() => setBays((b) => Math.max(1, b - step))} />
+              <T size="lg" heavy mono>{String(bays)}</T>
+              <IconButton icon="plus" label="More spaces" onPress={() => setBays((b) => Math.min(maxBays, b + step))} />
             </View>
           </View>
         </Card>
@@ -132,7 +144,7 @@ export default function PostScreen() {
             <View key={i} style={s.between}>
               <View style={{ flex: 1 }}><RuleRow rule={r} /></View>
               <Pressable accessibilityRole="button" accessibilityLabel="Edit rule" hitSlop={8} onPress={() => setEditing(i)} style={s.edit}>
-                <T size="sm" bold color={colors.accent}>Edit</T>
+                <T size="sm" bold color={colors.accentInk}>Edit</T>
               </Pressable>
             </View>
           ))}
@@ -174,11 +186,11 @@ export default function PostScreen() {
 const s = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: space(1), paddingHorizontal: space(2), paddingTop: space(1) },
   tile: {
-    flex: 1, height: 136, borderRadius: radius.card, backgroundColor: colors.sunken, overflow: 'hidden',
+    flex: 1, height: 136, borderRadius: radius.card, backgroundColor: colors.sunken, overflow: 'hidden', borderWidth: rule, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center',
   },
   movePin: {
-    position: 'absolute', bottom: space(1), minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.button,
+    position: 'absolute', bottom: space(1), right: space(1), minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.button,
     backgroundColor: colors.surface, justifyContent: 'center',
   },
   note: { position: 'absolute', top: 0, left: 0, right: 0, padding: space(1), backgroundColor: colors.surface },

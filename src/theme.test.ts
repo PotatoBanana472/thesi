@@ -1,11 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { colors, pinColor } from './theme.ts'
+import { PAINT, paint } from './theme.ts'
 
-test('pinColor buckets', () => {
-  assert.equal(pinColor(null, false).fill, colors.pinNoTint)
-  assert.equal(pinColor(240, true).fill, colors.pinFull)
-  assert.deepEqual(pinColor(120, false), { fill: colors.pinLong, text: colors.onAccent })
-  assert.equal(pinColor(90, false).fill, colors.surface)
-  assert.deepEqual(pinColor(45, false), { fill: colors.pinShort, text: colors.onAccent })
+test('paint: one paint per tone; red gets white text and a lighter ink on asphalt', () => {
+  assert.equal(paint('free').fill, PAINT.green)
+  assert.equal(paint('soon').text, PAINT.ink)
+  assert.deepEqual(paint('no'), { fill: PAINT.red, text: PAINT.white, ink: '#F2766B' })
 })

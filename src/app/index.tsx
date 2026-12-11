@@ -1,4 +1,4 @@
-// Map home: search, pins coloured by how long you could park now, sheet for the selected spot.
+// Map home: search, kerbs painted by how free they are (from logged stays), sheet for the selected spot.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, BackHandler, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -12,27 +12,26 @@ import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
 import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
+import { freeState, longEnough, type Free, type Tone } from '../free.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
-import { colors, family, font, pinColor, radius, space } from '../theme.ts';
+import { colors, family, font, paint, PAINT, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, shared, SpotRow, StateView, T } from '../ui/index.tsx';
 import { SymbolView } from 'expo-symbols';
 import 'expo-sqlite/localStorage/install';
 
-/** Minutes you could park now for pin colour; null = can't park. Metered with no limit reads as 1 h (white). */
-function pinMinutes(v: Verdict, now: Date): number | null {
+/** Minutes the sign lets you stay from now; null = can't park, Infinity = no limit. */
+function minutesLeft(v: Verdict, now: Date): number | null {
   if (!v.canPark) return null;
-  if (!v.until) return v.metered ? 60 : Infinity;
-  return (v.until.getTime() - now.getTime()) / 60_000;
+  return v.until ? (v.until.getTime() - now.getTime()) / 60_000 : Infinity;
 }
 
-/** "How long do you need?" chips: pins with less time than this dim. Metered with no limit counts as unlimited here. */
-const NEEDS = [{ label: '30m+', min: 30 }, { label: '1h+', min: 60 }, { label: '2h+', min: 120 }, { label: '4h+', min: 240 }];
-const meetsNeed = (v: Verdict, now: Date, need: number | null) =>
-  need === null || (v.canPark && (v.until === null || pinMinutes(v, now)! >= need));
-/** "Free" chip: no meter active right now. Can't-park pins never match. */
-const matches = (v: Verdict, now: Date, need: number | null, freeOnly: boolean) =>
-  meetsNeed(v, now, need) && (!freeOnly || (v.canPark && !v.metered));
+/** "I need N hours": spots that can't give you that long are hidden, not dimmed. */
+const NEEDS = [1, 2, 3, 4].map((h) => ({ label: `${h} h`, min: h * 60 }));
+const matches = (v: Verdict, now: Date, need: number | null, noMeter: boolean) =>
+  longEnough(minutesLeft(v, now), need) && (!noMeter || (v.canPark && !v.metered));
+/** Declutter order after the selected pin: free spots never hide under full or no-park ones. */
+const RANK: Record<Tone, number> = { free: 1, soon: 2, full: 3, no: 4 };
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -47,9 +46,9 @@ export default function MapScreen() {
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [need, setNeed] = useState<number | null>(null); // minutes; null = show all
-  const [freeOnly, setFreeOnly] = useState(false);
+  const [noMeter, setNoMeter] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterLabel = [NEEDS.find((n) => n.min === need)?.label, freeOnly && 'Free'].filter(Boolean).join(' • ');
+  const filterLabel = [need !== null && `Need ${need / 60} h`, noMeter && 'No meter'].filter(Boolean).join(' • ');
 
   // Controls under the search bar fade out while the map pans and come back when it settles.
   const [moving, setMoving] = useState(false);
@@ -84,33 +83,34 @@ export default function MapScreen() {
     return () => sub.remove();
   }, [filterOpen, listOpen, selected]));
 
-  const verdicts = useMemo(() => {
-    const m = new globalThis.Map<number, Verdict>();
-    for (const sp of data ?? []) m.set(sp.id, evaluate(sp.rules, now));
+  const states = useMemo(() => {
+    const m = new globalThis.Map<number, { v: Verdict; f: Free }>();
+    for (const sp of data ?? []) { const v = evaluate(sp.rules, now); m.set(sp.id, { v, f: freeState(sp, v.canPark, now) }); }
     return m;
   }, [data, now]);
 
-  // Order = declutter priority: selected first (never hidden), then parkable before can't-park,
-  // so a red pill never hides green ones nearby. Stable sort keeps the server's nearest-first order within each.
-  // Pins that miss the need/cost filters dim and rank last, so they never hide a match.
+  // Filters hide spots (the selected one stays so its sheet keeps a pin under it).
+  const shown = useMemo(() => (data ?? []).filter((sp) => sp.id === selected || matches(states.get(sp.id)!.v, now, need, noMeter)),
+    [data, states, selected, now, need, noMeter]);
+
+  // Unselected: a dark plate with the paint as kerb and stencil. Selected: the plate fills with the paint.
   const pins: Pin[] = useMemo(() => {
-    const rank = (sp: SpotCard) => {
-      const v = verdicts.get(sp.id)!;
-      return sp.id === selected ? 0 : !matches(v, now, need, freeOnly) ? 3 : v.canPark ? 1 : 2;
-    };
-    return [...(data ?? [])].sort((a, b) => rank(a) - rank(b)).map((sp) => {
-      const v = verdicts.get(sp.id)!;
-      const full = sp.occupied >= sp.approx_bays;
-      // Selected is an ink plate: green now means 2 h+, so the accent can't mark selection.
-      const c = sp.id === selected ? { fill: colors.text, text: colors.bg }
-        : !matches(v, now, need, freeOnly) ? { fill: colors.pinFull, text: colors.textMuted }
-        : pinColor(pinMinutes(v, now), full);
-      return { id: String(sp.id), lat: sp.lat, lng: sp.lng, label: pinLabel(v, now) + (full ? ' • full' : ''), color: c.fill, textColor: c.text };
+    const rank = (sp: SpotCard) => (sp.id === selected ? 0 : RANK[states.get(sp.id)!.f.tone]);
+    return [...shown].sort((a, b) => rank(a) - rank(b)).map((sp) => {
+      const { v, f } = states.get(sp.id)!;
+      const p = paint(f.tone);
+      const sel = sp.id === selected;
+      return {
+        id: String(sp.id), lat: sp.lat, lng: sp.lng,
+        label: f.tone === 'no' ? pinLabel(v, now) : f.label,
+        plate: sel ? p.fill : PAINT.ink, text: sel ? p.text : p.ink, kerb: p.fill,
+      };
     });
-  }, [data, verdicts, selected, now, need, freeOnly]);
+  }, [shown, states, selected, now]);
 
   // Same spots as the pins, nearest the map centre first: the screen-reader path to every spot.
-  const nearby = useMemo(() => [...(data ?? [])].sort((a, b) => distanceM(center, a) - distanceM(center, b)), [data, center]);
+  const nearby = useMemo(() => [...shown].sort((a, b) => distanceM(center, a) - distanceM(center, b)), [shown, center]);
+  const allFiltered = !!data?.length && shown.length === 0;
 
   const spot: SpotCard | undefined = data?.find((sp) => sp.id === selected);
 
@@ -158,9 +158,9 @@ export default function MapScreen() {
     if (c) map.current?.moveTo(c);
   }
 
-  async function onCheckIn() {
+  async function onCheckIn(minutes: number) {
     if (!spot || !requireAuth()) return;
-    if (await checkIn.run(spot)) router.push('/parked?new=1');
+    if (await checkIn.run(spot, minutes)) router.push('/parked?new=1');
   }
 
   return (
@@ -179,7 +179,7 @@ export default function MapScreen() {
 
       {/* Map ↔ list: a short crossfade, no movement (toggled often). */}
       <Appear show={listOpen} inMs={150} outMs={150} style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: topH }]}>
-          <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && 'No spots in this area. Move the map or search a street.'}>
+          <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && (allFiltered ? 'No spots here fit your filters.' : 'No spots in this area. Move the map or search a street.')}>
             <FlatList
               data={nearby}
               keyExtractor={(sp) => String(sp.id)}
@@ -194,7 +194,7 @@ export default function MapScreen() {
 
       <View style={[s.top, { paddingTop: insets.top + space(1) }]} pointerEvents="box-none"
         onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
-        <View style={[s.search, shared.shadow]} onLayout={(e) => { const l = e.nativeEvent.layout; setSearchBottom(insets.top + space(1) + l.height); }}>
+        <View style={[s.search, shared.edge]} onLayout={(e) => { const l = e.nativeEvent.layout; setSearchBottom(insets.top + space(1) + l.height); }}>
           <IconButton icon="search" label="Search" color={colors.textMuted} onPress={search} />
           <TextInput
             value={query}
@@ -214,8 +214,8 @@ export default function MapScreen() {
           <IconButton icon="account" label="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')} />
         </View>
         {/* Grows out of the filter button (top right); exits faster than it enters. */}
-        <Appear show={panelShown} presence={panel} scale={0.97} y={-4} style={[s.panel, shared.shadow, { transformOrigin: 'top right' }]}>
-            <T size="sm" bold>How long do you need?</T>
+        <Appear show={panelShown} presence={panel} scale={0.97} y={-4} style={[s.panel, shared.edge, { transformOrigin: 'top right' }]}>
+            <T size="sm" bold>I need at least</T>
             <View style={s.needs}>
               <Chip label="Any" selected={need === null} onPress={() => setNeed(null)} color={need === null ? colors.accentInk : colors.text} />
               {NEEDS.map((n) => (
@@ -223,10 +223,10 @@ export default function MapScreen() {
               ))}
             </View>
             <View style={s.panelFoot}>
-              <Chip label="Free only" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} />
+              <Chip label="No meter" selected={noMeter} onPress={() => setNoMeter((f) => !f)} color={noMeter ? colors.accentInk : colors.text} />
               <Pressable accessibilityRole="button" hitSlop={8} style={s.link}
                 onPress={() => { setFilterOpen(false); setSelected(null); setLegendSeen(false); }}>
-                <T size="sm" bold color={colors.accentInk}>Pin colours</T>
+                <T size="sm" bold color={colors.accentInk}>What the colours mean</T>
               </Pressable>
               <Button label="Done" kind="secondary" onPress={() => setFilterOpen(false)} style={{ paddingHorizontal: space(3) }} />
             </View>
@@ -237,26 +237,26 @@ export default function MapScreen() {
           {!listOpen && !panel.mounted && filterLabel && (
             <View style={s.needs}>
               <Chip floating selected label={filterLabel} onPress={() => setFilterOpen(true)} />
-              <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setFreeOnly(false); }} style={[s.clear, shared.shadow]} />
+              <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setNoMeter(false); }} style={[s.clear, shared.edge]} />
             </View>
           )}
           <ParkedChip userId={userId} now={now} />
         </Animated.View>
         {/* Status drops in from under the search bar and fades out faster than it came. */}
         <Appear show={spots.isLoading && !listOpen} y={-8}>
-          <View style={[s.loading, shared.shadow]} accessibilityRole="progressbar" accessibilityLabel="Loading spots">
+          <View style={[s.loading, shared.edge]} accessibilityRole="progressbar" accessibilityLabel="Loading spots">
             <ActivityIndicator size="small" color={colors.accent} />
             <T size="sm" color={colors.textMuted}>Loading spots…</T>
           </View>
         </Appear>
-        <Appear show={!listOpen && !spots.isFetching && !spots.error && data?.length === 0} y={-8}>
-          <View style={[s.loading, shared.shadow]} accessibilityLiveRegion="polite">
-            <T size="sm" color={colors.textMuted}>No spots in view. Zoom out or search a street.</T>
+        <Appear show={!listOpen && !spots.isFetching && !spots.error && (data?.length === 0 || allFiltered)} y={-8}>
+          <View style={[s.loading, shared.edge]} accessibilityLiveRegion="polite">
+            <T size="sm" color={colors.textMuted}>{allFiltered ? 'No spots here fit your filters.' : 'No spots in view. Zoom out or search a street.'}</T>
           </View>
         </Appear>
         <Appear show={!!toast && toast !== hiddenToast} y={-8} style={{ alignSelf: 'stretch' }}>
           <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityHint="Tap to dismiss"
-            onPress={() => setHiddenToast(toast)} style={[s.toast, shared.shadow]}>
+            onPress={() => setHiddenToast(toast)} style={[s.toast, shared.edge]}>
             <T size="sm">{lastToast}</T>
           </Pressable>
         </Appear>
@@ -269,13 +269,13 @@ export default function MapScreen() {
         {!legendSeen && !spot && !listOpen && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           {(!spot || listOpen) && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Post a spot" style={({ pressed }) => [s.pill, shared.shadow, pressedStyle(pressed)]}
+            <Pressable accessibilityRole="button" accessibilityLabel="Post a spot" style={({ pressed }) => [s.pill, shared.edge, pressedStyle(pressed)]}
               onPress={() => { if (requireAuth()) router.push('/post'); }}>
               <SymbolView name={ICONS.plus} size={22} tintColor={colors.onHighlight} />
               <T bold color={colors.onHighlight}>Post a spot</T>
             </Pressable>
           )}
-          {!listOpen && <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.shadow, { marginLeft: 'auto' }]} />}
+          {!listOpen && <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.edge, { marginLeft: 'auto' }]} />}
         </View>
       </Animated.View>
       {sheet.mounted && sheetSpot && (
@@ -283,7 +283,7 @@ export default function MapScreen() {
           style={[s.sheet, listOpen && { display: 'none' }, reduce ? { opacity: sheet.v } : { transform: [{ translateY: slide }] }]}>
           <SpotSheet
             spot={sheetSpot}
-            verdict={verdicts.get(sheetSpot.id) ?? evaluate(sheetSpot.rules, now)}
+            verdict={states.get(sheetSpot.id)?.v ?? evaluate(sheetSpot.rules, now)}
             now={now}
             here={coords}
             checkingIn={checkIn.busy}
@@ -299,12 +299,11 @@ export default function MapScreen() {
 }
 
 const LEGEND_KEY = 'legendSeen';
-const LEGEND = [
-  { c: pinColor(120, false), sample: '2P', text: '2 h or more' },
-  { c: pinColor(90, false), sample: '15:30', text: '1 to 2 h' },
-  { c: pinColor(30, false), sample: '14:30', text: 'Under 1 h' },
-  { c: pinColor(120, true), sample: '18:00 • full', text: 'Drivers say it\'s full' },
-  { c: pinColor(null, false), sample: 'No stopping', text: 'Can\'t park now' },
+const LEGEND: { tone: Tone; sample: string; text: string }[] = [
+  { tone: 'free', sample: '~3 FREE', text: 'Spaces free now' },
+  { tone: 'soon', sample: 'FREE 14:30', text: 'Full, a stay ends soon' },
+  { tone: 'full', sample: 'FULL', text: 'Full for now' },
+  { tone: 'no', sample: 'NO STOPPING', text: "Can't park now" },
 ];
 
 /** What pin colours mean. Shown once on the map as a card; the list keeps a compact key (its rows already say the time). */
@@ -313,7 +312,7 @@ function Legend({ onDismiss, compact }: { onDismiss?: () => void; compact?: bool
     <View style={s.keyRow} accessibilityLabel={`Pin colours: ${LEGEND.map((l) => l.text).join(', ')}`}>
       {LEGEND.map((l) => (
         <View key={l.text} style={s.keyItem}>
-          <View style={[s.keyDot, { backgroundColor: l.c.fill, borderColor: l.c.text }]} />
+          <View style={[s.keyDot, { backgroundColor: paint(l.tone).fill }]} />
           <T size="sm" color={colors.textMuted}>{l.text}</T>
         </View>
       ))}
@@ -321,11 +320,11 @@ function Legend({ onDismiss, compact }: { onDismiss?: () => void; compact?: bool
   );
   return (
     <Card>
-      <T bold>Pins show the time limit, or when you must move by</T>
+      <T bold>Roughly how many spaces are free, from stays drivers log</T>
       {LEGEND.map((l) => (
         <View key={l.text} style={s.legendRow}>
-          <View style={[s.swatch, { backgroundColor: l.c.fill, borderColor: l.c.text }]}>
-            <T size="sm" bold color={l.c.text}>{l.sample}</T>
+          <View style={[s.swatch, { borderBottomColor: paint(l.tone).fill }]}>
+            <T size="sm" heavy color={paint(l.tone).ink}>{l.sample}</T>
           </View>
           <T size="sm" color={colors.textMuted}>{l.text}</T>
         </View>
@@ -343,8 +342,8 @@ function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
   const until = checkInUntil(ci, spot.data.rules);
   const over = now >= until;
   return (
-    <Pressable accessibilityRole="button" style={({ pressed }) => [s.parked, over && { backgroundColor: colors.pinNo }, pressedStyle(pressed)]} onPress={() => router.push('/parked')}>
-      <T size="sm" bold color={over ? colors.onAccent : colors.onParked}>
+    <Pressable accessibilityRole="button" style={({ pressed }) => [s.parked, over && { backgroundColor: PAINT.red }, pressedStyle(pressed)]} onPress={() => router.push('/parked')}>
+      <T size="sm" bold color={over ? PAINT.white : colors.onParked}>
         {over ? `Overdue ${duration(now, until)} • move your car` : `Parked • ${duration(until, now)} left`}
       </T>
     </Pressable>
@@ -355,29 +354,28 @@ const s = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space(2), gap: space(1), alignItems: 'flex-start' },
   search: {
     alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.float,
-    borderWidth: 1, borderColor: colors.floatEdge, borderRadius: radius.control, paddingLeft: space(0.5), minHeight: 48,
+    paddingLeft: space(0.5), minHeight: 48,
   },
   input: { flex: 1, fontSize: font.md, fontFamily: family.regular, color: colors.text, paddingVertical: space(1.5) },
   needs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   panelFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
   fading: { gap: space(1), alignItems: 'flex-start' },
   panel: {
-    alignSelf: 'stretch', gap: space(1.5), backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge,
-    borderRadius: radius.control, padding: space(2),
+    alignSelf: 'stretch', gap: space(1.5), backgroundColor: colors.float, padding: space(2),
   },
-  clear: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
+  clear: { width: 44, height: 44, backgroundColor: colors.float },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   keyRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(2), rowGap: space(1), paddingHorizontal: space(2) },
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: space(0.75) },
-  keyDot: { width: 12, height: 12, borderRadius: 3, borderWidth: 1.5 },
-  swatch: { minWidth: 96, paddingHorizontal: space(1), paddingVertical: space(0.5), borderRadius: radius.plate, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
-  toast: { alignSelf: 'stretch', backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge, borderRadius: radius.control, padding: space(1.5) },
+  keyDot: { width: 16, height: 6 },
+  swatch: { minWidth: 112, paddingHorizontal: space(1), paddingVertical: space(0.5), backgroundColor: PAINT.ink, borderBottomWidth: 5, alignItems: 'center' },
+  toast: { alignSelf: 'stretch', backgroundColor: colors.float, padding: space(1.5) },
   link: { minHeight: 44, justifyContent: 'center', marginRight: 'auto' },
-  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.plate, backgroundColor: colors.parked },
+  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
-  pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), borderRadius: radius.button, backgroundColor: colors.highlight },
-  loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.plate, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
-  fab: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.float, borderWidth: 1, borderColor: colors.floatEdge },
+  pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.highlight },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), backgroundColor: colors.float },
+  fab: { width: 56, height: 56, backgroundColor: colors.float },
 });

@@ -1,98 +1,99 @@
-// Palette from the design canvas colour pass (2026-11-28), plus a dark scheme.
-// Red is reserved for no stopping, clearway, can't-park, and overdue on the Parked! screen.
-const light = {
-  bg: '#F2F1EC',
-  map: '#ECEBE6',
-  surface: '#FFFFFF',
-  sunken: '#E4E3DD',
-  line: '#E6E5E0',
-  border: '#C9C8C2',
-  text: '#16181A',
-  textMuted: '#5C6166',
-  onAccent: '#FFFFFF',
-  shadow: '#000000', // shadows and the photo viewer backdrop
+// Asphalt & Line Paint (2026-12-11, .impeccable/surfaces/src-app-index-tsx.md): the map is the street, painted like a road.
+// Paint: white #F4F3EE, line yellow #F2C200 (primary action, freeing soon), bike-lane green #2FA35F (free), red #C8372D (can't park only).
+// Dark = asphalt; light = concrete daylight, same paint. Square corners, 2 dp painted rules, no shadows.
+export const PAINT = { white: '#F4F3EE', yellow: '#F2C200', green: '#2FA35F', red: '#C8372D', ink: '#1B1C1E' };
 
-  // Premium pass (2026-12-11): Thesi green replaces teal as the accent, so green + sunflower carry the brand.
-  accent: '#1B6E45', // switches, spinners, active rule row, Parked! ring field
-  accentTint: '#DCEEE2',
-  accentInk: '#14532F',
-  accentInkMuted: '#3B6B4E',
-  // Parked! hero: a solid green field, sunflower ring, white type.
-  hero: '#1B6E45',
-  onHero: '#FFFFFF',
-  onHeroMuted: '#CFE8D9', // 5.0:1 on hero
-  heroTrack: '#12512F', // sunflower ring on it: 6.0:1
+const dark = {
+  bg: '#26282A', // asphalt
+  map: '#26282A',
+  surface: '#3A3D40', // concrete sheet
+  sunken: '#1E2022', // block fill
+  line: '#4A5058', // bluestone kerb
+  border: '#8A9097', // 3.3:1 on surface: control edges
+  text: PAINT.white,
+  textMuted: '#BDBEB8', // 5.6:1 on surface
+  onAccent: PAINT.ink,
+  shadow: '#000000', // photo viewer backdrop only: this world has no shadows
 
-  // Direction B "warm" (2026-11-30): sunflower for primary buttons, selected map chips, the check-in card. Never a pin colour.
-  highlight: '#FFCB47',
-  onHighlight: '#3A2A00',
+  accent: PAINT.green, // fills: count bar, switches, spinners
+  accentTint: '#2C4536',
+  accentInk: '#5FC98B', // green text on surface: 5.1:1
+  accentInkMuted: '#8FD3AB',
+  // Parked! hero: asphalt field, yellow paint ring.
+  hero: '#26282A',
+  onHero: PAINT.white,
+  onHeroMuted: '#BDBEB8',
+  heroTrack: '#4A5058',
 
-  pinLong: '#1B6E45', // >= 2 h
-  pinShort: '#9A5B00', // < 1 h
-  pinFull: '#DCDBD6', // full (text: textMuted)
-  pinNo: '#B3261E', // can't park
-  pinLongTint: '#DCEEE2', // map pills: pale fill + dark ink
-  pinLongInk: '#14532F',
-  pinNoTint: '#F6DFDC',
-  pinNoInk: '#8C1D17',
+  highlight: PAINT.yellow, // primary buttons, selected chips, "freeing soon"
+  onHighlight: PAINT.ink,
+  highlightInk: PAINT.yellow, // yellow as text on asphalt/concrete: 7.4:1
 
-  signPermit: '#1B6E45', // green P
-  signNo: '#B3261E', // clearway / no stopping
-  signDisabled: '#1E5AA8',
+  pinLong: PAINT.green, // >= 2 h, free
+  pinShort: PAINT.yellow, // < 1 h / freeing soon
+  pinFull: PAINT.white, // full: a white kerb
+  pinNo: PAINT.red,
+  pinLongTint: '#2C4536',
+  pinLongInk: '#5FC98B',
+  pinNoTint: '#4A2A27',
+  pinNoInk: '#F29A90',
 
-  userDot: '#1F5FBF',
+  signPermit: '#5FC98B',
+  signNo: '#F2766B',
+  signDisabled: '#6E9FE0',
 
-  // Map chrome (search bar, map chips, locate button). Dark lifts it off the dark tiles with a lighter fill + edge.
-  float: '#FFFFFF',
-  floatEdge: '#DCDBD5', // hairline so white chrome doesn't melt into the pale map
-  // "Parked" pill on the map: sunflower, so it can't read as a pin.
-  parked: '#FFCB47',
-  onParked: '#3A2A00',
+  userDot: PAINT.white,
+
+  float: PAINT.ink, // search slab and map chrome: ink fill, white painted edge
+  floatEdge: PAINT.white,
+  parked: PAINT.yellow,
+  onParked: PAINT.ink,
 };
 
-const dark: typeof light = {
-  bg: '#121416',
-  map: '#1A1D20',
-  surface: '#1E2124',
-  sunken: '#2A2E32',
-  line: '#2C3034',
-  border: '#474C51',
-  text: '#ECEDEE',
-  textMuted: '#A3A9AE',
-  onAccent: '#FFFFFF',
+const light: typeof dark = {
+  bg: '#D9D7D0', // concrete
+  map: '#D9D7D0',
+  surface: '#ECEBE5',
+  sunken: '#C9C7BF',
+  line: '#A9A79F',
+  border: '#6E7378', // 4.2:1 on surface
+  text: PAINT.ink,
+  textMuted: '#4D5156', // 7.0:1 on surface
+  onAccent: PAINT.ink,
   shadow: '#000000',
 
-  accent: '#237A4E',
-  accentTint: '#1D3527',
-  accentInk: '#8FD9AE',
-  accentInkMuted: '#7DBF98',
-  hero: '#1D5E3E',
-  onHero: '#FFFFFF',
-  onHeroMuted: '#C2E0CE',
-  heroTrack: '#123F28',
+  accent: PAINT.green,
+  accentTint: '#CFE5D6',
+  accentInk: '#17663A', // 6.4:1 on surface
+  accentInkMuted: '#2F6E49',
+  hero: '#26282A', // Parked! stays asphalt in daylight: the yellow ring needs the dark field
+  onHero: PAINT.white,
+  onHeroMuted: '#BDBEB8',
+  heroTrack: '#4A5058',
 
-  highlight: '#FFCB47',
-  onHighlight: '#3A2A00',
+  highlight: PAINT.yellow,
+  onHighlight: PAINT.ink,
+  highlightInk: '#7A5F00', // yellow can't be text on concrete; dark ochre 5.6:1
 
-  pinLong: '#237A4E',
-  pinShort: '#A86400',
-  pinFull: '#3A3E42',
-  pinNo: '#C2362C',
-  pinLongTint: '#1D3527',
-  pinLongInk: '#8FD9AE',
-  pinNoTint: '#3A1F1C',
-  pinNoInk: '#F49A90',
+  pinLong: PAINT.green,
+  pinShort: PAINT.yellow,
+  pinFull: PAINT.white,
+  pinNo: PAINT.red,
+  pinLongTint: '#CFE5D6',
+  pinLongInk: '#17663A',
+  pinNoTint: '#F1D6D2',
+  pinNoInk: '#8C1D17',
 
-  signPermit: '#4CB582',
-  signNo: '#F2766B',
-  signDisabled: '#2F6FC4',
+  signPermit: '#17663A',
+  signNo: '#B3261E',
+  signDisabled: '#1E5AA8',
 
-  userDot: '#5B93E8',
+  userDot: PAINT.ink,
 
-  float: '#2A2E32',
-  floatEdge: '#474C51',
-  parked: '#FFCB47',
-  onParked: '#3A2A00',
+  float: '#F4F3EE',
+  floatEdge: PAINT.ink,
+  parked: PAINT.yellow,
+  onParked: PAINT.ink,
 };
 
 // Read once at launch; theme.ts also runs under `node --test`, where react-native isn't loadable.
@@ -109,21 +110,21 @@ function isDark(): boolean {
 export const colors = isDark() ? dark : light;
 export const scheme = colors === dark ? 'dark' : 'light';
 
-export const font = { sm: 13, md: 16, lg: 20, xl: 28, xxl: 44 } as const;
+export const font = { sm: 13, md: 16, lg: 20, xl: 28, xxl: 44, count: 84 } as const;
 // Leading tightens and tracking goes negative as type grows; small text gets a little air. Checked on Android for clipped ascenders.
-export const leading = { sm: 1.35, md: 1.3, lg: 1.2, xl: 1.15, xxl: 1.1 } as const;
-export const tracking = { sm: 0.1, md: 0, lg: -0.2, xl: -0.4, xxl: -0.8 } as const;
+export const leading = { sm: 1.35, md: 1.3, lg: 1.2, xl: 1.15, xxl: 1.1, count: 1.0 } as const;
+export const tracking = { sm: 0.1, md: 0, lg: -0.2, xl: -0.4, xxl: -0.8, count: -2.5 } as const;
 // Overpass (Highway Gothic lineage: reads like road signage), loaded in _layout.tsx. One family per weight: Android ignores fontWeight on custom fonts.
-export const family = { regular: 'Overpass_400Regular', bold: 'Overpass_700Bold', heavy: 'Overpass_900Black' } as const;
+// Line Paint sets 600 as the lightest weight: signage, not body copy. Mono is for times and counts only.
+export const family = { regular: 'Overpass_600SemiBold', bold: 'Overpass_800ExtraBold', heavy: 'Overpass_900Black', mono: 'OverpassMono_600SemiBold' } as const;
 export const space = (n: number) => n * 8;
-export const radius = { plate: 4, thumb: 6, chip: 8, control: 8, button: 8, card: 10, sheet: 16, pill: 999 } as const;
+// Square corners everywhere; pill is kept for genuinely round things (the user dot, the stay ring).
+export const radius = { plate: 0, thumb: 0, chip: 0, control: 0, button: 0, card: 0, sheet: 0, pill: 999 } as const;
+export const rule = 2; // painted line width
 
-/** Pin fill + text for minutes you could park now; null = can't park.
- *  Solid for 2 h+ and ending soon so the map isn't a wash of one pale tint; 1–2 h stays white (selected is solid accent, set by the caller). */
-export function pinColor(minutes: number | null, full: boolean): { fill: string; text: string } {
-  if (minutes === null) return { fill: colors.pinNoTint, text: colors.pinNoInk };
-  if (full) return { fill: colors.pinFull, text: colors.textMuted };
-  if (minutes >= 120) return { fill: colors.pinLong, text: colors.onAccent };
-  if (minutes < 60) return { fill: colors.pinShort, text: colors.onAccent };
-  return { fill: colors.surface, text: colors.text };
+/** Paint for a free tone (src/free.ts). Map plates are asphalt in both themes, so `ink` is the tone as text on asphalt;
+ *  `fill` + `text` are the tone as a solid block (selected pin, sheet count bar). */
+export function paint(tone: 'free' | 'soon' | 'full' | 'no'): { fill: string; text: string; ink: string } {
+  const fill = { free: PAINT.green, soon: PAINT.yellow, full: PAINT.white, no: PAINT.red }[tone];
+  return { fill, text: tone === 'no' ? PAINT.white : PAINT.ink, ink: tone === 'no' ? '#F2766B' : fill }; // red text on asphalt: 5.6:1
 }

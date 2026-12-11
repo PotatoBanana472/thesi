@@ -1,0 +1,58 @@
+// How free a spot is, from logged stays: the map's stencil and the sheet's big count. Pure, no React imports.
+import { formatUntil } from './rules.ts'
+
+/** free = green paint, soon = yellow (full now, a stay ends soon; or a car park nearly full), full = white, no = can't park. */
+export type Tone = 'free' | 'soon' | 'full' | 'no'
+export type Free = { tone: Tone; label: string; count: number | null; capacity: number; soonAt: Date | null }
+
+type Card = {
+  kind: 'kerb' | 'car_park'
+  approx_bays: number
+  occupied: number
+  next_free_at: string | null
+  fullness: { level: number } | null
+}
+
+const REPORT: { tone: Tone; label: string }[] = [
+  { tone: 'free', label: 'Mostly free' },
+  { tone: 'free', label: 'Half full' },
+  { tone: 'soon', label: 'Nearly full' },
+  { tone: 'full', label: 'Full' },
+]
+
+/** Approximate only: never names bays. A recent car-park report beats the stay count (most drivers there don't log). */
+export function freeState(s: Card, canPark: boolean, now: Date): Free {
+  const capacity = s.approx_bays
+  const soonAt = s.next_free_at ? new Date(s.next_free_at) : null
+  if (!canPark) return { tone: 'no', label: 'No park', count: null, capacity, soonAt: null }
+  if (s.kind === 'car_park' && s.fullness) {
+    const r = REPORT[Math.min(3, Math.max(0, s.fullness.level))]
+    return { ...r, count: null, capacity, soonAt }
+  }
+  const count = Math.max(0, capacity - s.occupied)
+  if (count > 0) return { tone: 'free', label: `~${count} free`, count, capacity, soonAt }
+  if (soonAt) return { tone: 'soon', label: soonAt > now ? `Free ${formatUntil(soonAt, now)}` : 'Free soon', count, capacity, soonAt }
+  return { tone: 'full', label: 'Full', count, capacity, soonAt: null }
+}
+
+/** "I need N hours": a spot passes if you could stay that long from now. Can't-park never passes. */
+export const longEnough = (minutesLeft: number | null, need: number | null) =>
+  need === null || (minutesLeft !== null && minutesLeft >= need)
+
+/** "Add 30 min": minutes to add to a stay ending at `expires`, capped by the sign's end (null = no limit).
+ *  0 = the sign allows no more (the server takes 5 min or more). */
+export function extendBy(expires: Date, signEnd: Date | null, now: Date, want = 30): number {
+  if (!signEnd) return want
+  const from = Math.max(expires.getTime(), now.getTime())
+  const room = Math.floor((signEnd.getTime() - from) / 60_000)
+  return room >= 5 ? Math.min(want, room) : 0
+}
+
+/** "How long are you staying?" choices in minutes, capped by what the sign allows from now (the server takes 15 min to 24 h).
+ *  A cap that isn't a round choice is offered as its own last option ("Until 15:40"). Empty when under 15 min are left. */
+export function stayOptions(minutesLeft: number | null): number[] {
+  if (minutesLeft === null || minutesLeft < 15) return []
+  const cap = Math.floor(minutesLeft)
+  const round = [30, 60, 120, 180, 240].filter((m) => m <= cap)
+  return cap < 240 && !round.includes(cap) ? [...round, cap] : round
+}

@@ -45,8 +45,8 @@ export function splitLabel(label: string): { title: string; sub: string | null }
   return m ? { title: shortStreet(m[1]), sub: `${shortStreet(m[2])} – ${shortStreet(m[3])}` } : { title: label, sub: null }
 }
 
-export const PILL_H = 28
-export const pillWidth = (label: string) => Math.round(16 + label.length * 7.5)
+export const PILL_H = 30 // 26 plate + 4 painted kerb
+export const pillWidth = (label: string) => Math.round(18 + label.length * 8.5) // uppercase stencil, 13 sp black
 /** Unlabelled pin (zoomed out) = coloured dot, this many dp across. */
 export const DOT = 12
 
@@ -61,11 +61,11 @@ function toDp(p: LatLng, zoom: number) {
  * Each kept pin counts the ones it hides in `more`. Zooming in reveals them.
  * ponytail: greedy O(n * kept), fine for the 300-pin cap; ignores map bearing.
  */
-export function declutter<T extends LatLng & { label: string }>(pins: T[], zoom: number, gap = 4): (T & { more: number })[] {
+export function declutter<T extends LatLng & { label: string }>(pins: T[], zoom: number, gap = 12): (T & { more: number })[] {
   const kept: { x: number; y: number; w: number; h: number; pin: T; more: number }[] = []
   for (const pin of pins) {
     const { x, y } = toDp(pin, zoom)
-    const w = pin.label ? pillWidth(`${pin.label} +9`) : DOT // room for the "+N" the caller may append
+    const w = pin.label ? pillWidth(pin.label) : DOT
     const h = pin.label ? PILL_H : DOT
     const hit = kept.find((k) => Math.abs(k.x - x) < (k.w + w) / 2 + gap && Math.abs(k.y - y) < (k.h + h) / 2 + gap)
     if (hit) hit.more++

@@ -1,9 +1,10 @@
-// Checked-in view: countdown, move-car reminder, where the car is (device only), check out.
+// Parked view: stay countdown, Add 30 min, Still parked? reminder, where the car is (device only), I've left.
+import 'expo-sqlite/localStorage/install';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { checkInUntil, errorText, openDirections, openPayApp, takePhoto, useCheckOutFlow } from '../features/actions.ts';
+import { checkInUntil, errorText, openDirections, openPayApp, takePhoto, useCheckOutFlow, useExtendFlow } from '../features/actions.ts';
 import { distanceM, walkMin } from '../geo.ts';
 import { useLocation } from '../hooks/useLocation.ts';
 import { cancelMoveCarReminder, hasMoveCarReminder, scheduleMoveCarReminder } from '../hooks/useNotifications.ts';
@@ -22,7 +23,10 @@ export default function ParkedScreen() {
   const parked = useParked();
   const checkOut = useCheckOutFlow();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  const fresh = useLocalSearchParams<{ new?: string }>().new === '1'; // just checked in
+  const params = useLocalSearchParams<{ new?: string; act?: string; at?: string }>();
+  const fresh = params.new === '1'; // just checked in
+  const extend = useExtendFlow();
+  const [extendError, setExtendError] = useState<string | null>(null);
 
   const loading = ci.isLoading || (!!ci.data && spot.isLoading);
   const active = ci.data && spot.data ? { ci: ci.data, spot: spot.data, until: checkInUntil(ci.data, spot.data.rules) } : null;
@@ -30,11 +34,25 @@ export default function ParkedScreen() {
   const metered = !!v && v.canPark && (v.metered || !!v.meterFrom);
   const over = !!active && now >= active.until;
 
+  const addTime = () => {
+    if (!active) return;
+    extend.run(active.ci, active.spot).then(() => setExtendError(null), (e) => setExtendError(errorText(e)));
+  };
+  const leave = () => checkOut.run().then(back, () => {});
+
+  // A notification button ("Add 30 min" / "I've left") opens this screen with ?act; run it once per notification, even across restarts.
+  const act = params.act && params.at ? `${params.act}@${params.at}` : null;
+  useEffect(() => {
+    if (!act || !active || localStorage.getItem(ACT_KEY) === act) return;
+    localStorage.setItem(ACT_KEY, act);
+    if (params.act === 'add30') addTime(); else if (params.act === 'left') leave();
+  }, [act, !!active]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <View style={{ flex: 1 }}>
       <Header onBack={back} title={active ? undefined : 'Where I parked'} />
       <StateView loading={loading} error={ci.error ?? spot.error} onRetry={() => { ci.refetch(); spot.refetch(); }}
-        empty={!active && !parked && "You're not checked in. Check in at a spot and your car's position is saved here."}>
+        empty={!active && !parked && "You haven't logged a park. Tap a spot on the map, then Log my park."}>
         <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
           {active && (
             <>
@@ -47,10 +65,14 @@ export default function ParkedScreen() {
           {parked && <CarCard parked={parked} />}
           {active ? (
             <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
-              {checkOut.error && <ErrorText>{checkOut.error}</ErrorText>}
-              <Button kind={over ? 'primary' : 'secondary'} label="Check out" loading={checkOut.busy}
-                onPress={() => checkOut.run().then(back, () => {})} />
-              <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>Auto check-out after 4 h.</T>
+              {(checkOut.error || extendError) && <ErrorText>{checkOut.error ?? extendError}</ErrorText>}
+              <View style={s.wrapRow}>
+                <Button kind="secondary" label="Add 30 min" loading={extend.busy} onPress={addTime} style={s.wrapBtn} />
+                <Button label="I've left" loading={checkOut.busy} onPress={leave} style={s.wrapBtn} />
+              </View>
+              <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>
+                {"Tap I've left when you drive off, so the next driver sees the space."}
+              </T>
             </View>
           ) : parked && (
             <View style={{ paddingHorizontal: space(2) }}>
@@ -124,10 +146,10 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
   );
   const at = new Date(t);
   return (
-    <View style={[s.hero, shared.shadow, { backgroundColor: field }]}>
-      <T size="sm" bold color={muted} numberOfLines={2} style={s.center}>{over ? `Time's up • ${label}` : `Checked in • ${label}`}</T>
+    <View style={[s.hero, shared.edge, { backgroundColor: field }]}>
+      <T size="sm" bold color={muted} numberOfLines={2} style={s.center}>{over ? `Time's up • ${label}` : `Parked • ${label}`}</T>
       <View accessible accessibilityRole="header" accessibilityLiveRegion="assertive" style={{ alignItems: 'center' }}>
-        <T size="lg" bold color={colors.onHero} style={s.center}>{over ? `Was due ${formatUntil(end, at)}` : "You're good until"}</T>
+        <T size="lg" bold color={colors.onHero} style={s.center}>{over ? `Was due ${formatUntil(end, at)}` : 'Staying until'}</T>
         <T size="xxl" heavy color={colors.onHero} maxScale={1.3} numberOfLines={1} fit style={s.center}>{over ? 'Move now' : formatUntil(end, at)}</T>
       </View>
       <View accessible style={s.ringBox} accessibilityRole="progressbar"
@@ -184,10 +206,10 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
     <Card>
       <View style={s.rowBetween}>
         <View style={{ flex: 1 }}>
-          <T bold>Move-car reminder</T>
+          <T bold>Still parked? reminder</T>
           <T size="sm" color={colors.textMuted}>{at ? `${formatUntil(at, now)}, 10 min before` : 'Too late for a reminder'}</T>
         </View>
-        <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Move-car reminder"
+        <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Still parked? reminder"
           trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
       </View>
       {error && <ErrorText>{error}</ErrorText>}
@@ -224,6 +246,8 @@ function CarCard({ parked }: { parked: Parked }) {
     </Card>
   );
 }
+
+const ACT_KEY = 'lastNotificationAct';
 
 const s = StyleSheet.create({
   hero: { marginHorizontal: space(2), paddingVertical: space(2.5), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(1) },

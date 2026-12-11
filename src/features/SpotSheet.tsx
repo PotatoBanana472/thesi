@@ -1,11 +1,15 @@
-// Bottom sheet for the selected pin on the map: verdict, distance, Rules + Check in. VerdictRow is shared with the spot screen.
-import { StyleSheet, View } from 'react-native';
+// Bottom sheet for the selected pin: roughly how many spaces are free, when more free up, the sign, and Log my park.
+// VerdictRow is shared with the spot screen.
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SymbolView } from 'expo-symbols';
 import { distanceLabel, distanceM } from '../geo.ts';
+import { freeState, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
-import { formatPrice, verdictRule, verdictText, type Verdict } from '../rules.ts';
-import { colors, radius, space } from '../theme.ts';
-import { Button, Disclaimer, IconButton, fineprint, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
+import { formatPrice, formatUntil, verdictRule, verdictText, type Verdict } from '../rules.ts';
+import { colors, font, PAINT, radius, rule, space } from '../theme.ts';
+import { Button, Chip, Disclaimer, IconButton, ICONS, fineprint, pressedStyle, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
 import { openDirections } from './actions.ts';
 
@@ -15,43 +19,120 @@ type Props = {
   now: Date;
   here: LatLng | null;
   onRules: () => void;
-  onCheckIn: () => void;
+  onCheckIn: (minutes: number) => void;
   onClose: () => void;
   checkingIn: boolean;
   error: string | null;
 };
 
+/** Count colour by tone: green free, yellow freeing soon, paint-white full, red can't park. */
+export const toneInk = (f: Free) =>
+  ({ free: colors.accentInk, soon: colors.highlightInk, full: colors.text, no: colors.signNo })[f.tone];
+
+/** "1 h", "30 min", or the sign's cap as a time ("Until 15:40"). */
+const stayLabel = (m: number, now: Date) =>
+  m % 60 === 0 ? `${m / 60} h` : m === 30 ? '30 min' : `Until ${formatUntil(new Date(now.getTime() + m * 60_000), now)}`;
+
 export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClose, checkingIn, error }: Props) {
   const bottom = useSafeAreaInsets().bottom;
+  const [asking, setAsking] = useState(false);
+  const [sheetSpot, setSheetSpot] = useState(spot.id); // a new pin closes the stay picker
+  if (spot.id !== sheetSpot) { setSheetSpot(spot.id); setAsking(false); }
+  const f = freeState(spot, verdict.canPark, now);
+  const stays = staysFor(verdict, now);
   const meta = [
-    `~${spot.approx_bays} bays`,
-    verdict.canPark && verdict.metered && spot.price_cents_per_hour !== null ? `${formatPrice(spot.price_cents_per_hour)} reported by drivers` : null,
-    spot.occupied ? `${spot.occupied} checked in` : null,
+    spot.kind === 'car_park' ? 'Car park' : 'Kerb',
+    verdict.canPark && verdict.metered && spot.price_cents_per_hour !== null ? formatPrice(spot.price_cents_per_hour) : null,
     here ? distanceLabel(distanceM(here, spot)) : null,
   ].filter(Boolean).join(' • ');
 
   return (
     <View style={[shared.sheet, { paddingBottom: bottom + space(2) }]}>
-      <VerdictRow spot={spot} verdict={verdict} now={now} />
       <View style={s.name}>
-        <View style={{ flex: 1 }}>
-          <SpotName label={spot.label} />
-          <T size="sm" color={colors.textMuted}>{meta}</T>
-        </View>
+        <Pressable accessibilityRole="button" accessibilityHint="Opens the signs and details for this spot" onPress={onRules}
+          style={({ pressed }) => [s.nameTap, pressedStyle(pressed)]}>
+          <View style={{ flex: 1 }}>
+            <SpotName label={spot.label} />
+            <T size="sm" color={colors.textMuted}>{meta}</T>
+          </View>
+          <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
+        </Pressable>
         <IconButton icon="close" label="Close" color={colors.textMuted} onPress={onClose} style={{ marginRight: -space(1) }} />
       </View>
-      {error && <ErrorText>{error}</ErrorText>}
-      <View style={s.actions}>
-        <Button kind="secondary" label="Rules" onPress={onRules} style={{ flex: 1 }} />
-        <Button kind="secondary" label="Drive" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }} />
-        <Button label="Park here" onPress={onCheckIn} loading={checkingIn} disabled={!verdict.canPark} style={{ flex: 2 }} />
+
+      <FreeCount f={f} verdict={verdict} now={now} />
+
+      <View style={s.signLine}>
+        <SignGlyph rule={verdictRule(verdict, spot.rules, now)} />
+        <View style={{ flex: 1 }}>
+          <T bold color={verdictInk(verdict.canPark).ink}>{verdictHead(verdict, now)}</T>
+          <T size="sm" color={colors.textMuted}>{verdictText(verdict, now).sub}</T>
+        </View>
       </View>
+
+      {error && <ErrorText>{error}</ErrorText>}
+      {asking ? (
+        <StayPicker stays={stays} now={now} onPick={(m) => { setAsking(false); onCheckIn(m); }} onCancel={() => setAsking(false)} />
+      ) : (
+        <View style={s.actions}>
+          <Button kind="secondary" label="Directions" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }} />
+          <Button label="Log my park" onPress={() => setAsking(true)} loading={checkingIn} disabled={!stays.length} style={{ flex: 1 }} />
+        </View>
+      )}
       <Disclaimer text={fineprint(verdict.canPark, spot.official)} />
     </View>
   );
 }
 
-/** Sign glyph + tinted verdict plate: the top of every bottom spot card. */
+/** Stay lengths the sign allows from now; empty = can't log a stay here now. */
+export const staysFor = (v: Verdict, now: Date) =>
+  stayOptions(v.canPark ? (v.until ? (v.until.getTime() - now.getTime()) / 60_000 : Infinity) : null);
+
+/** "How long are you staying?": one tap logs the stay. */
+export function StayPicker({ stays, now, onPick, onCancel }: { stays: number[]; now: Date; onPick: (m: number) => void; onCancel: () => void }) {
+  return (
+    <View style={{ gap: space(1) }}>
+      <T bold>How long are you staying?</T>
+      <View style={s.stays}>
+        {stays.map((m) => <Chip key={m} label={stayLabel(m, now)} onPress={() => onPick(m)} />)}
+        <Chip label="Cancel" color={colors.textMuted} onPress={onCancel} />
+      </View>
+    </View>
+  );
+}
+
+/** The big count: "~3" free, the car-park report, or the can't-park head; then when more free up and the capacity bar. */
+export function FreeCount({ f, verdict, now }: { f: Free; verdict: Verdict; now: Date }) {
+  const ink = toneInk(f);
+  const big = f.tone === 'no' ? null : f.count !== null && f.count > 0 ? `~${f.count}` : null;
+  const word = f.tone === 'no' ? verdictHead(verdict, now) : big ? 'free' : f.label;
+  const taken = f.count === null ? null : f.capacity - f.count;
+  return (
+    <View style={{ gap: space(1) }} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : word}>
+      <View style={s.countRow}>
+        {big && <T heavy color={ink} style={s.count}>{big}</T>}
+        <T size={big ? 'lg' : 'xl'} heavy color={ink}>{word}</T>
+      </View>
+      {f.soonAt && f.soonAt > now && f.tone !== 'no' && (
+        <T size="sm" color={colors.textMuted}>A stay ends around <T size="sm" mono color={colors.text}>{formatUntil(f.soonAt, now)}</T></T>
+      )}
+      {taken !== null && f.capacity > 0 && (
+        <View style={{ gap: space(0.5) }}>
+          <View style={s.bar}>
+            <View style={{ flex: f.count ?? 0, backgroundColor: PAINT.green }} />
+            <View style={{ flex: taken, backgroundColor: colors.line }} />
+          </View>
+          <View style={s.barKey}>
+            <T size="sm" mono color={colors.textMuted}>{taken ? `NOW ~${f.count} FREE OF ~${f.capacity}` : `ALL ~${f.capacity} FREE`}</T>
+            <T size="sm" mono color={colors.textMuted}>FROM LOGGED STAYS</T>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Sign glyph + tinted verdict plate: the top of the spot screen. */
 export function VerdictRow({ spot, verdict, now }: { spot: SpotCard; verdict: Verdict; now: Date }) {
   const { sub } = verdictText(verdict, now);
   const tone = verdictInk(verdict.canPark);
@@ -68,7 +149,14 @@ export function VerdictRow({ spot, verdict, now }: { spot: SpotCard; verdict: Ve
 
 const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
-  verdict: { flex: 1, borderRadius: radius.plate, borderWidth: 3, paddingVertical: space(1), paddingHorizontal: space(1.5) },
+  verdict: { flex: 1, borderRadius: radius.plate, borderWidth: rule, paddingVertical: space(1), paddingHorizontal: space(1.5) },
   actions: { flexDirection: 'row', gap: space(1) },
+  stays: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(1), rowGap: space(0.5) },
   name: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
+  nameTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
+  signLine: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), borderTopWidth: rule, borderTopColor: colors.line, paddingTop: space(1.5) },
+  countRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(1), flexWrap: 'wrap' },
+  count: { fontSize: font.count, lineHeight: font.count, letterSpacing: -2.5 },
+  bar: { flexDirection: 'row', height: 10, gap: 2 },
+  barKey: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: space(1) },
 });

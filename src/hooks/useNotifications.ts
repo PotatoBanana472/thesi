@@ -1,4 +1,4 @@
-// Local move-car reminder. One at a time; id kept in localStorage so check-out can cancel it after a restart.
+// Local "Still parked?" reminder with Add 30 min / I've left buttons. One at a time; id kept in localStorage so check-out can cancel it after a restart.
 import 'expo-sqlite/localStorage/install';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -9,6 +9,7 @@ import { startParkTimer, stopParkTimer } from '../../modules/park-timer/index.ts
 
 const KEY = 'moveCarReminder';
 const CHANNEL = 'move-car';
+const CATEGORY = 'stay';
 
 /** Call once at app start (root layout). */
 export function setupNotifications() {
@@ -20,6 +21,11 @@ export function setupNotifications() {
     // eslint-disable-next-line import/namespace -- re-exported via `export *`; tsc resolves it
     Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Move car reminders', importance: Notifications.AndroidImportance.HIGH });
   }
+  // Both buttons open the app: the Parked screen does the work, so it needs no background task.
+  Notifications.setNotificationCategoryAsync(CATEGORY, [
+    { identifier: 'add30', buttonTitle: 'Add 30 min', options: { opensAppToForeground: true } },
+    { identifier: 'left', buttonTitle: "I've left", options: { opensAppToForeground: true } },
+  ]).catch(() => {});
 }
 
 async function allowed(): Promise<boolean> {
@@ -48,7 +54,10 @@ export async function scheduleMoveCarReminder(until: Date, spotLabel: string): P
   const at = reminderAt(until);
   if (!at || !(await allowed())) return false;
   const id = await Notifications.scheduleNotificationAsync({
-    content: { title: 'Move your car', body: `${spotLabel}: time is up at ${formatUntil(until)}.`, data: { url: '/parked' } },
+    content: {
+      title: 'Still parked?', body: `${spotLabel}: your stay ends at ${formatUntil(until)}.`,
+      data: { url: '/parked' }, categoryIdentifier: CATEGORY,
+    },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
   });
   localStorage.setItem(KEY, id);
@@ -61,11 +70,17 @@ export async function showParkTimer(until: Date, expires: Date, spotLabel: strin
 }
 export const hideParkTimer = () => stopParkTimer();
 
-/** Root layout: tapping a reminder opens its screen (also on cold start). */
+/** Root layout: tapping a reminder opens its screen (also on cold start); its buttons open Parked with the action. */
 export function useNotificationTaps() {
   const last = Notifications.useLastNotificationResponse();
   useEffect(() => {
-    if (!last || last.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    if (!last) return;
+    const act = last.actionIdentifier;
+    if (act === 'add30' || act === 'left') {
+      Notifications.dismissNotificationAsync(last.notification.request.identifier).catch(() => {});
+      return router.push({ pathname: '/parked', params: { act, at: last.notification.date } });
+    }
+    if (act !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     const url = last.notification.request.content.data?.url;
     if (typeof url === 'string') router.push(url as Href);
   }, [last]);

@@ -13,8 +13,9 @@ import { haptic } from '../haptics.ts';
 import { useLocation } from '../hooks/useLocation.ts';
 import { cancelMoveCarReminder, hideParkTimer, scheduleMoveCarReminder, showParkTimer } from '../hooks/useNotifications.ts';
 import { clearParked, setParked } from '../parked.ts';
-import { useCheckIn, useCheckOut, useSession, type CheckIn, type SpotCard } from '../queries.ts';
-import { evaluate, moveBy, type Rule } from '../rules.ts';
+import { useCheckIn, useCheckOut, useExtendStay, useSession, type CheckIn, type SpotCard } from '../queries.ts';
+import { extendBy } from '../free.ts';
+import { evaluate, formatUntil, moveBy, type Rule } from '../rules.ts';
 import { must, supabase } from '../supabase.ts';
 
 /** Readable text for a Supabase/JS error. RPCs raise user-facing messages (e.g. the 150 m check-in rule). */
@@ -119,13 +120,14 @@ export function useCheckInFlow() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(spot: SpotCard): Promise<boolean> {
+  /** minutes = how long the driver says they'll stay; the sign's limit still caps the reminder via checkInUntil. */
+  async function run(spot: SpotCard, minutes: number): Promise<boolean> {
     setError(null);
     setBusy(true);
     try {
       const here = await locate();
       if (!here) { haptic.error(); setError('Turn on location to check in.'); return false; }
-      const ci = await checkIn.mutateAsync({ spotId: spot.id, lat: here.lat, lng: here.lng });
+      const ci = await checkIn.mutateAsync({ spotId: spot.id, lat: here.lat, lng: here.lng, minutes });
       setParked({ lat: here.lat, lng: here.lng, spotId: spot.id });
       // A refused notification permission shouldn't fail the check-in.
       const until = checkInUntil(ci, spot.rules);
@@ -142,6 +144,26 @@ export function useCheckInFlow() {
     }
   }
   return { run, busy, error };
+}
+
+/** "Add 30 min": extends the stay up to the sign's limit, then moves the reminder and lock-screen timer. Throws a readable reason. */
+export function useExtendFlow() {
+  const extend = useExtendStay();
+  return {
+    run: async (ci: CheckIn, spot: Pick<SpotCard, 'rules' | 'label'>, want = 30) => {
+      const v = evaluate(spot.rules, new Date(ci.started_at));
+      const signEnd = v.canPark ? v.until : null;
+      const mins = extendBy(new Date(ci.expires_at), signEnd, new Date(), want);
+      if (!mins) throw new Error(`The sign only allows until ${formatUntil(signEnd!)}.`);
+      const next = await extend.mutateAsync(mins);
+      const until = checkInUntil(next, spot.rules);
+      await scheduleMoveCarReminder(until, spot.label).catch(() => false);
+      await showParkTimer(until, new Date(next.expires_at), spot.label).catch(() => {});
+      haptic.success();
+      return mins;
+    },
+    busy: extend.isPending,
+  };
 }
 
 export function useCheckOutFlow() {

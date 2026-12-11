@@ -23,6 +23,10 @@ export const SpotCardSchema = z.object({
   accurate: z.number(),
   outdated: z.number(),
   last_confirmed_at: z.string().nullable(),
+  // 0009: defaults keep older servers parseable
+  kind: z.enum(['kerb', 'car_park']).default('kerb'),
+  next_free_at: z.string().nullable().default(null), // earliest planned end, only with 2+ stays, rounded to 15 min
+  fullness: z.object({ level: z.number(), at: z.string() }).nullable().default(null), // car parks: latest report, 2 h
 });
 export type SpotCard = z.infer<typeof SpotCardSchema>;
 
@@ -37,6 +41,8 @@ export type CheckIn = z.infer<typeof CheckInSchema>;
 
 export type Bbox = { minLng: number; minLat: number; maxLng: number; maxLat: number };
 export type Vote = 'accurate' | 'outdated';
+export type SpotKind = SpotCard['kind'];
+export const FULLNESS = ['Nearly empty', 'About half', 'Nearly full', 'Full'] as const;
 export type ReportReason = 'wrong_rules' | 'wrong_location' | 'not_a_spot' | 'offensive' | 'spam' | 'other';
 
 export const signPhotoUrl = (path: string) =>
@@ -137,9 +143,38 @@ export function useSavedSpots(userId: string | null) {
 export function useCheckIn() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { spotId: number; lat: number; lng: number }) =>
-      CheckInSchema.parse(must(await supabase.rpc('check_in', { p_spot_id: v.spotId, p_lat: v.lat, p_lng: v.lng }))),
+    mutationFn: async (v: { spotId: number; lat: number; lng: number; minutes: number }) =>
+      CheckInSchema.parse(must(await supabase.rpc('check_in', {
+        p_spot_id: v.spotId, p_lat: v.lat, p_lng: v.lng, p_minutes: v.minutes,
+      }))),
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
+  });
+}
+
+export function useExtendStay() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (minutes: number) =>
+      CheckInSchema.parse(must(await supabase.rpc('extend_stay', { p_minutes: minutes }))),
+    onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
+  });
+}
+
+export function useEstimateCapacity(spotId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (bays: number) => { must(await supabase.rpc('estimate_capacity', { p_spot_id: spotId, p_bays: bays })); },
+    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
+  });
+}
+
+export function useReportFullness(spotId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { level: number; lat: number; lng: number }) => {
+      must(await supabase.rpc('report_fullness', { p_spot_id: spotId, p_level: v.level, p_lat: v.lat, p_lng: v.lng }));
+    },
+    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
   });
 }
 
@@ -154,10 +189,10 @@ export function useCheckOut() {
 export function useCreateSpot() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { label: string; lat: number; lng: number; approxBays: number; signPhotoPath: string | null; rules: Rule[] }) =>
+    mutationFn: async (v: { label: string; lat: number; lng: number; approxBays: number; signPhotoPath: string | null; rules: Rule[]; kind: SpotKind }) =>
       must(await supabase.rpc('create_spot', {
         p_label: v.label, p_lat: v.lat, p_lng: v.lng, p_approx_bays: v.approxBays,
-        p_sign_photo_path: v.signPhotoPath, p_rules: v.rules,
+        p_sign_photo_path: v.signPhotoPath, p_rules: v.rules, p_kind: v.kind,
       })) as number,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['spots'] }),
   });

@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { Overpass_400Regular } from '@expo-google-fonts/overpass/400Regular';
-import { Overpass_700Bold } from '@expo-google-fonts/overpass/700Bold';
+import { Overpass_600SemiBold } from '@expo-google-fonts/overpass/600SemiBold';
+import { Overpass_800ExtraBold } from '@expo-google-fonts/overpass/800ExtraBold';
 import { Overpass_900Black } from '@expo-google-fonts/overpass/900Black';
+import { OverpassMono_600SemiBold } from '@expo-google-fonts/overpass-mono/600SemiBold';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthLink } from '../features/actions.ts';
 import { setupNotifications, useNotificationTaps } from '../hooks/useNotifications.ts';
@@ -19,7 +20,7 @@ export default function RootLayout() {
   useNotificationTaps();
   useAuthLink();
   // Keys must match theme.ts `family`. On a load error, render anyway with the system font.
-  const [loaded, fontError] = useFonts({ Overpass_400Regular, Overpass_700Bold, Overpass_900Black });
+  const [loaded, fontError] = useFonts({ Overpass_600SemiBold, Overpass_800ExtraBold, Overpass_900Black, OverpassMono_600SemiBold });
   if (!loaded && !fontError) return null;
   return (
     <QueryClientProvider client={client}>

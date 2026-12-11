@@ -1,13 +1,15 @@
-// Spot detail: the sign's rules, price and votes scroll; the verdict and Park here stay in a bottom card (same as the map sheet).
+// Spot detail: how free it is, capacity and car-park reports, the sign's rules, price and votes scroll; the verdict and Log my park stay in a bottom card.
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image'; // downsamples the 1280 px sign photo to the 48x56 thumb
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { openDirections, useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
-import { VerdictRow } from '../../features/SpotSheet.tsx';
+import { errorText, openDirections, useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
+import { FreeCount, StayPicker, staysFor, VerdictRow } from '../../features/SpotSheet.tsx';
+import { freeState } from '../../free.ts';
+import { useLocation } from '../../hooks/useLocation.ts';
 import { useNow } from '../../hooks/useNow.ts';
-import { signPhotoUrl, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
+import { FULLNESS, signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportFullness, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, parsePrice } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
 import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
@@ -28,6 +30,7 @@ export default function SpotScreen() {
   const checkIn = useCheckInFlow();
   const requireAuth = useRequireAuth();
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const sp = spot.data;
@@ -48,10 +51,13 @@ export default function SpotScreen() {
   const here = myCheckIn?.spot_id === sp.id;
   const photo = sp.sign_photo_path ? signPhotoUrl(sp.sign_photo_path) : null;
 
-  async function onCheckIn() {
-    if (here) return router.push('/parked');
+  const f = freeState(sp, v.canPark, now);
+  const stays = staysFor(v, now);
+
+  async function onCheckIn(minutes: number) {
+    setAsking(false);
     if (!requireAuth()) return;
-    if (await checkIn.run(sp!)) router.push('/parked?new=1');
+    if (await checkIn.run(sp!, minutes)) router.push('/parked?new=1');
   }
 
   return (
@@ -60,8 +66,12 @@ export default function SpotScreen() {
       <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
         <View style={{ paddingHorizontal: space(2) }}>
           <SpotName label={sp.label} big />
-          <T color={colors.textMuted}>{`~${sp.approx_bays} bays • ${sp.occupied} checked in now`}</T>
+          <T color={colors.textMuted}>{sp.kind === 'car_park' ? 'Car park' : 'Kerb'}</T>
         </View>
+        <View style={{ paddingHorizontal: space(2), gap: space(2) }}><FreeCount f={f} verdict={v} now={now} /><VerdictRow spot={sp} verdict={v} now={now} /></View>
+
+        {sp.kind === 'car_park' && <FullnessCard spot={sp} />}
+        <CapacityCard spot={sp} />
 
         <Card>
           <View style={s.cardHead}>
@@ -97,15 +107,16 @@ export default function SpotScreen() {
       </ScrollView>
 
       <View style={[shared.sheet, { paddingBottom: insets.bottom + space(2) }]}>
-        <VerdictRow spot={sp} verdict={v} now={now} />
         {checkIn.error && <ErrorText>{checkIn.error}</ErrorText>}
-        <View style={s.actions}>
-          <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flex: 1 }}
-            onPress={() => { if (requireAuth()) toggleSave.mutate({ spotId: sp.id, saved }); }} />
-          <Button kind="secondary" label="Drive" onPress={() => openDirections(sp, 'drive')} style={{ flex: 1 }} />
-          <Button label={here ? 'View parked car' : 'Park here'} style={{ flex: 2 }}
-            loading={checkIn.busy} disabled={!here && !v.canPark} onPress={onCheckIn} />
-        </View>
+        {asking ? <StayPicker stays={stays} now={now} onPick={onCheckIn} onCancel={() => setAsking(false)} /> : (
+          <View style={s.actions}>
+            <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flexGrow: 1 }}
+              onPress={() => { if (requireAuth()) toggleSave.mutate({ spotId: sp.id, saved }); }} />
+            <Button kind="secondary" label="Directions" onPress={() => openDirections(sp, 'drive')} style={{ flexGrow: 1 }} />
+            <Button label={here ? 'Your car' : 'Log my park'} style={{ flexGrow: 1.4 }}
+              loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => (here ? router.push('/parked') : setAsking(true))} />
+          </View>
+        )}
         {!here && <Disclaimer text={fineprint(v.canPark, sp.official)} />}
       </View>
 
@@ -119,6 +130,69 @@ export default function SpotScreen() {
         </Modal>
       )}
     </View>
+  );
+}
+
+/** Car parks: "How full is it?" from someone there (the server checks you're within 500 m). Latest report wins for 2 h. */
+function FullnessCard({ spot }: { spot: SpotCard }) {
+  const requireAuth = useRequireAuth();
+  const report = useReportFullness(spot.id);
+  const { locate } = useLocation();
+  const [err, setErr] = useState<string | null>(null);
+  async function send(level: number) {
+    if (!requireAuth()) return;
+    setErr(null);
+    const c = await locate();
+    if (!c) return setErr('Turn on location to report. You need to be at the car park.');
+    report.mutate({ level, lat: c.lat, lng: c.lng }, { onError: (e) => setErr(errorText(e)) });
+  }
+  return (
+    <Card>
+      <T bold>How full is it?</T>
+      <T size="sm" color={colors.textMuted}>{report.isSuccess ? 'Thanks. Drivers heading here will see it.' : 'At the car park now? Tell the next commuter.'}</T>
+      <View style={s.actions}>
+        {FULLNESS.map((label, i) => (
+          <Chip key={label} label={label} selected={report.variables?.level === i && report.isSuccess} onPress={() => send(i)} />
+        ))}
+      </View>
+      {err && <ErrorText>{err}</ErrorText>}
+    </Card>
+  );
+}
+
+/** "About N spaces": the poster's guess, median of corrections. Anyone signed in can correct it. */
+function CapacityCard({ spot }: { spot: SpotCard }) {
+  const requireAuth = useRequireAuth();
+  const estimate = useEstimateCapacity(spot.id);
+  const [draft, setDraft] = useState<number | null>(null);
+  const step = spot.kind === 'car_park' ? 10 : 1;
+  const max = spot.kind === 'car_park' ? 2000 : 50;
+  return (
+    <Card>
+      <View style={s.cardHead}>
+        <View style={{ flex: 1 }}>
+          <T bold>About {spot.approx_bays} spaces</T>
+          <T size="sm" color={colors.textMuted}>{estimate.isSuccess ? 'Thanks. Your count is in.' : "Drivers' estimate. Wrong? Correct it."}</T>
+        </View>
+        {draft === null
+          ? <Button kind="secondary" label="Correct" onPress={() => { if (requireAuth()) setDraft(spot.approx_bays); }} />
+          : (
+            <View style={s.stepper}>
+              <IconButton icon="minus" label="Fewer spaces" onPress={() => setDraft((b) => Math.max(1, (b ?? 1) - step))} />
+              <T size="lg" heavy mono>{String(draft)}</T>
+              <IconButton icon="plus" label="More spaces" onPress={() => setDraft((b) => Math.min(max, (b ?? 1) + step))} />
+            </View>
+          )}
+      </View>
+      {draft !== null && (
+        <View style={s.actions}>
+          {estimate.isError && <ErrorText>{errorText(estimate.error)}</ErrorText>}
+          <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => setDraft(null)} />
+          <Button label="Save count" loading={estimate.isPending} style={{ flexGrow: 1, flexBasis: 140 }}
+            onPress={() => estimate.mutate(draft, { onSuccess: () => setDraft(null) })} />
+        </View>
+      )}
+    </Card>
   );
 }
 
@@ -163,6 +237,7 @@ const s = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   thumb: { width: 48, height: 56, borderRadius: radius.thumb, backgroundColor: colors.sunken },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   votes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1), paddingHorizontal: space(2) },
   full: { flex: 1, backgroundColor: colors.shadow },
 });

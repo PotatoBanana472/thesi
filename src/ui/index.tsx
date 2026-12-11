@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import type { SpotCard } from '../queries.ts';
 import { evaluate, formatRule, formatUntil, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
-import { colors, family, font, leading, radius, space, tracking } from '../theme.ts';
+import { colors, family, font, leading, radius, rule, space, tracking } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
@@ -33,7 +33,8 @@ export function Appear({ show, presence, y = 0, scale = 1, inMs, outMs, style, c
 type TProps = {
   size?: keyof typeof font;
   bold?: boolean;
-  heavy?: boolean; // countdown digits only; headlines use bold
+  heavy?: boolean; // counts, countdowns and button labels; headlines use bold
+  mono?: boolean; // Overpass Mono: clock times and durations
   color?: string;
   numberOfLines?: number;
   maxScale?: number; // cap on system font scaling
@@ -42,15 +43,15 @@ type TProps = {
   children: ReactNode;
 };
 
-/** The only text component: 4 sizes, 3 weights, tabular digits. */
-export function T({ size = 'md', bold, heavy, color = colors.text, numberOfLines, maxScale, fit, style, children }: TProps) {
+/** The only text component: the font scale, 3 weights plus mono, tabular digits. */
+export function T({ size = 'md', bold, heavy, mono, color = colors.text, numberOfLines, maxScale, fit, style, children }: TProps) {
   return (
     <Text
       numberOfLines={numberOfLines}
       maxFontSizeMultiplier={maxScale}
       adjustsFontSizeToFit={fit}
       minimumFontScale={fit ? 0.7 : undefined}
-      style={[{ fontSize: font[size], lineHeight: Math.round(font[size] * leading[size]), letterSpacing: tracking[size], fontFamily: family[heavy ? 'heavy' : bold ? 'bold' : 'regular'], color, fontVariant: ['tabular-nums'] }, style]}
+      style={[{ fontSize: font[size], lineHeight: Math.round(font[size] * leading[size]), letterSpacing: tracking[size], fontFamily: family[mono ? 'mono' : heavy ? 'heavy' : bold ? 'bold' : 'regular'], color, fontVariant: ['tabular-nums'] }, style]}
     >
       {children}
     </Text>
@@ -84,7 +85,7 @@ export function Button({ label, icon, onPress, kind = 'primary', loading, disabl
       onPress={onPress}
       style={({ pressed }) => [
         s.button,
-        primary ? s.primary : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+        primary ? s.primary : s.secondary,
         { opacity: disabled ? 0.4 : 1 },
         pressedStyle(pressed),
         style,
@@ -94,7 +95,7 @@ export function Button({ label, icon, onPress, kind = 'primary', loading, disabl
         ? <ActivityIndicator color={primary ? colors.onHighlight : colors.text} />
         : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5), flexShrink: 1 }}>
             {icon}
-            <T bold color={primary ? colors.onHighlight : colors.text} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</T>
+            <T heavy color={primary ? colors.onHighlight : colors.text} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</T>
           </View>}
     </Pressable>
   );
@@ -269,9 +270,9 @@ export function Chip({ label, selected, onPress, color = colors.text, floating }
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={() => { haptic.select(); onPress(); }}
       hitSlop={floating ? 4 : undefined}
-      style={({ pressed }) => [s.chip, floating && [s.floating, shared.shadow],
-        selected && (floating ? { backgroundColor: colors.highlight, borderColor: colors.highlight } : { borderColor: color, backgroundColor: colors.accentTint }), pressedStyle(pressed)]}>
-      <T size="sm" bold color={floating && selected ? colors.onHighlight : color}>{label}</T>
+      style={({ pressed }) => [s.chip, floating && [s.floating, shared.edge],
+        selected && { backgroundColor: colors.highlight, borderColor: colors.highlight }, pressedStyle(pressed)]}>
+      <T size="sm" bold color={selected ? colors.onHighlight : color}>{label}</T>
     </Pressable>
   );
 }
@@ -295,19 +296,20 @@ const s = StyleSheet.create({
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.97 }], opacity: 0.85 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1) },
-  card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, gap: space(1) },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  chip: { minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  floating: { minHeight: 36, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge },
+  card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: rule, borderColor: colors.line, gap: space(1) },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: rule, borderBottomColor: colors.line },
+  chip: { minHeight: 48, paddingHorizontal: space(2), borderRadius: radius.chip, borderWidth: rule, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
-  button: { minHeight: 48, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 56, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   primary: { backgroundColor: colors.highlight },
+  secondary: { backgroundColor: 'transparent', borderWidth: rule, borderColor: colors.text },
   plate: { width: 40, height: 48, borderWidth: 2, borderRadius: radius.plate, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 28, height: 28, borderRadius: radius.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   slash: { position: 'absolute', width: 3, height: 32, transform: [{ rotate: '45deg' }] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingVertical: space(1), paddingHorizontal: space(1), borderRadius: radius.control, minHeight: 56, marginHorizontal: -space(1) },
   input: {
-    minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
+    minHeight: 48, borderWidth: rule, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
     fontSize: font.md, fontFamily: family.regular, color: colors.text, backgroundColor: colors.surface,
   },
 });
@@ -315,10 +317,10 @@ const s = StyleSheet.create({
 /** Shared screen pieces: the bottom spot card (map + spot screen), the bottom action bar. Both need insets.bottom padding. */
 export const shared = StyleSheet.create({
   sheet: {
-    backgroundColor: colors.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
-    paddingHorizontal: space(2), paddingTop: space(2), gap: space(1.5),
-    shadowColor: colors.shadow, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8,
+    backgroundColor: colors.surface, borderTopWidth: rule, borderTopColor: colors.text,
+    paddingHorizontal: space(2.5), paddingTop: space(2), gap: space(1.5),
   },
-  bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
-  shadow: { shadowColor: colors.shadow, shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: rule, borderTopColor: colors.line },
+  // Chrome floating on the map: a painted edge, never a shadow.
+  edge: { borderWidth: rule, borderColor: colors.floatEdge },
 });
