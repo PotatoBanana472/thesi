@@ -1,44 +1,36 @@
 # Handoff (2026-12-11)
 
 ## Goal
-Thesi redesign + UX on branch `design/premium` (local, NOT pushed; PR to main only when user asks). Now also: go Australia-wide by importing more councils' parking data. Beta marketing in parallel.
-
-## NEXT (user asked, 11 Dec)
-- A. Map lags when zooming in/out: profile src/app/index.tsx (states recomputed per region change? pins/kerb lines re-render, onRegion setState on every frame).
-- B. Go through freepark.au (whole site: map, free-parking suburb pages, guides) and list what Thesi can borrow (SEO suburb pages, 'arriving + how long' search, amber 'too short', outlined vs filled plates by verification).
+Thesi redesign + UX on branch `design/premium` (local, NOT pushed; PR to main only when user asks). Go Australia-wide via council data. Marketing: SEO/AEO/UGC + beta reels.
 
 ## Done
-- 2078ae8 React Compiler OFF: it changed the runtime fingerprint (bcc1ded9 -> 5b4dbc61). OTA group 4af176ff (runtime bcc1ded9) = everything up to 2078ae8, incl. end-of-stay message. Turn compiler back on with the next real preview build.
-- dcf9556 Gold Coast importer `scripts/import-gc.ts` (+ test, `npm run import:gc -- --dry-run`: 14.8k bays -> 854 spots, 434 kerb lines, 89% of bays read) and migration 0011: `import_official(p_spots, p_source)` only removes that source's spots (before, any import removed every other council's spots). import-com passes 'com'.
-- Council data research: usable = Gold Coast ParkingBays (ArcGIS, CC BY 3.0, bay polygons + PARKING_TYPE/DESCRIPTION), Brisbane `parking-sign-locations` (Opendatasoft like CoM, CC BY 4.0, 52k sign POINTS, no bay counts), Perth PS_AST_PARKINGBAYSEXPLODED_PV (8.7k, mostly paid CBD). Not usable: Sydney (permits/rates only), NSW kerbside API (Campbelltown occupancy), Adelaide (CSV link returns DB permission error), Canberra (2019), Hobart, Yarra/Port Phillip/Manningham(2006).
-- Reddit marketing research given in chat (store-first ASO, keyword title w/o city, TikTok commenting, comparison posts, review prompt after success).
+- b329b96 Map zoom lag: fetch bbox snaps to a power-of-2 grid (geo.ts bboxOf, so small pans hit the cache; a CBD view was 300 spots / 274 KB per refetch), kerbs solid below zoom 17 (`DASH_ZOOM`, ~1,300 -> ~400 native polylines), Android markers memoized. Not verified on phone, not OTA'd.
+- 5f4109d + 9310872 SEO/AEO: `npm run build:seo` (scripts/build-seo.ts + test) writes web/public/: 9 Melbourne suburb pages (FAQ + Breadcrumb JSON-LD, street table), /parking/ index, sitemap.xml, robots.txt, llms.txt. Suburbs = CoM CLUE small-area polygons; Gold Coast = label after comma.
+- DEPLOYED: Vercel project `thesi` (team pascal24), https://thesi-umber.vercel.app (thesi.vercel.app was taken). Env SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY set (production). Share route /s/:id works.
+- marketing/ugc-plan.md (untracked, like all of marketing/): sign-of-the-week, review/share prompt after ticket-free park, faceless tester-clip brief.
 
 ## State
-- tsc, lint, `npm test` (45) pass. Nothing verified on a phone.
-- Migration 0011 NOT applied to prod. Until it is, `npm run import:com` (non-dry) fails with an RPC error (safe, no data change).
+- `npm test` 48 pass; tsc + lint clean.
+- Gold Coast real import (`npm run import:gc`, user OK'd earlier) still not run -> no GC pages yet.
 
 ## Next
-1. Gold Coast import: 0011 APPLIED to prod. QLD region (3945f70) + GC credit (c0c6357, licence is CC BY 3.0 per layer metadata) shipped as OTA group 989b6916 (runtime bcc1ded9, 11 Dec). Left: the real import `npm run import:gc` (user OK), then verify on phone.
-2. Then Brisbane importer (signs -> spread along kerb to next sign; rougher counts).
-3. DONE b453d84: empty-map copy "No spots here yet. Zoom out, or be the first to add one."
-4. Marketing: Play title national ("Thesi: Free Street Parking"), posts Melbourne-focused until more cities. User decides; offered to draft listing text + TikTok search terms.
-5. User phone checks: Wrong? link, offline, end-of-stay message, Undo, sign line, dashed kerbs.
-6. Metricool: 16 Dec Founding Tester reel still DRAFT (user un-drafts); stray untitled draft 11 Dec 09:26 can go. Beta link works for strangers only if tester list is a Google Group (user to confirm). Reel marketing/reels/note/thesi-note-v1.mp4 awaits review.
-7. Later: filter icon colour, stacked plates as clusters, system theme; PR design/premium -> main (ask).
-
-## Competitors (agent-reach, 11 Dec)
-- freepark.au: near-identical (Melbourne indie, plates, photo-verified spots, council data VIC+Brisbane+GC+Sydney+Perth+OSM car parks, web). Says it ignores public holidays: Thesi handles them.
-- Pinloco (tips for leaving spots), Premo (council kerb SaaS + driver map), rangrdangr.com (sign guides, SEO).
+1. A done; B still open: review freepark.au and list what to borrow (arriving + how long search, amber "too short", outlined vs filled plates).
+2. User: Google Search Console, submit https://thesi-umber.vercel.app/sitemap.xml.
+3. Set EXPO_PUBLIC_SHARE_BASE_URL=https://thesi-umber.vercel.app (blank in .env.local and probably EAS env): app share links go nowhere until then. Ask before changing EAS env.
+4. OTA the map lag fix (user OK) using the fingerprint trick below; user checks zoom 16 solid kerbs on phone.
+5. Run GC import, then `npm run build:seo` + `cd web && npx vercel@latest deploy --prod --yes --scope pascal24`, commit web/public.
+6. UGC item 2 (in-app review/share prompt): needs user go.
+7. Brisbane importer; Play title national; Metricool drafts (see marketing notes); PR design/premium -> main (ask).
 
 ## Gotchas
 - Never `git add -A`: exclude brag-output*/, marketing/, .claude/agents/, .claude/skills/, .agents/, agent/, skills-lock.json, module build dirs.
-- Fingerprint INCLUDES package.json scripts: test (env-file) + import:gc scripts changed it to 1bfa3c09. For an OTA: `git show 2078ae8:package.json > package.json`, check hash = bcc1ded9, publish, `git checkout package.json`. At next native build, consider fingerprint.config.js sourceSkips PackageJsonScriptsAll.
-- Fingerprint check: `npx expo-updates fingerprint:generate --platform android` (compare hash with the build's runtime) before any OTA that touches app.json/native config.
+- Fingerprint INCLUDES package.json scripts (build:seo added). For an OTA: `git show 2078ae8:package.json > package.json`, check `npx expo-updates fingerprint:generate --platform android` = bcc1ded9, publish, `git checkout package.json`.
 - OTA: `export GOOGLE_MAPS_ANDROID_KEY="$(grep -E '^GOOGLE_MAPS_ANDROID_KEY=' .env.local | cut -d= -f2- | tr -d '\r"')" && npx eas-cli@latest update --channel preview --environment preview --platform android --message "..." --non-interactive`. Never print the key.
-- Reddit: `opencli reddit search` is 403-blocked; `opencli reddit subreddit NAME --sort top --time year --limit 100 --window background -f json` and `opencli reddit read ID --limit 8 --depth 1 -f json --window background` work (run from scratchpad). Python reading them: `sys.stdout.reconfigure(encoding='utf-8')` (-I ignores PYTHONIOENCODING).
-- ArcGIS layers: maxRecordCount 2000, page with resultOffset; `outSR=4326&f=geojson`.
-- Check-out invalidates the checkin query, so `active` goes null right after (see `done` in parked.tsx).
-- Push / eas update / commits / prod DB only with the user's OK. No founder name. No attribution lines. Map shows ~N per street, never bays.
+- spots_in_bbox caps at 300 nearest the bbox centre; build-seo quarters tiles until under the cap.
+- build-seo SITE_URL defaults to thesi-umber; GC pages need "Street, Suburb" labels. Suburbs with <5 spots get no page.
+- expo-maps Android: any new markers array rebuilds every MarkerState; polylines are unkeyed. Keep both props memoized.
+- Vercel CLI is logged in; web/ is linked (web/.vercel ignored).
+- Push / eas update / commits / prod DB / deploys only with the user's OK. No founder name. No attribution lines. Map shows ~N per street, never bays.
 
 ## Key files
-scripts/import-gc.ts, scripts/import-com.ts, supabase/migrations/0011_import_per_source.sql, src/rules.ts, src/holidays.ts, src/app/settings.tsx, app.json, HANDOFF.md
+src/features/Map.tsx, src/geo.ts, src/app/index.tsx, scripts/build-seo.ts, web/, marketing/ugc-plan.md, scripts/import-gc.ts
