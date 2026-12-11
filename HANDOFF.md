@@ -12,11 +12,9 @@ Thesi redesign + UX on branch `design/premium` (local, NOT pushed; PR to main on
 
 ## State
 - `npm test` 51 pass; tsc + lint clean.
-- Brisbane SEO pages not built/deployed yet; app credit change not OTA'd yet.
+- de1f134: 110 Brisbane SEO pages deployed (145 total). Credit OTA published to preview (group 12651be4).
 
 ## Next
-1. `npm run build:seo` (Brisbane pages appear), check a page, `cd web && npx vercel@latest deploy --prod --yes --scope pascal24`, commit web/public (ask first).
-2. OTA for the credit change (ask; fingerprint trick below).
 3. User: Google Search Console, submit https://thesi-umber.vercel.app/sitemap.xml; check OTA on phone (yellow "Only" pins, Arriving filter, Share button, zoom-16 solid kerbs).
 4. From freepark review, not yet built: filled vs outlined pins (recently confirmed vs council-only), "did it work?" prompt after directions, sign-reading guide pages + event/beach pages for SEO.
 5. Brisbane polish: "No Stopping Any Time" signs ignored (would wipe stretches) -> use parking-line-locations geometry; both kerbs grouped; Ekka holiday missing / GC Show applied to Brisbane (only affects user rules marked PH-excepted).
