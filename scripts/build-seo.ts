@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { formatRule, type Rule } from '../src/rules.ts'
 import { splitLabel } from '../src/geo.ts'
 // Same text as OPEN_DATA_CREDIT in src/ui/index.tsx (an RN file, so not importable here).
-const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0) and City of Gold Coast data (CC BY 3.0).'
+const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0) and Brisbane City Council data (CC BY 4.0).'
 
 export type Spot = { label: string; lat: number; lng: number; approx_bays: number; rules: Rule[] }
 type Ring = [number, number][]
@@ -18,6 +18,7 @@ const CLUE = 'https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/dataset
 const REGIONS = [
   { city: 'Melbourne', box: [144.88, -37.86, 145.0, -37.77] },
   { city: 'Gold Coast', box: [153.18, -28.25, 153.56, -27.75] },
+  { city: 'Brisbane', box: [152.85, -27.70, 153.25, -27.25] },
 ] as const
 
 // ---- pure helpers (tested in build-seo.test.ts) ----
@@ -35,7 +36,7 @@ function inRing(lng: number, lat: number, r: Ring) {
 }
 export const inArea = (lng: number, lat: number, a: Area) => a.polys.some(([outer, ...holes]) => inRing(lng, lat, outer) && !holes.some((h) => inRing(lng, lat, h)))
 
-/** Street name: "Lygon St, Carlton" (Gold Coast) or "Lygon St between X and Y" (Melbourne). */
+/** Street name: "Lygon St, Carlton" (Gold Coast, Brisbane) or "Lygon St between X and Y" (Melbourne). */
 export const streetOf = (label: string) => splitLabel(label.split(',')[0].trim()).title
 
 const metered = (sp: Spot) => sp.rules.some((r) => r.type === 'metered')
@@ -122,7 +123,7 @@ ${[...Map.groupBy(list, (x) => x.city)].map(([city, xs]) => `<section><h2>${esc(
 <section class="card"><h2>What is Thesi?</h2><p>Thesi is a free Android app that shows where you can park on the street right now. It reads the parking sign for you (time limit, meter, clearway, public holidays), shows roughly how many bays are free from drivers who log their stay, and reminds you before your time runs out. It is not a payment app.</p></section>`
   const ld = [{ '@context': 'https://schema.org', '@type': 'MobileApplication', name: 'Thesi', operatingSystem: 'Android', applicationCategory: 'TravelApplication',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'AUD' }, description: 'Free street parking finder: reads parking signs, shows free bays, reminds you before your time runs out.', url: PLAY }]
-  return page({ title: 'Free street parking guide by suburb | Thesi', desc: 'Where to park for free in Melbourne and the Gold Coast: time limits, meter hours and Sunday rules by suburb.', path: '/parking/', body, ld, site })
+  return page({ title: 'Free street parking guide by suburb | Thesi', desc: 'Where to park for free in Melbourne, Brisbane and the Gold Coast: time limits, meter hours and Sunday rules by suburb.', path: '/parking/', body, ld, site })
 }
 
 // ---- I/O ----

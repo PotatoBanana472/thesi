@@ -12,7 +12,8 @@ export const VIC_PUBLIC_HOLIDAYS = new Set([
 ])
 
 // Queensland public holidays (qld.gov.au, checked 11 Dec 2026), plus the Gold Coast Show day (a local holiday on the Gold Coast).
-// ponytail: whole days only, so the Christmas Eve 6pm-midnight part-day is left out; the Ekka (Brisbane only) is left out until we import Brisbane.
+// ponytail: whole days only, so the Christmas Eve 6pm-midnight part-day is left out; the Ekka (Brisbane only) is left out and Brisbane gets the Gold Coast
+// Show day. Only matters for rules marked public-holidays-excepted (council imports never are); split QLD by city if drivers post those.
 export const QLD_PUBLIC_HOLIDAYS = new Set([
   // 2026
   '2026-01-01', '2026-01-26', '2026-04-03', '2026-04-04', '2026-04-05', '2026-04-06', '2026-04-25',
