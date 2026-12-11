@@ -60,12 +60,16 @@ const MIN_LINE_M = 10, TWO_KERBS_M = 8, ONE_KERB_M = 4
  * Null when the bays don't make a clear line (too few, too short, or a blob), and the spot keeps its plate.
  * ponytail: straight lines; fine for the CBD grid, follow road-segment geometry if curved streets look wrong.
  */
-export function kerbLines(pts: { lat: number; lng: number }[]): Kerb | null {
+export function kerbLines(pts: { lat: number; lng: number }[], axisPts = pts): Kerb | null {
   if (pts.length < 2) return null
   const c = centroid(pts), k = Math.cos((c.lat * Math.PI) / 180) * M_PER_DEG
-  const xy = pts.map((p) => [(p.lng - c.lng) * k, (p.lat - c.lat) * M_PER_DEG])
+  const toXY = (p: { lat: number; lng: number }) => [(p.lng - c.lng) * k, (p.lat - c.lat) * M_PER_DEG]
+  const xy = pts.map(toXY)
+  // Direction from axisPts (the whole street segment when known): a few bays alone tilt the fit, and zones
+  // sharing a segment then draw lines that cross each other.
+  const ac = toXY(centroid(axisPts))
   let sxx = 0, syy = 0, sxy = 0
-  for (const [x, y] of xy) { sxx += x * x; syy += y * y; sxy += x * y }
+  for (const [x, y] of axisPts.map(toXY)) { sxx += (x - ac[0]) ** 2; syy += (y - ac[1]) ** 2; sxy += (x - ac[0]) * (y - ac[1]) }
   const t = Math.atan2(2 * sxy, sxx - syy) / 2, ux = Math.cos(t), uy = Math.sin(t)
   const along = xy.map(([x, y]) => x * ux + y * uy), across = xy.map(([x, y]) => y * ux - x * uy)
   const span = (v: number[]) => Math.max(...v) - Math.min(...v)
@@ -129,7 +133,7 @@ export function transform({ plates, links, sensors, bays }: Feed): { spots: Offi
       ...centroid(pts),
       approx_bays: Math.min(50, Math.max(1, bayCount)),
       rules,
-      kerb: kerbLines(pts),
+      kerb: kerbLines(pts, segBays.length >= 2 ? segBays.map((b) => ({ lat: b.latitude, lng: b.longitude })) : pts),
     })
   }
   return { spots, skipped }

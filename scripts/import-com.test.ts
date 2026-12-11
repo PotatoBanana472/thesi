@@ -66,4 +66,7 @@ test('kerbLines: one line per kerb, null when no clear line', () => {
   assert.equal(kerbLines([at(0, 0)]), null, 'one bay')
   assert.equal(kerbLines([at(0, 0), at(0, 5)]), null, 'too short')
   assert.equal(kerbLines([at(0, 0), at(20, 0), at(0, 20), at(20, 20)]), null, 'blob, no direction')
+  // Two bays wobbling 1 m off a north street: the segment's axis keeps the line running due north.
+  const tilted = kerbLines([at(0, 0), at(1, 20)], [0, 40, 80, 120].map((n) => at(0, n)))!
+  assert.ok(near(tilted[0][0][1], tilted[0][1][1], E * 0.01), `not north: ${tilted[0]}`)
 })

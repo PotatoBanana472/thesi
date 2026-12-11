@@ -68,12 +68,13 @@ type ButtonProps = {
   icon?: ReactNode; // drawn left of the label, e.g. a provider logo
   onPress: () => void;
   kind?: 'primary' | 'secondary';
+  small?: boolean; // 44 dp, for secondary actions inside a card; full-size 56 dp is for the screen's main action
   loading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ label, icon, onPress, kind = 'primary', loading, disabled, style }: ButtonProps) {
+export function Button({ label, icon, onPress, kind = 'primary', small, loading, disabled, style }: ButtonProps) {
   const primary = kind === 'primary';
   const off = disabled || loading;
   return (
@@ -85,6 +86,7 @@ export function Button({ label, icon, onPress, kind = 'primary', loading, disabl
       onPress={onPress}
       style={({ pressed }) => [
         s.button,
+        small && s.small,
         primary ? s.primary : s.secondary,
         { opacity: disabled ? 0.4 : 1 },
         pressedStyle(pressed),
@@ -265,11 +267,11 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 }
 
 /** Pill toggle for votes and choices. */
-/** `floating`: lighter chip that sits on the map (36 dp visual, hitSlop keeps the 44 dp target). */
+/** 40 dp visual, hitSlop keeps the 44 dp target. `floating`: lighter chip that sits on the map. */
 export function Chip({ label, selected, onPress, color = colors.text, floating }: { label: string; selected?: boolean; onPress: () => void; color?: string; floating?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={() => { haptic.select(); onPress(); }}
-      hitSlop={floating ? 4 : undefined}
+      hitSlop={4}
       style={({ pressed }) => [s.chip, floating && [s.floating, shared.edge],
         selected && { backgroundColor: colors.highlight, borderColor: colors.highlight }, pressedStyle(pressed)]}>
       <T size="sm" bold color={selected ? colors.onHighlight : color}>{label}</T>
@@ -329,12 +331,13 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1) },
   card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: rule, borderColor: colors.line, gap: space(1) },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: rule, borderBottomColor: colors.line },
-  chip: { minHeight: 48, paddingHorizontal: space(2), borderRadius: radius.chip, borderWidth: rule, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip, borderWidth: rule, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   option: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.control },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
   button: { minHeight: 56, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
+  small: { minHeight: 44 },
   primary: { backgroundColor: colors.highlight },
   secondary: { backgroundColor: 'transparent', borderWidth: rule, borderColor: colors.text },
   plate: { width: 40, height: 48, borderWidth: 2, borderRadius: radius.plate, alignItems: 'center', justifyContent: 'center' },

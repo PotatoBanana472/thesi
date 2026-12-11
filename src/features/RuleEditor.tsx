@@ -1,6 +1,6 @@
 // Edit one sign rule. Validates with RuleSchema so the server never sees a rule the app can't evaluate.
 import { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { RULE_TYPES, RuleSchema, stayLabel, typedTime, type Rule, type RuleType } from '../rules.ts';
 import { colors, space } from '../theme.ts';
 import { Appear, Button, Card, ErrorText, Chip, IconButton, Input, Select, T } from '../ui/index.tsx';
@@ -83,10 +83,15 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
       </View>
 
       {error && <ErrorText>{error}</ErrorText>}
-      <View style={s.wrap}>
-        {onDelete && <Button kind="secondary" label="Remove" onPress={onDelete} style={s.btn} />}
-        <Button kind="secondary" label="Cancel" onPress={onCancel} style={s.btn} />
-        <Button label="Done" onPress={save} style={s.btn} />
+      <View style={s.footer}>
+        {onDelete && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Remove rule" hitSlop={8} onPress={onDelete} style={s.remove}>
+            <T size="sm" bold color={colors.pinNoInk}>Remove</T>
+          </Pressable>
+        )}
+        <View style={{ flex: 1 }} />
+        <Button small kind="secondary" label="Cancel" onPress={onCancel} style={s.btn} />
+        <Button small label="Done" onPress={save} style={s.btn} />
       </View>
     </Card>
   );
@@ -120,7 +125,9 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
 
 const s = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
-  btn: { flexGrow: 1, flexBasis: 96 },
+  btn: { minWidth: 88 },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: space(1), marginTop: space(0.5) },
+  remove: { minHeight: 44, justifyContent: 'center' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   times: { flexDirection: 'row', gap: space(2) },
 });

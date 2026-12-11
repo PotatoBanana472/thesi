@@ -186,10 +186,10 @@ export function useCheckOutFlow() {
 // ---------- photos ----------
 
 /** Camera if allowed, else the photo library. Null if cancelled. */
-export async function takePhoto(): Promise<string | null> {
-  const cam = await ImagePicker.requestCameraPermissionsAsync();
+export async function takePhoto(from: 'camera' | 'library' = 'camera'): Promise<string | null> {
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
-  const res = cam.granted ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+  const cam = from === 'camera' && (await ImagePicker.requestCameraPermissionsAsync()).granted;
+  const res = cam ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
   return res.canceled ? null : res.assets[0].uri;
 }
 

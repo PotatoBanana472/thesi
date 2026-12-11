@@ -93,8 +93,8 @@ export default function PostScreen() {
     }
   }
 
-  async function pickPhoto() {
-    try { const uri = await takePhoto(); if (uri) setPhoto(uri); } catch (e) { setError(errorText(e)); }
+  async function pickPhoto(from: 'camera' | 'library' = 'camera') {
+    try { const uri = await takePhoto(from); if (uri) setPhoto(uri); } catch (e) { setError(errorText(e)); }
   }
 
   return (
@@ -103,15 +103,19 @@ export default function PostScreen() {
       <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }} keyboardShouldPersistTaps="handled">
         <View style={s.tiles}>
           <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Retake sign photo' : 'Photograph the sign'}
-            onPress={pickPhoto} style={s.tile}>
+            onPress={() => pickPhoto()} style={s.tile}>
             {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <T color={colors.textMuted}>Add sign photo</T>}
+            <Pressable accessibilityRole="button" accessibilityLabel="Choose sign photo from gallery" hitSlop={4}
+              onPress={() => pickPhoto('library')} style={s.movePin}>
+              <T size="sm" bold>Gallery</T>
+            </Pressable>
           </Pressable>
           <View style={s.tile}>
             {pin
               ? <Map key={`${pin.lat},${pin.lng}`} center={pin} zoom={17} pins={pins} style={StyleSheet.absoluteFill} />
               : <T color={colors.textMuted}>Locating…</T>}
             {guessed && <View style={s.note}><T size="sm">{locError ?? 'Location is off.'} Move the pin to the spot.</T></View>}
-            <Pressable accessibilityRole="button" disabled={!pin} onPress={() => setMapOpen(true)} style={s.movePin}>
+            <Pressable accessibilityRole="button" disabled={!pin} hitSlop={4} onPress={() => setMapOpen(true)} style={s.movePin}>
               <T size="sm" bold>Move pin</T>
             </Pressable>
           </View>
@@ -174,7 +178,7 @@ export default function PostScreen() {
             <RuleEditor initial={NEW_RULE} onCancel={() => setEditing(null)}
               onDone={(nr) => { setRules(sortRules([...rules, nr])); setEditing(null); setError(null); }} />
           ) : rules.length < MAX_RULES && editing === null && (
-            <Button kind="secondary" label="Add a rule" onPress={() => setEditing('new')} />
+            <Button small kind="secondary" label="Add a rule" onPress={() => setEditing('new')} />
           )}
         </Card>
 
@@ -200,11 +204,11 @@ export default function PostScreen() {
 const s = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: space(1), paddingHorizontal: space(2), paddingTop: space(1) },
   tile: {
-    flex: 1, height: 136, borderRadius: radius.card, backgroundColor: colors.sunken, overflow: 'hidden', borderWidth: rule, borderColor: colors.border,
+    flex: 1, height: 120, borderRadius: radius.card, backgroundColor: colors.sunken, overflow: 'hidden', borderWidth: rule, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center',
   },
   movePin: {
-    position: 'absolute', bottom: space(1), right: space(1), minHeight: 44, paddingHorizontal: space(2), borderRadius: radius.button,
+    position: 'absolute', bottom: space(1), right: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.button,
     backgroundColor: colors.surface, justifyContent: 'center',
   },
   note: { position: 'absolute', top: 0, left: 0, right: 0, padding: space(1), backgroundColor: colors.surface },
