@@ -13,6 +13,7 @@ Thesi redesign + UX on branch `design/premium` (local, NOT pushed; PR to main on
 ## State
 - `npm test` 51 pass; tsc + lint clean.
 - de1f134: 110 Brisbane SEO pages deployed (145 total). Credit OTA published to preview (group 12651be4).
+- 610cd84: spot sheet drag-to-close (PanResponder, no Reanimated); OTA a6d3c641. Untested on phone.
 
 ## Next
 3. User: Google Search Console, submit https://thesi-umber.vercel.app/sitemap.xml; check OTA on phone (yellow "Only" pins, Arriving filter, Share button, zoom-16 solid kerbs).
