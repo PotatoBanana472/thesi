@@ -1,6 +1,6 @@
 // Parked view: stay countdown, Add 30 min, Still parked? reminder, where the car is (device only), I've left.
 import 'expo-sqlite/localStorage/install';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -38,13 +38,25 @@ export default function ParkedScreen() {
     if (!active) return;
     extend.run(active.ci, active.spot).then(() => setExtendError(null), (e) => setExtendError(errorText(e)));
   };
-  const leave = () => checkOut.run().then(back, () => {});
+  // I've left waits 5 s with an Undo, so a slip next to Add 30 min doesn't end the stay. Leaving the screen meanwhile commits it.
+  const [leaving, setLeaving] = useState(false);
+  const pending = useRef(false);
+  const leave = () => { setLeaving(true); AccessibilityInfo.announceForAccessibility('Ending your stay. Undo for 5 seconds.'); };
+  useEffect(() => {
+    pending.current = leaving;
+    if (!leaving) return;
+    const t = setTimeout(() => { pending.current = false; checkOut.run().then(back, () => setLeaving(false)); }, 5000);
+    return () => clearTimeout(t);
+  }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (pending.current) checkOut.run().catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A notification button ("Add 30 min" / "I've left") opens this screen with ?act; run it once per notification, even across restarts.
   const act = params.act && params.at ? `${params.act}@${params.at}` : null;
   useEffect(() => {
     if (!act || !active || localStorage.getItem(ACT_KEY) === act) return;
     localStorage.setItem(ACT_KEY, act);
+    // A notification's I've left gets the same Undo: those two buttons sit side by side too.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- runs once per notification tap
     if (params.act === 'add30') addTime(); else if (params.act === 'left') leave();
   }, [act, !!active]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -66,10 +78,17 @@ export default function ParkedScreen() {
           {active ? (
             <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
               {(checkOut.error || extendError) && <ErrorText>{checkOut.error ?? extendError}</ErrorText>}
-              <View style={s.wrapRow}>
-                <Button kind="secondary" label="Add 30 min" loading={extend.busy} onPress={addTime} style={s.wrapBtn} />
-                <Button label="I've left" loading={checkOut.busy} onPress={leave} style={s.wrapBtn} />
-              </View>
+              {leaving ? (
+                <View style={[s.undo, shared.edge]} accessibilityLiveRegion="polite">
+                  <T bold style={{ flex: 1 }}>{checkOut.busy ? 'Ending your stay…' : 'Ending your stay in 5 s'}</T>
+                  <Button kind="secondary" label="Undo" disabled={checkOut.busy} onPress={() => setLeaving(false)} />
+                </View>
+              ) : (
+                <View style={s.wrapRow}>
+                  <Button kind="secondary" label="Add 30 min" loading={extend.busy} onPress={addTime} style={s.wrapBtn} />
+                  <Button label="I've left" onPress={leave} style={s.wrapBtn} />
+                </View>
+              )}
               <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>
                 {"Tap I've left when you drive off, so the next driver sees the space."}
               </T>
@@ -260,6 +279,7 @@ const s = StyleSheet.create({
   ringText: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   // Two buttons side by side; at large font scale they stack full width instead of clipping.
+  undo: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), padding: space(1.5), backgroundColor: colors.float },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   wrapBtn: { flexGrow: 1, flexBasis: 140 },
   payIcon: { width: 28, height: 28, borderRadius: radius.thumb },

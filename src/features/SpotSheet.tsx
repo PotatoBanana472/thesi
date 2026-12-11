@@ -7,7 +7,7 @@ import { SymbolView } from 'expo-symbols';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { freeState, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
-import { formatPrice, formatUntil, verdictRule, verdictText, type Verdict } from '../rules.ts';
+import { confirmedLabel, formatPrice, formatRule, formatUntil, verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
 import { Button, Chip, Disclaimer, IconButton, ICONS, fineprint, pressedStyle, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
@@ -44,6 +44,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClos
   if (spot.id !== sheetSpot) { setSheetSpot(spot.id); setAsking(false); }
   const f = freeState(spot, verdict.canPark, now);
   const stays = staysFor(verdict, now);
+  const rule = verdictRule(verdict, spot.rules, now);
   const meta = [
     spot.kind === 'car_park' ? 'Car park' : 'Kerb',
     verdict.canPark && verdict.metered && spot.price_cents_per_hour !== null ? formatPrice(spot.price_cents_per_hour) : null,
@@ -67,10 +68,16 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClos
       <FreeCount f={f} verdict={verdict} now={now} />
 
       <View style={s.signLine}>
-        <SignGlyph rule={verdictRule(verdict, spot.rules, now)} />
+        <SignGlyph rule={rule} />
         <View style={{ flex: 1 }}>
           <T bold color={verdictInk(verdict.canPark).ink}>{verdictHead(verdict, now)}</T>
           <T size="sm" color={colors.textMuted}>{verdictText(verdict, now).sub}</T>
+          {/* Show the work: the sign the verdict comes from, and when a driver last said it's right. */}
+          {(rule || spot.last_confirmed_at) && (
+            <T size="sm" color={colors.textMuted}>
+              {[rule && `Sign: ${formatRule(rule)}`, spot.last_confirmed_at && confirmedLabel(new Date(spot.last_confirmed_at), now)].filter(Boolean).join(' • ')}
+            </T>
+          )}
         </View>
       </View>
 
