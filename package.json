@@ -45,8 +45,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/rules.test.ts src/free.test.ts src/theme.test.ts src/geo.test.ts src/authLink.test.ts web/api/s.test.js scripts/import-com.test.ts",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/rules.test.ts src/free.test.ts src/theme.test.ts src/geo.test.ts src/authLink.test.ts web/api/s.test.js scripts/import-com.test.ts scripts/import-gc.test.ts",
     "import:com": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/import-com.ts",
+    "import:gc": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/import-gc.ts",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },

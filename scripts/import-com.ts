@@ -44,7 +44,7 @@ export function parsePlate(p: Plate): Rule | null {
   return r.success ? r.data : null
 }
 
-const centroid = (pts: { lat: number; lng: number }[]) => ({
+export const centroid = (pts: { lat: number; lng: number }[]) => ({
   lat: pts.reduce((s, p) => s + p.lat, 0) / pts.length,
   lng: pts.reduce((s, p) => s + p.lng, 0) / pts.length,
 })
@@ -159,7 +159,7 @@ async function main() {
   if (!url || !key) throw new Error('Set EXPO_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
   const { createClient } = await import('@supabase/supabase-js')
   const db = createClient(url, key, { auth: { persistSession: false } })
-  const { data, error } = await db.rpc('import_official', { p_spots: spots })
+  const { data, error } = await db.rpc('import_official', { p_spots: spots, p_source: 'com' })
   if (error) throw error
   console.log('imported', data)
 }
