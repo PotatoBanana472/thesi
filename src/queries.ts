@@ -32,6 +32,17 @@ export const SpotCardSchema = z.object({
 });
 export type SpotCard = z.infer<typeof SpotCardSchema>;
 
+// Last loaded pins, kept for when the map opens offline. Uses the global localStorage the screens install (expo-sqlite).
+const SAVED_SPOTS = 'spots-saved';
+export const saveSpots = (spots: SpotCard[]) => localStorage.setItem(SAVED_SPOTS, JSON.stringify({ at: Date.now(), spots }));
+/** null when nothing is saved or it no longer fits the schema (an older app version wrote it). */
+export function readSavedSpots(): { at: number; spots: SpotCard[] } | null {
+  try {
+    const v = z.object({ at: z.number(), spots: z.array(SpotCardSchema) }).safeParse(JSON.parse(localStorage.getItem(SAVED_SPOTS) ?? 'null'));
+    return v.success ? v.data : null;
+  } catch { return null; }
+}
+
 export const CheckInSchema = z.object({
   id: z.number(),
   spot_id: z.number(),

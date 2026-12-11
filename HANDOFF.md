@@ -16,7 +16,7 @@ Thesi Line Paint redesign (branch `design/premium`), then PR to main. Apply chan
 
 ## Next
 1. User checks preview on phone: Undo (screen + notification), sheet sign line, Menu line, dashed kerbs, sign-in wording.
-2. Offline: persist last-loaded spots (needs a query-persist dep via `npx expo install`; ask first) with a "saved earlier" label.
+2. Offline (uncommitted, untested on device): last map pins saved to expo-sqlite localStorage (`saveSpots`/`readSavedSpots` in queries.ts); first fetch fails -> saved pins + "Offline. Spots saved <time>. Check the sign." No new dep. Test: airplane mode, reopen app.
 3. Add "Free. No ads. No account to look." to the Play listing (not in repo; user does it).
 4. Reel v1 review; confirm "anyone can park out front unless signed" holds outside Vic.
 5. Done (uncommitted): SpotSheet rule 2 = "Wrong?" on the sign line opens /report; rule 5 n/a (no toggles). Later: filter icon colour, stacked plates as clusters, system theme; PR design/premium -> main (ask first).

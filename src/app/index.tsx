@@ -10,8 +10,8 @@ import { bboxOf, distanceM } from '../geo.ts';
 import { SpotSheet } from '../features/SpotSheet.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
-import { useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
-import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
+import { readSavedSpots, saveSpots, useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
+import { confirmedLabel, duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
 import { freeState, longEnough, type Free, type Tone } from '../free.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, paint, PAINT, radius, space } from '../theme.ts';
@@ -68,7 +68,10 @@ export default function MapScreen() {
   const spots = useSpots(bbox);
   // Last good pins stay up when a fetch fails (an empty map reads as "no parking here").
   const [data, setData] = useState(spots.data);
-  if (spots.data && spots.data !== data) setData(spots.data);
+  const [savedAt, setSavedAt] = useState<Date | null>(null); // set while the pins are last session's, opened offline
+  if (spots.data && spots.data !== data) { setData(spots.data); setSavedAt(null); }
+  else if (spots.error && !data) { const saved = readSavedSpots(); if (saved) { setData(saved.spots); setSavedAt(new Date(saved.at)); } }
+  useEffect(() => { if (spots.data) saveSpots(spots.data); }, [spots.data]);
   const requireAuth = useRequireAuth();
   const checkIn = useCheckInFlow();
 
@@ -130,7 +133,7 @@ export default function MapScreen() {
   const panel = usePresence(panelShown, 150, 120);
 
   // Toast hides after 5 s or on tap; a new message shows again.
-  const toast = searchError ?? locError ?? (spots.error ? "Couldn't load spots. Check your connection." : null);
+  const toast = searchError ?? locError ?? (spots.error && !savedAt ? "Couldn't load spots. Check your connection." : null);
   const [hiddenToast, setHiddenToast] = useState<string | null>(null);
   const [lastToast, setLastToast] = useState(toast); // kept while the toast fades out after its error clears
   if (toast && toast !== lastToast) setLastToast(toast);
@@ -255,6 +258,11 @@ export default function MapScreen() {
         <Appear show={!listOpen && !spots.isFetching && !spots.error && (data?.length === 0 || allFiltered)} y={-8}>
           <View style={[s.loading, shared.edge]} accessibilityLiveRegion="polite">
             <T size="sm" color={colors.textMuted}>{allFiltered ? 'No spots here fit your filters.' : 'No spots in view. Zoom out or search a street.'}</T>
+          </View>
+        </Appear>
+        <Appear show={!!savedAt && !listOpen} y={-8}>
+          <View style={[s.loading, shared.edge]} accessibilityLiveRegion="polite">
+            <T size="sm" color={colors.textMuted}>{savedAt && `${confirmedLabel(savedAt, now, 'Offline. Spots saved')}. Check the sign.`}</T>
           </View>
         </Appear>
         <Appear show={!!toast && toast !== hiddenToast} y={-8} style={{ alignSelf: 'stretch' }}>
