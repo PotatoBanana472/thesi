@@ -40,12 +40,22 @@ export default function ParkedScreen() {
   };
   // I've left waits 5 s with an Undo, so a slip next to Add 30 min doesn't end the stay. Leaving the screen meanwhile commits it.
   const [leaving, setLeaving] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   const pending = useRef(false);
   const leave = () => { setLeaving(true); AccessibilityInfo.announceForAccessibility('Ending your stay. Undo for 5 seconds.'); };
   useEffect(() => {
     pending.current = leaving;
     if (!leaving) return;
-    const t = setTimeout(() => { pending.current = false; checkOut.run().then(back, () => setLeaving(false)); }, 5000);
+    const t = setTimeout(() => {
+      pending.current = false;
+      // Peak-end: close on a good note (time to spare, the space is now shown free), then go back.
+      const spare = active && new Date() < active.until ? duration(active.until) : null;
+      checkOut.run().then(() => {
+        setDone(spare ? `Stay ended with ${spare} to spare. The next driver can see the space.` : 'Stay ended. The next driver can see the space.');
+        AccessibilityInfo.announceForAccessibility('Stay ended.');
+        setTimeout(back, 1800);
+      }, () => setLeaving(false));
+    }, 5000);
     return () => clearTimeout(t);
   }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { if (pending.current) checkOut.run().catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -64,8 +74,13 @@ export default function ParkedScreen() {
     <View style={{ flex: 1 }}>
       <Header onBack={back} title={active ? undefined : 'Where I parked'} />
       <StateView loading={loading} error={ci.error ?? spot.error} onRetry={() => { ci.refetch(); spot.refetch(); }}
-        empty={!active && !parked && "You haven't logged a park. Tap a spot on the map, then Log my park."}>
+        empty={!active && !parked && !done && "You haven't logged a park. Tap a spot on the map, then Log my park."}>
         <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
+          {done && (
+            <View style={[s.undo, shared.edge, { marginHorizontal: space(2), marginTop: space(2) }]} accessibilityLiveRegion="polite">
+              <T bold style={{ flex: 1 }}>{done}</T>
+            </View>
+          )}
           {active && (
             <>
               <Countdown label={active.spot.label} start={new Date(active.ci.started_at)} end={active.until} now={now} />
@@ -75,7 +90,7 @@ export default function ParkedScreen() {
             </>
           )}
           {parked && <CarCard parked={parked} />}
-          {active ? (
+          {active && !done ? (
             <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
               {(checkOut.error || extendError) && <ErrorText>{checkOut.error ?? extendError}</ErrorText>}
               {leaving ? (
