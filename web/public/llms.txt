@@ -1,0 +1,18 @@
+# Thesi
+
+> Free Android app for street parking in Australia: reads the parking sign (time limits, meters, clearways, public holidays), shows roughly how many bays are free from drivers who log their stay, and reminds you before your time runs out. Not a payment app. Covers Melbourne (City of Melbourne) and the Gold Coast, plus spots drivers add anywhere.
+
+- Download (Android beta): https://play.google.com/apps/testing/com.pascal.thesi
+- Contact: thesi.parking.app@gmail.com
+
+## Free street parking by suburb
+
+- [Docklands, Melbourne](https://thesi.vercel.app/parking/melbourne/docklands/): ~556 bays tracked
+- [South Yarra, Melbourne](https://thesi.vercel.app/parking/melbourne/south-yarra/): ~86 bays tracked
+- [Southbank, Melbourne](https://thesi.vercel.app/parking/melbourne/southbank/): ~38 bays tracked
+- [Melbourne CBD, Melbourne](https://thesi.vercel.app/parking/melbourne/melbourne-cbd/): ~1930 bays tracked
+- [East Melbourne, Melbourne](https://thesi.vercel.app/parking/melbourne/east-melbourne/): ~707 bays tracked
+- [Parkville, Melbourne](https://thesi.vercel.app/parking/melbourne/parkville/): ~755 bays tracked
+- [West Melbourne, Melbourne](https://thesi.vercel.app/parking/melbourne/west-melbourne/): ~205 bays tracked
+- [North Melbourne, Melbourne](https://thesi.vercel.app/parking/melbourne/north-melbourne/): ~810 bays tracked
+- [Carlton, Melbourne](https://thesi.vercel.app/parking/melbourne/carlton/): ~1606 bays tracked
