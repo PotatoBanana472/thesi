@@ -121,6 +121,14 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
 
   // Google markers can't show text or colour, so each pin becomes a plate image (loaded once per colour + label).
   const [shown, setShown] = useState(() => new globalThis.Map<string, ImageRef>()); // per pin id: kept while a new label loads
+  // Remember cached icons per pin too, or a pin whose look changes (selected, new label) has nothing to show
+  // while its next icon loads and drops off the map (the "tapped stacked pin vanishes" bug).
+  const [seen, setSeen] = useState(pins);
+  if (seen !== pins) {
+    setSeen(pins);
+    const cached = pins.flatMap((p) => { const img = icons.get(iconKey(p)); return img ? [[p.id, img] as const] : []; });
+    if (cached.some(([id, img]) => shown.get(id) !== img)) setShown(new globalThis.Map([...shown, ...cached]));
+  }
   const live = useRef(true);
   useEffect(() => () => { live.current = false; }, []);
   useEffect(() => {
