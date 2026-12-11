@@ -24,7 +24,7 @@ Thesi redesign + UX on branch `design/premium` (local, NOT pushed; PR to main on
 
 ## Gotchas
 - Never `git add -A`: exclude brag-output*/, marketing/, .claude/agents/, .claude/skills/, .agents/, agent/, skills-lock.json, module build dirs.
-- Fingerprint INCLUDES package.json scripts (build:seo added). For an OTA: `git show 2078ae8:package.json > package.json`, check `npx expo-updates fingerprint:generate --platform android` = bcc1ded9, publish, `git checkout package.json`.
+- Fingerprint INCLUDES package.json scripts (build:seo added). For an OTA: `git show 2078ae8:package.json > package.json`, check the TOP-LEVEL `hash` of `npx expo-updates fingerprint:generate --platform android` = bcc1ded9 (the first "hash" in the JSON is a source's, not the fingerprint), publish, `git checkout package.json`.
 - OTA: `export GOOGLE_MAPS_ANDROID_KEY="$(grep -E '^GOOGLE_MAPS_ANDROID_KEY=' .env.local | cut -d= -f2- | tr -d '\r"')" && npx eas-cli@latest update --channel preview --environment preview --platform android --message "..." --non-interactive`. Never print the key.
 - spots_in_bbox caps at 300 nearest the bbox centre; build-seo quarters tiles until under the cap.
 - build-seo SITE_URL defaults to thesi-umber; GC pages need "Street, Suburb" labels. Suburbs with <5 spots get no page.

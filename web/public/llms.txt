@@ -16,3 +16,29 @@
 - [West Melbourne, Melbourne](https://thesi-umber.vercel.app/parking/melbourne/west-melbourne/): ~205 bays tracked
 - [North Melbourne, Melbourne](https://thesi-umber.vercel.app/parking/melbourne/north-melbourne/): ~810 bays tracked
 - [Carlton, Melbourne](https://thesi-umber.vercel.app/parking/melbourne/carlton/): ~1606 bays tracked
+- [Mudgeeraba, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/mudgeeraba/): ~121 bays tracked
+- [Robina, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/robina/): ~98 bays tracked
+- [Varsity Lakes, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/varsity-lakes/): ~148 bays tracked
+- [Currumbin, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/currumbin/): ~188 bays tracked
+- [Coolangatta, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/coolangatta/): ~1152 bays tracked
+- [Bilinga, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/bilinga/): ~136 bays tracked
+- [Tugun, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/tugun/): ~206 bays tracked
+- [Palm Beach, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/palm-beach/): ~615 bays tracked
+- [Burleigh Waters, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/burleigh-waters/): ~43 bays tracked
+- [Burleigh Heads, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/burleigh-heads/): ~638 bays tracked
+- [Miami, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/miami/): ~442 bays tracked
+- [Ashmore, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/ashmore/): ~80 bays tracked
+- [Broadbeach Waters, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/broadbeach-waters/): ~100 bays tracked
+- [Bundall, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/bundall/): ~167 bays tracked
+- [Benowa, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/benowa/): ~129 bays tracked
+- [Biggera Waters, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/biggera-waters/): ~72 bays tracked
+- [Surfers Paradise, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/surfers-paradise/): ~443 bays tracked
+- [Broadbeach, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/broadbeach/): ~655 bays tracked
+- [Mermaid Beach, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/mermaid-beach/): ~290 bays tracked
+- [Main Beach, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/main-beach/): ~253 bays tracked
+- [Coomera, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/coomera/): ~105 bays tracked
+- [Helensvale, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/helensvale/): ~22 bays tracked
+- [Paradise Point, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/paradise-point/): ~277 bays tracked
+- [Nerang, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/nerang/): ~204 bays tracked
+- [Labrador, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/labrador/): ~154 bays tracked
+- [Southport, Gold Coast](https://thesi-umber.vercel.app/parking/gold-coast/southport/): ~467 bays tracked
