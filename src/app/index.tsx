@@ -160,7 +160,7 @@ export default function MapScreen() {
   }
 
   async function onCheckIn(minutes: number) {
-    if (!spot || !requireAuth()) return;
+    if (!spot || !requireAuth('park')) return;
     if (await checkIn.run(spot, minutes)) router.push('/parked?new=1');
   }
 
@@ -273,7 +273,7 @@ export default function MapScreen() {
         <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           {(!spot || listOpen) && (
             <Pressable accessibilityRole="button" accessibilityLabel="Post a spot" style={({ pressed }) => [s.pill, shared.edge, pressedStyle(pressed)]}
-              onPress={() => { if (requireAuth()) router.push('/post'); }}>
+              onPress={() => { if (requireAuth('post')) router.push('/post'); }}>
               <SymbolView name={ICONS.plus} size={22} tintColor={colors.onHighlight} />
               <T bold color={colors.onHighlight}>Post a spot</T>
             </Pressable>

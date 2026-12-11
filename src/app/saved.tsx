@@ -16,7 +16,7 @@ export default function SavedScreen() {
       {!userId && !loading ? (
         <View style={{ padding: space(2), gap: space(2) }}>
           <T color={colors.textMuted}>Sign in to save spots you use often.</T>
-          <Button label="Sign in" onPress={() => router.push('/sign-in')} />
+          <Button label="Sign in" onPress={() => router.push({ pathname: '/sign-in', params: { why: 'save' } })} />
         </View>
       ) : (
         <StateView loading={loading || saved.isLoading} error={saved.error} onRetry={saved.refetch}

@@ -44,12 +44,15 @@ export function openPayApp(name: keyof typeof PAY_APPS) {
 
 // ---------- auth ----------
 
+/** What the driver was doing when sign-in opened: the sign-in screen names it, so signing in reads as finishing that, not a gate. */
+export type SignInWhy = 'park' | 'save' | 'post' | 'fix';
+
 /** Returns a guard: true if signed in, otherwise opens sign-in and returns false. */
 export function useRequireAuth() {
   const { userId } = useSession();
-  return () => {
+  return (why?: SignInWhy) => {
     if (userId) return true;
-    router.push('/sign-in');
+    router.push({ pathname: '/sign-in', params: why ? { why } : {} });
     return false;
   };
 }

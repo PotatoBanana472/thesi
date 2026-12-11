@@ -80,7 +80,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClos
       ) : (
         <View style={s.actions}>
           <Button kind="secondary" label="Directions" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }} />
-          <Button label="Log my park" onPress={() => { if (requireAuth()) setAsking(true); }} loading={checkingIn} disabled={!stays.length} style={{ flex: 1 }} />
+          <Button label="Log my park" onPress={() => { if (requireAuth('park')) setAsking(true); }} loading={checkingIn} disabled={!stays.length} style={{ flex: 1 }} />
         </View>
       )}
       <Disclaimer text={fineprint(verdict.canPark, spot.official)} />

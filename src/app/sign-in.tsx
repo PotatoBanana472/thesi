@@ -1,10 +1,10 @@
 // Sign in or sign up (first sign-in creates the account): Apple, Google, or email code.
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { errorText, sendEmailCode, signInWithApple, signInWithProvider, verifyEmailCode } from '../features/actions.ts';
+import { errorText, sendEmailCode, type SignInWhy, signInWithApple, signInWithProvider, verifyEmailCode } from '../features/actions.ts';
 import { useSession } from '../queries.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Header, Input, T, ErrorText } from '../ui/index.tsx';
@@ -12,9 +12,18 @@ import { Button, Header, Input, T, ErrorText } from '../ui/index.tsx';
 // Google's standard "G" mark (brand guidelines require it on the Google button).
 const GOOGLE_G = `data:image/svg+xml;base64,${btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>')}`;
 
+// Named after what the driver was doing, so signing in finishes that action instead of reading as a gate.
+const WHY: Record<SignInWhy, string> = {
+  park: "Sign in to log your park. Thesi keeps your timer and nudges you before your time's up.",
+  save: 'Sign in to save this spot. Your saved spots follow you to any phone.',
+  post: 'Sign in to post this spot, so other drivers can find it.',
+  fix: 'Sign in to update this spot for the next driver.',
+};
+
 const isCancel = (e: unknown) => (e as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED';
 
 export default function SignInScreen() {
+  const { why } = useLocalSearchParams<{ why?: SignInWhy }>();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -37,7 +46,7 @@ export default function SignInScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Header onBack={() => router.back()} close title="Sign in" />
       <View style={{ padding: space(2), gap: space(2) }}>
-        <T color={colors.textMuted}>Sign in or create an account to post spots, check in, vote and save.</T>
+        <T color={why && WHY[why] ? colors.text : colors.textMuted}>{(why && WHY[why]) ?? 'Sign in or create an account to post spots, check in, vote and save.'}</T>
         {/* Apple on Android (signInWithProvider('apple')) waits for the Supabase Apple provider. */}
         {Platform.OS === 'ios' && (
           <AppleAuthentication.AppleAuthenticationButton

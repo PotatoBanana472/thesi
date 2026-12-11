@@ -56,7 +56,7 @@ export default function SpotScreen() {
 
   async function onCheckIn(minutes: number) {
     setAsking(false);
-    if (!requireAuth()) return;
+    if (!requireAuth('park')) return;
     if (await checkIn.run(sp!, minutes)) router.push('/parked?new=1');
   }
 
@@ -95,12 +95,12 @@ export default function SpotScreen() {
 
         <View style={s.votes}>
           <Chip label={`Still right • ${sp.accurate}`} selected={vote === 'accurate'}
-            onPress={() => { if (requireAuth()) castVote.mutate('accurate'); }} />
+            onPress={() => { if (requireAuth('fix')) castVote.mutate('accurate'); }} />
           <Chip label={`Outdated • ${sp.outdated}`} selected={vote === 'outdated'}
-            onPress={() => { if (requireAuth()) castVote.mutate('outdated'); }} />
+            onPress={() => { if (requireAuth('fix')) castVote.mutate('outdated'); }} />
           <View style={{ flex: 1 }} />
           <Pressable accessibilityRole="link" hitSlop={12}
-            onPress={() => { if (requireAuth()) router.push({ pathname: '/report', params: { spotId: String(sp.id), poster: sp.official || sp.mine ? undefined : '1' } }); }}>
+            onPress={() => { if (requireAuth('fix')) router.push({ pathname: '/report', params: { spotId: String(sp.id), poster: sp.official || sp.mine ? undefined : '1' } }); }}>
             <T size="sm" color={colors.textMuted}>Report</T>
           </Pressable>
         </View>
@@ -111,10 +111,10 @@ export default function SpotScreen() {
         {asking ? <StayPicker stays={stays} now={now} onPick={onCheckIn} onCancel={() => setAsking(false)} /> : (
           <View style={s.actions}>
             <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flexGrow: 1 }}
-              onPress={() => { if (requireAuth()) toggleSave.mutate({ spotId: sp.id, saved }); }} />
+              onPress={() => { if (requireAuth('save')) toggleSave.mutate({ spotId: sp.id, saved }); }} />
             <Button kind="secondary" label="Directions" onPress={() => openDirections(sp, 'drive')} style={{ flexGrow: 1 }} />
             <Button label={here ? 'Your car' : 'Log my park'} style={{ flexGrow: 1.4 }}
-              loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else if (requireAuth()) setAsking(true); }} />
+              loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else if (requireAuth('park')) setAsking(true); }} />
           </View>
         )}
         {!here && <Disclaimer text={fineprint(v.canPark, sp.official)} />}
@@ -140,7 +140,7 @@ function FullnessCard({ spot }: { spot: SpotCard }) {
   const { locate } = useLocation();
   const [err, setErr] = useState<string | null>(null);
   async function send(level: number) {
-    if (!requireAuth()) return;
+    if (!requireAuth('fix')) return;
     setErr(null);
     const c = await locate();
     if (!c) return setErr('Turn on location to report. You need to be at the car park.');
@@ -175,7 +175,7 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
           <T size="sm" color={colors.textMuted}>{estimate.isSuccess ? 'Thanks. Your count is in.' : "Drivers' estimate. Wrong? Correct it."}</T>
         </View>
         {draft === null
-          ? <Button kind="secondary" label="Correct" onPress={() => { if (requireAuth()) setDraft(spot.approx_bays); }} />
+          ? <Button kind="secondary" label="Correct" onPress={() => { if (requireAuth('fix')) setDraft(spot.approx_bays); }} />
           : (
             <View style={s.stepper}>
               <IconButton icon="minus" label="Fewer spaces" onPress={() => setDraft((b) => Math.max(1, (b ?? 1) - step))} />
@@ -213,7 +213,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
           </T>
         </View>
         {draft === null && (
-          <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth()) setDraft(''); }} />
+          <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth('fix')) setDraft(''); }} />
         )}
       </View>
       {draft !== null && (

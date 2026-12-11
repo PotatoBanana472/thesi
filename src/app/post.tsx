@@ -70,7 +70,7 @@ export default function PostScreen() {
   async function post() {
     const name = label.trim();
     if (editing !== null) return setError('Finish the rule first: tap Done or Cancel.');
-    if (!userId) return router.push('/sign-in');
+    if (!userId) return router.push({ pathname: '/sign-in', params: { why: 'post' } });
     if (!pin) return setError('Finding your location…');
     if (guessed) return setError('Move the pin to the spot first.');
     if (name.length < 3 || name.length > 120) return setError('Give the spot a name of 3 to 120 characters.');
