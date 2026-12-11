@@ -1,62 +1,73 @@
 ---
 name: Thesi
-description: Street parking answered at a glance, in Thesi green and sunflower, set in road-sign type.
+description: Street parking answered at a glance, painted like a road: asphalt, line paint, square corners, road-sign type.
 colors:
-  bg: "#F2F1EC"
-  map: "#ECEBE6"
-  surface: "#FFFFFF"
-  sunken: "#E4E3DD"
-  line: "#E6E5E0"
-  border: "#C9C8C2"
-  text: "#16181A"
-  text-muted: "#5C6166"
-  accent: "#1B6E45"
-  accent-tint: "#DCEEE2"
-  accent-ink: "#14532F"
-  hero: "#1B6E45"
-  hero-track: "#12512F"
-  on-hero: "#FFFFFF"
-  on-hero-muted: "#CFE8D9"
-  highlight: "#FFCB47"
-  on-highlight: "#3A2A00"
-  pin-short: "#9A5B00"
-  no: "#B3261E"
-  no-tint: "#F6DFDC"
-  no-ink: "#8C1D17"
-  disabled-blue: "#1E5AA8"
-  user-dot: "#1F5FBF"
+  bg: "#26282A"
+  surface: "#3A3D40"
+  sunken: "#1E2022"
+  line: "#4A5058"
+  border: "#8A9097"
+  text: "#F4F3EE"
+  text-muted: "#BDBEB8"
+  ink: "#1B1C1E"
+  paint-white: "#F4F3EE"
+  paint-yellow: "#F2C200"
+  paint-green: "#2FA35F"
+  paint-red: "#C8372D"
+  accent-tint: "#2C4536"
+  accent-ink: "#5FC98B"
+  no-tint: "#4A2A27"
+  no-ink: "#F29A90"
+  sign-no: "#F2766B"
+  sign-disabled: "#6E9FE0"
+  float: "#1B1C1E"
+  float-edge: "#F4F3EE"
+  light-bg: "#D9D7D0"
+  light-surface: "#ECEBE5"
+  light-sunken: "#C9C7BF"
+  light-line: "#A9A79F"
+  light-border: "#6E7378"
+  light-text-muted: "#4D5156"
+  light-accent-ink: "#17663A"
+  light-highlight-ink: "#7A5F00"
 typography:
+  count:
+    fontFamily: "Overpass_900Black"
+    fontSize: "84px"
+    lineHeight: 1.0
+    letterSpacing: "-2.5px"
   display:
     fontFamily: "Overpass_900Black"
     fontSize: "44px"
     lineHeight: 1.1
     letterSpacing: "-0.8px"
   headline:
-    fontFamily: "Overpass_700Bold"
+    fontFamily: "Overpass_800ExtraBold"
     fontSize: "28px"
     lineHeight: 1.15
     letterSpacing: "-0.4px"
   title:
-    fontFamily: "Overpass_700Bold"
+    fontFamily: "Overpass_800ExtraBold"
     fontSize: "20px"
     lineHeight: 1.2
     letterSpacing: "-0.2px"
   body:
-    fontFamily: "Overpass_400Regular"
+    fontFamily: "Overpass_600SemiBold"
     fontSize: "16px"
     lineHeight: 1.3
     letterSpacing: "0px"
   label:
-    fontFamily: "Overpass_700Bold"
+    fontFamily: "Overpass_600SemiBold"
+    fontSize: "13px"
+    lineHeight: 1.35
+    letterSpacing: "0.1px"
+  mono:
+    fontFamily: "OverpassMono_600SemiBold"
     fontSize: "13px"
     lineHeight: 1.35
     letterSpacing: "0.1px"
 rounded:
-  plate: "4px"
-  thumb: "6px"
-  control: "8px"
-  card: "10px"
-  sheet: "16px"
+  square: "0px"
   pill: "999px"
 spacing:
   unit: "8px"
@@ -65,176 +76,119 @@ spacing:
   lg: "24px"
 components:
   button-primary:
-    backgroundColor: "{colors.highlight}"
-    textColor: "{colors.on-highlight}"
+    backgroundColor: "{colors.paint-yellow}"
+    textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.control}"
-    height: "48px"
+    rounded: "{rounded.square}"
+    height: "56px"
     padding: "0 16px"
   button-secondary:
+    backgroundColor: "transparent"
+    textColor: "{colors.text}"
+    rounded: "{rounded.square}"
+    height: "56px"
+    padding: "0 16px"
+  chip:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
-    typography: "{typography.body}"
-    rounded: "{rounded.control}"
+    typography: "{typography.label}"
+    rounded: "{rounded.square}"
     height: "48px"
     padding: "0 16px"
+  chip-selected:
+    backgroundColor: "{colors.paint-yellow}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.square}"
   card:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.card}"
+    rounded: "{rounded.square}"
     padding: "16px"
-  parked-hero:
-    backgroundColor: "{colors.hero}"
-    textColor: "{colors.on-hero}"
-    rounded: "{rounded.sheet}"
-    padding: "20px 16px"
-  parked-hero-overdue:
-    backgroundColor: "{colors.no}"
-    textColor: "{colors.on-hero}"
-    rounded: "{rounded.sheet}"
-  rule-row-active:
-    backgroundColor: "{colors.accent-tint}"
-    rounded: "{rounded.control}"
-    height: "56px"
+  search-slab:
+    backgroundColor: "{colors.float}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.square}"
+    height: "40px"
 ---
 
 # Design System: Thesi
 
 ## Overview
 
-**Creative North Star: "The Road Sign in Your Pocket"**
+**Creative North Star: "The Map Is the Street"**
 
-Thesi answers one question, can I park here and until when, in the manner of a road sign: a flat colour field, heavy numerals, nothing decorative. Surfaces are warm off-white paper, the brand is Thesi green carried by one sunflower accent, and the type is Overpass, which descends from Highway Gothic. The answer always outranks the chrome.
+Thesi answers one question, can I park here and until when, by looking like the road itself: asphalt ground, kerb-grey edges, and four colours of road-marking paint. Dark is asphalt; light is concrete in daylight with the same paint. Corners are square, rules are 2 dp painted lines, and there are no shadows or gradients. The type is Overpass (Highway Gothic lineage), set no lighter than 600, because this is signage, not body copy.
 
-It is built for the street: one-handed, in sunlight, mid-glance. That sets 48 dp buttons, 44 dp tap targets, large display digits, and layouts that must survive 1.3x system font scale. Light and dark schemes share one structure; the scheme is read once at launch.
+Built for the street: one-handed, in sunlight, mid-glance. 56 dp primary buttons, 48 dp chips and inputs, an 84 px count, and layouts that must survive 1.3x font scale. The colour scheme is read once at launch.
 
 **Key Characteristics:**
-- Green is the brand and the "yes". Sunflower is the action and the highlight. Red means no, and nothing else.
-- One text component, five sizes, three weights, tabular digits.
-- Flat paper surfaces; depth is one soft ambient shadow, used sparingly.
-- Platform: Android (Material) conventions, same look on iOS.
+- Paint is meaning: green = free, yellow = the primary action and "freeing soon", white = full, red = can't park and nothing else.
+- Every number the map shows is approximate: "~3 free" per street stretch, never individual bays, always credited to logged stays.
+- Flat. Hierarchy comes from size, weight, and painted 2 dp rules, never shadow.
+- Android first; same look on iOS.
 
 ## Colors
 
-Warm paper neutrals, one deep green, one sunflower, and a reserved red. Values below are light scheme; dark has a counterpart for every token in `src/theme.ts`.
+Single source: `PAINT` and the `dark`/`light` objects in `src/theme.ts`. Values above are dark (asphalt); light counterparts are listed with a `light-` prefix where they differ.
 
-### Primary
-- **Thesi Green** (#1B6E45): switches, spinners, the Parked! hero field, can-park pins, permit signs. Dark scheme lifts it to #237A4E (hero #1D5E3E).
-- **Green Tint** (#DCEEE2) with **Green Ink** (#14532F): active rule row, selected chip, pale can-park map pills.
+### Paint (both schemes)
+- **Line White** `#F4F3EE`: text on asphalt, full-street pins, the search slab's edge.
+- **Line Yellow** `#F2C200`: primary button, selected chip, freeing-soon pins and the parked marker. Reserved for the primary action and its state; as text it is only used on asphalt (7.4:1). On concrete the text variant is dark ochre `#7A5F00`.
+- **Bike-Lane Green** `#2FA35F`: free pins, the count bar fill, switches. Green as text uses `accent-ink` (`#5FC98B` dark, `#17663A` light).
+- **Stop Red** `#C8372D`: can't-park only (pins, no_parking / no_stopping / clearway signs, overdue). Text variants `no-ink`, `sign-no`.
+- **Ink** `#1B1C1E`: text on any paint fill; the search slab fill in dark; text in light.
 
-### Secondary
-- **Sunflower** (#FFCB47) with **Sunflower Ink** (#3A2A00): the primary button, selected floating map chip, the "Parked" map pill, the check-in celebration card, the hero's time-left ring. Never a pin colour.
-
-### Tertiary
-- **Stop Red** (#B3261E; tint #F6DFDC, ink #8C1D17): no stopping, clearway, can't-park, and overdue on the Parked! hero. Nothing else.
-- **Amber** (#9A5B00): pins with under an hour left.
-- **Disabled Blue** (#1E5AA8): disabled-bay sign plate. **User Blue** (#1F5FBF): the location dot.
-
-### Neutral
-- **Paper** (#F2F1EC) screen, **Map** (#ECEBE6), **Surface** (#FFFFFF) cards and bars, **Sunken** (#E4E3DD) pressed rows and image wells.
-- **Hairline** (#E6E5E0) bar dividers, **Border** (#C9C8C2) controls and list rows.
-- **Ink** (#16181A) text, **Muted Ink** (#5C6166) secondary text.
-- On the green hero: white text, **Hero Mist** (#CFE8D9, 5.0:1) for secondary lines, **Hero Track** (#12512F) for the ring track (sunflower on it 6.0:1).
+### Ground
+- Asphalt `#26282A` (bg, map, Parked! hero in both schemes), concrete sheet `surface #3A3D40`, block fill `sunken #1E2022`, bluestone kerb `line #4A5058`, control edge `border #8A9097` (3.3:1 on surface).
+- Light: concrete `#D9D7D0`, surface `#ECEBE5`, sunken `#C9C7BF`, line `#A9A79F`, border `#6E7378`.
 
 ### Named Rules
-**The Red Is No Rule.** Red appears only for can't-park states and for overdue on the Parked! screen. Errors, destructive actions and warnings use neutral ink, never red.
-
-**The Sunflower Is Never a Pin Rule.** Map pins use green, amber, grey-full or red; sunflower marks actions and the user's own state (Parked pill, selected chip).
-
-**The Paired Ink Rule.** A tinted fill always takes its dark ink (green tint with green ink, red tint with red ink) so contrast holds outdoors.
+**The Yellow Is the Action.** Yellow marks the one thing to press next, plus the "freeing soon" state it shares. It is not decoration and not a second brand colour.
+**The Red Means No.** Red appears only where parking is prohibited.
+**The Paint Pair Rule.** Each paint is paired with its own text colour (`paint()` in `theme.ts`): ink on green, yellow, white; white on red. Never put white text on yellow or green.
 
 ## Typography
 
-**Display, Body and Label Font:** Overpass (Highway Gothic lineage), loaded in `_layout.tsx` as three files: Regular, Bold, Black. Android ignores fontWeight on custom fonts, so weight is chosen by family, never by `fontWeight`.
+**Family:** Overpass, one family file per weight (Android ignores `fontWeight` on custom fonts). Roles map to weights: regular = 600 SemiBold, bold = 800 ExtraBold, heavy = 900 Black. **Overpass Mono 600** is for times and counts only (stay end "14:00", the count-bar key).
 
-**Character:** Signage voice: sturdy, open, and legible at distance. Heavy is spent on countdown digits only.
-
-### Hierarchy
-- **Display** (Black 900, 44/48.4, -0.8): the Parked! "good until" time or "Move now". Fits to one line down to 70%, scale capped at 1.3x.
-- **Headline** (Bold, 28/32, -0.4): the ring clock (Black), big numerals.
-- **Title** (Bold, 20/24, -0.2): hero verdict line, screen titles, spot name when large.
-- **Body** (Regular 16/21, 0): rows, buttons (Bold), card titles (Bold).
-- **Label** (Bold or Regular, 13/17.5, +0.1): muted captions, fine print, hero status line.
+Ramp (`font`, `leading`, `tracking`): 84 count / 44 display / 28 headline / 20 title / 16 body / 13 label. Leading tightens and tracking goes negative as size grows; small text gets a little air. Digits are tabular.
 
 ### Named Rules
-**The One Text Component Rule.** All text goes through `T` with a size key from `font` (sm, md, lg, xl, xxl). No ad-hoc font sizes.
+**The Count Is the Page.** On the spot sheet the free count is 84 px Black in tone ink, with "free" in 20 px beside it. Nothing else on the sheet competes.
+**No Lighter Than 600.** There is no 400 weight in the system.
+**Mono for Clock and Count Only.** Do not use mono for prose or labels.
 
-**The Heavy Is Digits Rule.** The Black weight is for countdown and verdict digits. Headlines use Bold.
+## Elevation
 
-## Layout
-
-An 8 pt grid via `space(n)`; observed steps are 0.5, 1, 1.5, 2, 2.5, 3. Screens are single-column scrolls with `space(2)` side margins and `space(2)` vertical gap between cards. Minimum control height 48, icon buttons 44 square, list rows 56. Headers pad for the status bar. Bottom action bars add the bottom safe-area inset.
-
-Pairs of buttons sit in a wrap row (`flexWrap`, each `flexGrow:1`, `flexBasis:140`): side by side normally, stacked full width at large font scale. The layout must hold at 1.3x font scale with nothing clipped.
-
-### Named Rules
-**The Wrap Not Clip Rule.** Button labels shrink-wrap and wrap to a second line; buttons grow in height rather than clip text. Row info lines move extra facts (such as walk time) into the sentence, not into a competing control.
-
-## Elevation & Depth
-
-Flat paper by default; layers are separated by tone (Surface on Paper) and hairlines. One soft ambient shadow (`shadowColor #000`, opacity 0.18, radius 12, offset 0/4, elevation 6) lifts the Parked! hero and floating map chrome. Floating chrome also carries a hairline edge (#DCDBD5) so white does not melt into the pale map; in dark it uses a lighter fill plus edge.
-
-### Named Rules
-**The One Shadow Rule.** There is exactly one shadow vocabulary (`shared.shadow`). Soft and blurred, never a hard offset.
-
-## Shapes
-
-Soft, small-radius corners that echo road-sign plates: plate 4 (sign glyphs, verdict card), thumb 6 (app icons), control/button/chip 8, card 10, sheet and hero 16, pill 999. The ring and sign prohibitions are circles; sign plates are 40x48 with a 2 px edge.
+None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, concrete sheet, sunken block) and by a 2 dp painted rule (`rule = 2`). The only black fill is the photo viewer backdrop (`shadow` token).
 
 ## Components
 
-### Buttons
-- **Shape:** 8 px radius, minimum height 48, 16 px side padding, Bold 16 label.
-- **Primary:** sunflower fill (#FFCB47), ink #3A2A00.
-- **Secondary:** white surface, 1 px border (#C9C8C2), ink text.
-- **Icon (optional):** a node drawn left of the label with 12 px gap (for example a provider logo, 28 px, 6 px radius, `accessible={false}`). Label stays the accessible name.
-- **States:** pressed shrinks to 0.97 and dims to 0.85; disabled 0.4 opacity; loading swaps the label for a spinner and sets `busy`.
-
-### Cards
-Surface fill, 10 px radius, 16 px padding, 8 px internal gap, 16 px side margin, no border. Title Bold, support text Label in Muted Ink.
-
-### Chips
-44 px minimum height, 8 px radius, 1 px border. Selected: green tint fill with a coloured border. Floating (on the map): 36 px visual with hitSlop to 44, white with hairline edge and shadow; selected becomes sunflower.
-
-### Rule Row and Sign Glyph
-56 px minimum row with a 40x48 sign plate beside the rule as written on the sign. Prohibitions draw as a ringed slash; the rest as text on a plate. The active rule (the one deciding the verdict) takes the green tint and Bold, plus a small Bold Green Ink line above the rule that says when it ends your parking ("Ends 07:00 • Loading zone", "Ends 10:00 • 2P limit"); screen readers hear that line first. Plate text does not scale (it mirrors a physical sign); the row label does.
-
-### Verdict Card
-White plate, 3 px edge, 4 px radius: green edge when you can park, red when you can't. This is the verdict on the spot detail and sheet.
-
-### Parked! Hero (signature)
-A 16 px radius solid-green field with the soft shadow. Top to bottom: status line ("Checked in • street", Label, Hero Mist); verdict ("You're good until" in Title, the time in Display white); a ring with the clock (Headline, Black) and "left". The ring is two clipped half-rings, drawn clockwise from 12 o'clock, in sunflower on the Hero Track.
-
-- **Ring size:** 30% of window height, capped at 240; stroke is ring/15.
-- **Overdue:** the field turns red, the ring track becomes 28% white, the ring is empty, all text white, the verdict reads "Move now" with "Was due HH:MM", the clock counts up with "overdue". Check out becomes the primary button.
-- **A11y:** the verdict block is a header with an assertive live region; the ring is a progressbar whose label states time left (or overdue) and the move-by time; the celebration card is an alert with a polite live region. Display text scale is capped at 1.3x, the ring clock at 1.2x.
-
-### Pay Card
-A standard card: Bold title "Pay in a parking app", Muted explanation, and a wrap row of secondary buttons (EasyPark, PayStay), each with its app icon. Shown only for metered spots while time remains. Copy points to the sign and states Thesi is not affiliated.
-
-### Switch Row
-Card holding a title and muted caption left, system switch right (green track on, border grey off, white thumb).
+- **Button** (`Button`): 56 dp, square. Primary = yellow fill, ink heavy label. Secondary = transparent with a 2 dp `text`-coloured outline. Pressed state via shared `pressedStyle`; disabled is 0.4 opacity.
+- **Chip** (`Chip`): 48 dp, square, 2 dp `border` outline on surface. **Selected = yellow fill and yellow edge with ink text.** A `floating` chip sits on the map: 40 dp ink fill with a white painted edge, 44 dp hit target via `hitSlop`.
+- **Card / list row**: surface fill, 2 dp `line` border or bottom rule, square.
+- **Search slab and map chrome**: `float` (ink in dark, white in light) fill with a `float-edge` painted outline.
+- **Sign glyph** (`SignGlyph`): 40x48 plate, 2 dp edge, "P" or the stay length; prohibitions are a ring with a 45-degree slash. The glyph mirrors a physical sign, so its text does not scale.
+- **Map pin plate** (`Map.tsx`, SVG): asphalt plate with a 2 dp edge and a 5 px painted kerb stripe in the tone colour; stencil is the label upper-cased, 13 px bold. Selected pin inverts to a solid tone fill with its paired text. A bare label-less pin is a square tone block with an ink edge.
+- **FreeCount** (`SpotSheet.tsx`): the 84 px count + word, an "A stay ends around HH:MM" line, a 10 dp count bar (green = free share, `line` = taken, 2 dp gap), and a mono key ("NOW ~3 FREE OF ~8" / "FROM LOGGED STAYS").
+- **StayPicker**: "How long are you staying?" with wrapping chips; one tap logs the stay.
+- **Verdict plate**: square block tinted `accent-tint` or `no-tint` with a matching edge, beside the sign glyph.
+- **Parked! hero**: asphalt field in both schemes, white text, yellow painted ring (the ring is one of the two permitted round things, with the user dot).
 
 ## Do's and Don'ts
 
-### Do:
-- **Do** lead every screen with the verdict, then the action.
-- **Do** build text with `T` and colours/spacing/radii from `src/theme.ts` only.
-- **Do** verify new layouts at 1.3x font scale; use wrap rows for button pairs.
-- **Do** announce changing state to screen readers (live regions, progressbar value).
-- **Do** give every tinted fill its paired dark ink.
-- **Do** reserve red for can't-park and overdue.
+**Do**
+- Keep every corner at 0 except genuinely round things (`pill`: user dot, stay ring).
+- Show counts as "~N" and say they come from logged stays.
+- Check text contrast on the actual fill, light and dark.
 
-### Don't:
-- **Don't** use red for errors, warnings or destructive actions.
-- **Don't** use sunflower for map pins.
-- **Don't** set `fontWeight` on Overpass; pick the family file.
-- **Don't** add hard offset shadows or a second shadow style.
-- **Don't** let button text clip; let it wrap.
+**Don't**
+- Show individual bays or per-bay pins.
+- Use yellow for anything but the primary action and freeing-soon state.
+- Add shadows, gradients, rounded cards, or sub-600 weights.
+- Use mono outside times and counts.
 
-## Bottom Spot Card
+## Known Gaps (not built)
 
-Map sheet and spot screen share one bottom card (`shared.sheet`: surface, 16 top radius, soft upward shadow). Top: `VerdictRow` (sign glyph + tinted verdict plate, `src/features/SpotSheet.tsx`). Then the error line, one action row (secondaries flex 1, Park here flex 2), then the fine print. The verdict and the primary action always sit together in the thumb zone; supporting detail (rules, price, votes) scrolls above.
-
-## Known drift (not canonized)
-
-The verdict plate (`VerdictRow`) and the Parked! hero use different radii (4 vs 16) and different fields (tinted plate vs solid); this is deliberate (sign plate vs celebratory hero) but should not be merged or copied between surfaces without a decision.
+- Kerbs painted along the street geometry on the map: pins carry the kerb stripe, the streets themselves are not painted.
+- Overpass lettering on map pins: Glide's SVG renderer cannot load app fonts, so pin stencils use the system sans bold. Real Overpass needs glyph paths in the SVG.
+- Light (concrete) scheme was less reviewed than dark.
