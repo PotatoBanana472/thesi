@@ -1,6 +1,6 @@
 // Map home: search, kerbs painted by how free they are (from logged stays), sheet for the selected spot.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, BackHandler, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, BackHandler, FlatList, PanResponder, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -146,8 +146,30 @@ export default function MapScreen() {
   if (spot && spot !== sheetSpot) setSheetSpot(spot);
   const [sheetH, setSheetH] = useState(360); // measured on layout; the guess only matters for the first open
   const rise = Math.max(0, sheetH - insets.bottom); // the row already pads for the inset
-  const lift = reduce ? (sheetUp ? -rise : 0) : sheet.v.interpolate({ inputRange: [0, 1], outputRange: [0, -rise] });
-  const slide = sheet.v.interpolate({ inputRange: [0, 1], outputRange: [sheetH, 0] });
+  // Drag down to close: the sheet follows the finger; past a third of its height or on a flick it closes, else it springs back.
+  // `drag` is in sheet heights and comes off the open progress, so the sheet and the row riding on it move together.
+  const [drag] = useState(() => new Animated.Value(0));
+  const sheetV = sheet.v;
+  const pan = useMemo(() => {
+    const back = () => Animated.spring(drag, { toValue: 0, bounciness: 4, speed: 16, useNativeDriver: true }).start();
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && g.dy > Math.abs(g.dx), // downward only: taps and sideways swipes pass through
+      onPanResponderMove: (_, g) => drag.setValue(Math.max(0, g.dy) / sheetH),
+      onPanResponderRelease: (_, g) => {
+        const frac = Math.max(0, g.dy) / sheetH;
+        if (frac < 1 / 3 && g.vy < 0.8) return back();
+        // Hand over to the exit from where the finger left it (same spot on screen), so it keeps going instead of jumping.
+        if (!reduce) { sheetV.setValue(1 - frac); drag.setValue(0); }
+        setSelected(null);
+      },
+      onPanResponderTerminate: back,
+    });
+  }, [drag, sheetV, sheetH, reduce]);
+  useEffect(() => { if (!sheet.mounted) drag.setValue(0); }, [sheet.mounted, drag]);
+  const open = Animated.subtract(sheet.v, drag);
+  const lift = reduce ? drag.interpolate({ inputRange: [0, 1], outputRange: sheetUp ? [-rise, 0] : [0, 0] })
+    : open.interpolate({ inputRange: [0, 1], outputRange: [0, -rise], extrapolate: 'clamp' });
+  const slide = open.interpolate({ inputRange: [0, 1], outputRange: [sheetH, 0], extrapolate: 'clamp' });
   const panelShown = !listOpen && filterOpen;
   const panel = usePresence(panelShown, 150, 120);
 
@@ -316,8 +338,10 @@ export default function MapScreen() {
         </View>
       </Animated.View>
       {sheet.mounted && sheetSpot && (
-        <Animated.View pointerEvents={spot ? 'box-none' : 'none'} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (h > 0) setSheetH(h); }}
-          style={[s.sheet, listOpen && { display: 'none' }, reduce ? { opacity: sheet.v } : { transform: [{ translateY: slide }] }]}>
+        <Animated.View {...pan.panHandlers} pointerEvents={spot ? 'box-none' : 'none'} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (h > 0) setSheetH(h); }}
+          style={[s.sheet, listOpen && { display: 'none' }, reduce
+            ? { opacity: sheet.v, transform: [{ translateY: drag.interpolate({ inputRange: [0, 1], outputRange: [0, sheetH] }) }] }
+            : { transform: [{ translateY: slide }] }]}>
           <SpotSheet
             spot={sheetSpot}
             // Always now: the sheet checks you in, whatever arrival the map is showing.
