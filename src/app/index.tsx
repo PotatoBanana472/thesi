@@ -20,16 +20,20 @@ import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, shared, Sp
 import { SymbolView } from 'expo-symbols';
 import 'expo-sqlite/localStorage/install';
 
-/** Minutes the sign lets you stay from now; null = can't park, Infinity = no limit. */
-function minutesLeft(v: Verdict, now: Date): number | null {
+/** Minutes the sign lets you stay from `at`; null = can't park, Infinity = no limit. */
+function minutesLeft(v: Verdict, at: Date): number | null {
   if (!v.canPark) return null;
-  return v.until ? (v.until.getTime() - now.getTime()) / 60_000 : Infinity;
+  return v.until ? (v.until.getTime() - at.getTime()) / 60_000 : Infinity;
 }
 
-/** "I need N hours": spots that can't give you that long are hidden, not dimmed. */
+/** "I need N hours": parkable spots that can't give you that long stay on the map in yellow ("Only 1h20"); the list hides them. */
 const NEEDS = [1, 2, 3, 4].map((h) => ({ label: `${h} h`, min: h * 60 }));
-const matches = (v: Verdict, now: Date, need: number | null, noMeter: boolean) =>
-  longEnough(minutesLeft(v, now), need) && (!noMeter || (v.canPark && !v.metered));
+/** "Arriving": the sign is read at that time. Device clock (AU users' phones are on local time). */
+const ARRIVALS: { label: string; at: (now: Date) => Date }[] = [
+  { label: 'In 1 h', at: (n) => new Date(n.getTime() + 3_600_000) },
+  { label: 'In 3 h', at: (n) => new Date(n.getTime() + 3 * 3_600_000) },
+  { label: 'Tomorrow 9:00', at: (n) => { const d = new Date(n); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; } },
+];
 /** Declutter order after the selected pin: free spots never hide under full or no-park ones. */
 const RANK: Record<Tone, number> = { free: 1, soon: 2, full: 3, no: 4 };
 
@@ -47,8 +51,11 @@ export default function MapScreen() {
   const [query, setQuery] = useState('');
   const [need, setNeed] = useState<number | null>(null); // minutes; null = show all
   const [noMeter, setNoMeter] = useState(false);
+  const [arrive, setArrive] = useState<number | null>(null); // index into ARRIVALS; null = now
+  const at = arrive === null ? now : ARRIVALS[arrive].at(now);
+  const atKey = at.getTime();
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterLabel = [need !== null && `Need ${need / 60} h`, noMeter && 'No meter'].filter(Boolean).join(' • ');
+  const filterLabel = [arrive !== null && ARRIVALS[arrive].label, need !== null && `Need ${need / 60} h`, noMeter && 'No meter'].filter(Boolean).join(' • ');
 
   // Controls under the search bar fade out while the map pans and come back when it settles.
   const [moving, setMoving] = useState(false);
@@ -86,34 +93,46 @@ export default function MapScreen() {
     return () => sub.remove();
   }, [filterOpen, listOpen, selected]));
 
+  // Arriving later: stay counts say nothing about then, so pins read the sign only (green = can park, label = its limit).
+  // short = parkable but under `need` (yellow "Only 1h20"); ok = passes every filter.
   const states = useMemo(() => {
-    const m = new globalThis.Map<number, { v: Verdict; f: Free }>();
-    for (const sp of data ?? []) { const v = evaluate(sp.rules, now, regionAt(sp)); m.set(sp.id, { v, f: freeState(sp, v.canPark, now) }); }
+    const t = new Date(atKey), later = arrive !== null;
+    const m = new globalThis.Map<number, { v: Verdict; f: Free; short: boolean; ok: boolean }>();
+    for (const sp of data ?? []) {
+      const v = evaluate(sp.rules, t, regionAt(sp));
+      const f: Free = later ? { tone: v.canPark ? 'free' : 'no', label: pinLabel(v, t), count: null, capacity: sp.approx_bays, soonAt: null } : freeState(sp, v.canPark, now);
+      const meterOk = !noMeter || (v.canPark && !v.metered);
+      const long = longEnough(minutesLeft(v, t), need);
+      m.set(sp.id, { v, f, short: v.canPark && !long, ok: long && meterOk });
+    }
     return m;
-  }, [data, now]);
+  }, [data, now, atKey, arrive, need, noMeter]);
 
-  // Filters hide spots (the selected one stays so its sheet keeps a pin under it).
-  const shown = useMemo(() => (data ?? []).filter((sp) => sp.id === selected || matches(states.get(sp.id)!.v, now, need, noMeter)),
-    [data, states, selected, now, need, noMeter]);
+  // Filters hide spots, except too-short ones (yellow) and the selected one (its sheet keeps a pin under it).
+  const shown = useMemo(() => (data ?? []).filter((sp) => {
+    const st = states.get(sp.id)!;
+    return sp.id === selected || st.ok || (st.short && (!noMeter || !st.v.canPark || !st.v.metered));
+  }), [data, states, selected, noMeter]);
 
   // Unselected: a dark plate with the paint as kerb and stencil. Selected: the plate fills with the paint.
   const pins: Pin[] = useMemo(() => {
-    const rank = (sp: SpotCard) => (sp.id === selected ? 0 : RANK[states.get(sp.id)!.f.tone]);
+    const rank = (sp: SpotCard) => { const st = states.get(sp.id)!; return sp.id === selected ? 0 : st.short ? 3.5 : RANK[st.f.tone]; };
     return [...shown].sort((a, b) => rank(a) - rank(b)).map((sp) => {
-      const { v, f } = states.get(sp.id)!;
-      const p = paint(f.tone);
+      const { v, f, short } = states.get(sp.id)!;
+      const p = paint(short ? 'soon' : f.tone);
       const sel = sp.id === selected;
       return {
         id: String(sp.id), lat: sp.lat, lng: sp.lng,
-        label: f.tone === 'no' ? pinLabel(v, now) : f.label,
+        label: short && v.canPark && v.until ? `Only ${duration(v.until, at)}` : f.tone === 'no' ? pinLabel(v, at) : f.label,
         plate: sel ? p.fill : PAINT.ink, text: sel ? p.text : p.ink, kerb: p.fill,
         lines: sp.kerb, selected: sel,
       };
     });
-  }, [shown, states, selected, now]);
+  }, [shown, states, selected, atKey]); // eslint-disable-line react-hooks/exhaustive-deps -- `at` changes identity every render; atKey tracks it
 
-  // Same spots as the pins, nearest the map centre first: the screen-reader path to every spot.
-  const nearby = useMemo(() => [...shown].sort((a, b) => distanceM(center, a) - distanceM(center, b)), [shown, center]);
+  // Same spots as the pins (too-short ones left out), nearest the map centre first: the screen-reader path to every spot.
+  const nearby = useMemo(() => shown.filter((sp) => states.get(sp.id)!.ok || sp.id === selected)
+    .sort((a, b) => distanceM(center, a) - distanceM(center, b)), [shown, states, selected, center]);
   const allFiltered = !!data?.length && shown.length === 0;
 
   const spot: SpotCard | undefined = data?.find((sp) => sp.id === selected);
@@ -221,6 +240,13 @@ export default function MapScreen() {
         </View>
         {/* Grows out of the filter button (top right); exits faster than it enters. */}
         <Appear show={panelShown} presence={panel} scale={0.97} y={-4} style={[s.panel, shared.edge, { transformOrigin: 'top right' }]}>
+            <T size="sm" bold>Arriving</T>
+            <View style={s.needs}>
+              <Chip label="Now" selected={arrive === null} onPress={() => setArrive(null)} color={arrive === null ? colors.accentInk : colors.text} />
+              {ARRIVALS.map((a, i) => (
+                <Chip key={a.label} label={a.label} selected={arrive === i} onPress={() => setArrive(i)} color={arrive === i ? colors.accentInk : colors.text} />
+              ))}
+            </View>
             <T size="sm" bold>I need at least</T>
             <View style={s.needs}>
               <Chip label="Any" selected={need === null} onPress={() => setNeed(null)} color={need === null ? colors.accentInk : colors.text} />
@@ -243,7 +269,7 @@ export default function MapScreen() {
           {!listOpen && !panel.mounted && filterLabel && (
             <View style={s.needs}>
               <Chip floating selected label={filterLabel} onPress={() => setFilterOpen(true)} />
-              <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setNoMeter(false); }} style={[s.clear, shared.edge]} />
+              <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setNoMeter(false); setArrive(null); }} style={[s.clear, shared.edge]} />
             </View>
           )}
           <ParkedChip userId={userId} now={now} />
@@ -294,7 +320,8 @@ export default function MapScreen() {
           style={[s.sheet, listOpen && { display: 'none' }, reduce ? { opacity: sheet.v } : { transform: [{ translateY: slide }] }]}>
           <SpotSheet
             spot={sheetSpot}
-            verdict={states.get(sheetSpot.id)?.v ?? evaluate(sheetSpot.rules, now, regionAt(sheetSpot))}
+            // Always now: the sheet checks you in, whatever arrival the map is showing.
+            verdict={arrive === null && states.get(sheetSpot.id)?.v || evaluate(sheetSpot.rules, now, regionAt(sheetSpot))}
             now={now}
             here={coords}
             checkingIn={checkIn.busy}
@@ -313,6 +340,7 @@ const LEGEND_KEY = 'legendSeen';
 const LEGEND: { tone: Tone; sample: string; text: string }[] = [
   { tone: 'free', sample: '~3 FREE', text: 'Spaces free now' },
   { tone: 'soon', sample: 'FREE 14:30', text: 'Full, a stay ends soon' },
+  { tone: 'soon', sample: 'ONLY 1h', text: 'Free, but shorter than you need' },
   { tone: 'full', sample: 'FULL', text: 'Full for now' },
   { tone: 'no', sample: 'NO STOPPING', text: "Can't park now" },
 ];
