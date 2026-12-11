@@ -209,7 +209,7 @@ export default function MapScreen() {
             style={s.input}
           />
           {!listOpen && (
-            <IconButton icon="filter" label={filterLabel ? `Filters: ${filterLabel}` : 'Filters'} color={filterLabel ? colors.accentInk : colors.text}
+            <IconButton icon="filter" label={filterLabel ? `Filters: ${filterLabel}` : 'Filters'} color={filterLabel ? colors.accentInk : colors.highlightInk}
               onPress={() => setFilterOpen((o) => !o)} />
           )}
           <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} />
@@ -277,7 +277,7 @@ export default function MapScreen() {
               <T bold color={colors.onHighlight}>Post a spot</T>
             </Pressable>
           )}
-          {!listOpen && <IconButton icon="locate" label="Show my location" onPress={onLocate} style={[s.fab, shared.edge, { marginLeft: 'auto' }]} />}
+          {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[s.fab, shared.edge, { marginLeft: 'auto' }]} />}
         </View>
       </Animated.View>
       {sheet.mounted && sheetSpot && (

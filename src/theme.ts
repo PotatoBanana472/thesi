@@ -28,6 +28,7 @@ const dark = {
   highlight: PAINT.yellow, // primary buttons, selected chips, "freeing soon"
   onHighlight: PAINT.ink,
   highlightInk: PAINT.yellow, // yellow as text on asphalt/concrete: 7.4:1
+  highlightTint: '#45401F', // behind a yellow "freeing soon" count
 
   pinLong: PAINT.green, // >= 2 h, free
   pinShort: PAINT.yellow, // < 1 h / freeing soon
@@ -74,6 +75,7 @@ const light: typeof dark = {
   highlight: PAINT.yellow,
   onHighlight: PAINT.ink,
   highlightInk: '#7A5F00', // yellow can't be text on concrete; dark ochre 5.6:1
+  highlightTint: '#F3E6B0',
 
   pinLong: PAINT.green,
   pinShort: PAINT.yellow,

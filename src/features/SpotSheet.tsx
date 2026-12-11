@@ -8,7 +8,7 @@ import { distanceLabel, distanceM } from '../geo.ts';
 import { freeState, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
 import { formatPrice, formatUntil, verdictRule, verdictText, type Verdict } from '../rules.ts';
-import { colors, font, PAINT, radius, rule, space } from '../theme.ts';
+import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
 import { Button, Chip, Disclaimer, IconButton, ICONS, fineprint, pressedStyle, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
 import { openDirections } from './actions.ts';
@@ -28,6 +28,9 @@ type Props = {
 /** Count colour by tone: green free, yellow freeing soon, paint-white full, red can't park. */
 export const toneInk = (f: Free) =>
   ({ free: colors.accentInk, soon: colors.highlightInk, full: colors.text, no: colors.signNo })[f.tone];
+/** Tint behind the count block, same tone. */
+const toneTint = (f: Free) =>
+  ({ free: colors.accentTint, soon: colors.highlightTint, full: colors.sunken, no: colors.pinNoTint })[f.tone];
 
 /** "1 h", "30 min", or the sign's cap as a time ("Until 15:40"). */
 const stayLabel = (m: number, now: Date) =>
@@ -47,7 +50,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClos
   ].filter(Boolean).join(' • ');
 
   return (
-    <View style={[shared.sheet, { paddingBottom: bottom + space(2) }]}>
+    <View style={[shared.sheet, { paddingBottom: bottom + space(2), borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
       <View style={s.name}>
         <Pressable accessibilityRole="button" accessibilityHint="Opens the signs and details for this spot" onPress={onRules}
           style={({ pressed }) => [s.nameTap, pressedStyle(pressed)]}>
@@ -108,7 +111,7 @@ export function FreeCount({ f, verdict, now }: { f: Free; verdict: Verdict; now:
   const word = f.tone === 'no' ? verdictHead(verdict, now) : big ? 'free' : f.label;
   const taken = f.count === null ? null : f.capacity - f.count;
   return (
-    <View style={{ gap: space(1) }} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : word}>
+    <View style={[s.countBlock, { backgroundColor: toneTint(f) }]} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : word}>
       <View style={s.countRow}>
         {big && <T heavy color={ink} style={s.count}>{big}</T>}
         <T size={big ? 'lg' : 'xl'} heavy color={ink}>{word}</T>
@@ -155,6 +158,7 @@ const s = StyleSheet.create({
   name: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
   nameTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
   signLine: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), borderTopWidth: rule, borderTopColor: colors.line, paddingTop: space(1.5) },
+  countBlock: { gap: space(1), borderRadius: radius.control, padding: space(1.5) },
   countRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(1), flexWrap: 'wrap' },
   count: { fontSize: font.count, lineHeight: font.count, letterSpacing: -2.5 },
   bar: { flexDirection: 'row', height: 10, gap: 2 },
