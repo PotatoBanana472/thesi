@@ -4,8 +4,8 @@
 export const PAINT = { white: '#F4F3EE', yellow: '#F2C200', green: '#2FA35F', red: '#C8372D', ink: '#1B1C1E' };
 
 const dark = {
-  bg: '#26282A', // asphalt
-  map: '#26282A',
+  bg: '#24272B', // asphalt, bluestone-cool
+  map: '#24272B',
   surface: '#3A3D40', // concrete sheet
   sunken: '#1E2022', // block fill
   line: '#4A5058', // bluestone kerb

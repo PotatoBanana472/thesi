@@ -77,7 +77,7 @@ const LIGHT_STYLE = JSON.stringify(quiet({
   label: '#5C6166', faint: '#7A7F84', strong: '#1B1C1E',
 }));
 const DARK_STYLE = JSON.stringify(quiet({
-  base: '#1E2022', road: '#303336', major: '#3A3D40', park: '#1F2A24', water: '#171C1F',
+  base: '#1C1F24', road: '#2D3238', major: '#383E45', park: '#1D2A25', water: '#141A20', // bluestone: cool, not blue
   label: '#8A9097', faint: '#5F656B', strong: '#D5D6D0',
 }));
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -85,15 +85,16 @@ function pillSvg(p: Pick<Pin, 'label' | 'plate' | 'text' | 'kerb'> & { more?: nu
   if (!p.label) {
     const D = DOT * PIN_SCALE;
     const dot = `<svg xmlns="http://www.w3.org/2000/svg" width="${D}" height="${D}" viewBox="0 0 ${D} ${D}"><g transform="scale(${PIN_SCALE})">`
-      + `<rect x="1" y="1" width="${DOT - 2}" height="${DOT - 2}" fill="${p.kerb}" stroke="${PAINT.ink}" stroke-width="2"/></g></svg>`;
+      + `<rect x="1" y="1" width="${DOT - 2}" height="${DOT - 2}" rx="3" fill="${p.kerb}" stroke="${PAINT.ink}" stroke-width="2"/></g></svg>`;
     return `data:image/svg+xml;base64,${btoa(dot)}`;
   }
-  const w = pillWidth(p.label), h = PILL_H;
+  const w = pillWidth(p.label), h = PILL_H, R = 7; // rounded plate: softer than a road sign
   // Android Glide sizes the bitmap from the viewBox, not width/height, so the scale lives in the viewBox + transform.
   const W = w * PIN_SCALE, H = h * PIN_SCALE, y0 = 0;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="scale(${PIN_SCALE})">`
-    + `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" fill="${p.plate}" stroke="${p.kerb}" stroke-width="2"/>`
-    + `<rect x="0" y="${y0 + h - 5}" width="${w}" height="5" fill="${p.kerb}"/>` // the painted kerb
+    + `<clipPath id="c"><rect x="0" y="0" width="${w}" height="${h}" rx="${R}"/></clipPath>`
+    + `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${R - 1}" fill="${p.plate}" stroke="${p.kerb}" stroke-width="2"/>`
+    + `<rect x="0" y="${y0 + h - 5}" width="${w}" height="5" fill="${p.kerb}" clip-path="url(#c)"/>` // the painted kerb
     // ponytail: Glide's SVG renderer can't load app fonts (and maps unknown families to serif), so the stencil is the system sans bold.
     + `<text x="${w / 2}" y="${y0 + (h - 4) / 2 + 5}" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" letter-spacing="0.6" fill="${p.text}">${esc(p.label.toUpperCase())}</text></g></svg>`;
   return `data:image/svg+xml;base64,${btoa(svg)}`; // Android Glide rejects the ;utf8 form
