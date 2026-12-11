@@ -185,7 +185,7 @@ export default function MapScreen() {
 
       {/* Map ↔ list: a short crossfade, no movement (toggled often). */}
       <Appear show={listOpen} inMs={150} outMs={150} style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: topH }]}>
-          <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && (allFiltered ? 'No spots here fit your filters.' : 'No spots in this area. Move the map or search a street.')}>
+          <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && (allFiltered ? 'No spots here fit your filters.' : 'No spots here yet. Move the map, or be the first to add one.')}>
             <FlatList
               data={nearby}
               keyExtractor={(sp) => String(sp.id)}
@@ -257,7 +257,7 @@ export default function MapScreen() {
         </Appear>
         <Appear show={!listOpen && !spots.isFetching && !spots.error && (data?.length === 0 || allFiltered)} y={-8}>
           <View style={[s.loading, shared.edge]} accessibilityLiveRegion="polite">
-            <T size="sm" color={colors.textMuted}>{allFiltered ? 'No spots here fit your filters.' : 'No spots in view. Zoom out or search a street.'}</T>
+            <T size="sm" color={colors.textMuted}>{allFiltered ? 'No spots here fit your filters.' : 'No spots here yet. Zoom out, or be the first to add one.'}</T>
           </View>
         </Appear>
         <Appear show={!!savedAt && !listOpen} y={-8}>
