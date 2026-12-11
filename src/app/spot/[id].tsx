@@ -114,7 +114,7 @@ export default function SpotScreen() {
               onPress={() => { if (requireAuth()) toggleSave.mutate({ spotId: sp.id, saved }); }} />
             <Button kind="secondary" label="Directions" onPress={() => openDirections(sp, 'drive')} style={{ flexGrow: 1 }} />
             <Button label={here ? 'Your car' : 'Log my park'} style={{ flexGrow: 1.4 }}
-              loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => (here ? router.push('/parked') : setAsking(true))} />
+              loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else if (requireAuth()) setAsking(true); }} />
           </View>
         )}
         {!here && <Disclaimer text={fineprint(v.canPark, sp.official)} />}

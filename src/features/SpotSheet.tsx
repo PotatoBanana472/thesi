@@ -11,7 +11,7 @@ import { formatPrice, formatUntil, verdictRule, verdictText, type Verdict } from
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
 import { Button, Chip, Disclaimer, IconButton, ICONS, fineprint, pressedStyle, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
-import { openDirections } from './actions.ts';
+import { openDirections, useRequireAuth } from './actions.ts';
 
 type Props = {
   spot: SpotCard;
@@ -38,6 +38,7 @@ const stayLabel = (m: number, now: Date) =>
 
 export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClose, checkingIn, error }: Props) {
   const bottom = useSafeAreaInsets().bottom;
+  const requireAuth = useRequireAuth(); // sign in before the stay picker, or the choice is lost on the way
   const [asking, setAsking] = useState(false);
   const [sheetSpot, setSheetSpot] = useState(spot.id); // a new pin closes the stay picker
   if (spot.id !== sheetSpot) { setSheetSpot(spot.id); setAsking(false); }
@@ -79,7 +80,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClos
       ) : (
         <View style={s.actions}>
           <Button kind="secondary" label="Directions" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }} />
-          <Button label="Log my park" onPress={() => setAsking(true)} loading={checkingIn} disabled={!stays.length} style={{ flex: 1 }} />
+          <Button label="Log my park" onPress={() => { if (requireAuth()) setAsking(true); }} loading={checkingIn} disabled={!stays.length} style={{ flex: 1 }} />
         </View>
       )}
       <Disclaimer text={fineprint(verdict.canPark, spot.official)} />

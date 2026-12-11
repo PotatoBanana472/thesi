@@ -1,6 +1,6 @@
 // Asphalt & Line Paint (2026-12-11, .impeccable/surfaces/src-app-index-tsx.md): the map is the street, painted like a road.
 // Paint: white #F4F3EE, line yellow #F2C200 (primary action, freeing soon), bike-lane green #2FA35F (free), red #C8372D (can't park only).
-// Dark = asphalt; light = concrete daylight, same paint. Square corners, 2 dp painted rules, no shadows.
+// Dark = asphalt (bluestone-cool); light = concrete daylight, same paint. Square plates, soft chrome (radius below), 2 dp painted rules, no shadows.
 export const PAINT = { white: '#F4F3EE', yellow: '#F2C200', green: '#2FA35F', red: '#C8372D', ink: '#1B1C1E' };
 
 const dark = {

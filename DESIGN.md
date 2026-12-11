@@ -1,8 +1,8 @@
 ---
 name: Thesi
-description: Street parking answered at a glance, painted like a road: asphalt, line paint, square corners, road-sign type.
+description: Street parking answered at a glance, painted like a road: asphalt, line paint, square plates on soft chrome, road-sign type.
 colors:
-  bg: "#26282A"
+  bg: "#24272B"
   surface: "#3A3D40"
   sunken: "#1E2022"
   line: "#4A5058"
@@ -67,7 +67,12 @@ typography:
     lineHeight: 1.35
     letterSpacing: "0.1px"
 rounded:
-  square: "0px"
+  plate: "0px"
+  chip: "4px"
+  control: "8px"
+  card: "12px"
+  sheet: "16px"
+  pin: "7px"
   pill: "999px"
 spacing:
   unit: "8px"
@@ -79,34 +84,34 @@ components:
     backgroundColor: "{colors.paint-yellow}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.square}"
+    rounded: "{rounded.control}"
     height: "56px"
     padding: "0 16px"
   button-secondary:
     backgroundColor: "transparent"
     textColor: "{colors.text}"
-    rounded: "{rounded.square}"
+    rounded: "{rounded.control}"
     height: "56px"
     padding: "0 16px"
   chip:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
     typography: "{typography.label}"
-    rounded: "{rounded.square}"
+    rounded: "{rounded.chip}"
     height: "48px"
     padding: "0 16px"
   chip-selected:
     backgroundColor: "{colors.paint-yellow}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.square}"
+    rounded: "{rounded.chip}"
   card:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.square}"
+    rounded: "{rounded.card}"
     padding: "16px"
   search-slab:
     backgroundColor: "{colors.float}"
     textColor: "{colors.text}"
-    rounded: "{rounded.square}"
+    rounded: "{rounded.control}"
     height: "40px"
 ---
 
@@ -116,7 +121,7 @@ components:
 
 **Creative North Star: "The Map Is the Street"**
 
-Thesi answers one question, can I park here and until when, by looking like the road itself: asphalt ground, kerb-grey edges, and four colours of road-marking paint. Dark is asphalt; light is concrete in daylight with the same paint. Corners are square, rules are 2 dp painted lines, and there are no shadows or gradients. The type is Overpass (Highway Gothic lineage), set no lighter than 600, because this is signage, not body copy.
+Thesi answers one question, can I park here and until when, by looking like the road itself: asphalt ground, kerb-grey edges, and four colours of road-marking paint. Dark is asphalt; light is concrete in daylight with the same paint. Plates (verdict, sign) stay square like road paint; chrome is softened (chips 4, buttons and map controls 8, cards 12, the spot sheet 16, map pins 7). Rules are 2 dp painted lines, and there are no shadows or gradients. The type is Overpass (Highway Gothic lineage), set no lighter than 600, because this is signage, not body copy.
 
 Built for the street: one-handed, in sunlight, mid-glance. 56 dp primary buttons, 48 dp chips and inputs, an 84 px count, and layouts that must survive 1.3x font scale. The colour scheme is read once at launch.
 
@@ -138,7 +143,7 @@ Single source: `PAINT` and the `dark`/`light` objects in `src/theme.ts`. Values 
 - **Ink** `#1B1C1E`: text on any paint fill; the search slab fill in dark; text in light.
 
 ### Ground
-- Asphalt `#26282A` (bg, map, Parked! hero in both schemes), concrete sheet `surface #3A3D40`, block fill `sunken #1E2022`, bluestone kerb `line #4A5058`, control edge `border #8A9097` (3.3:1 on surface).
+- Asphalt `#24272B`, cooled toward bluestone (bg, map; the Parked! hero stays `#26282A` in both schemes), concrete sheet `surface #3A3D40`, block fill `sunken #1E2022`, bluestone kerb `line #4A5058`, control edge `border #8A9097` (3.3:1 on surface).
 - Light: concrete `#D9D7D0`, surface `#ECEBE5`, sunken `#C9C7BF`, line `#A9A79F`, border `#6E7378`.
 
 ### Named Rules
@@ -163,12 +168,12 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, 
 
 ## Components
 
-- **Button** (`Button`): 56 dp, square. Primary = yellow fill, ink heavy label. Secondary = transparent with a 2 dp `text`-coloured outline. Pressed state via shared `pressedStyle`; disabled is 0.4 opacity.
-- **Chip** (`Chip`): 48 dp, square, 2 dp `border` outline on surface. **Selected = yellow fill and yellow edge with ink text.** A `floating` chip sits on the map: 40 dp ink fill with a white painted edge, 44 dp hit target via `hitSlop`.
-- **Card / list row**: surface fill, 2 dp `line` border or bottom rule, square.
+- **Button** (`Button`): 56 dp, 8 dp corners. Primary = yellow fill, ink heavy label. Secondary = transparent with a 2 dp `text`-coloured outline. Pressed state via shared `pressedStyle`; disabled is 0.4 opacity.
+- **Chip** (`Chip`): 48 dp, 4 dp corners, 2 dp `border` outline on surface. **Selected = yellow fill and yellow edge with ink text.** A `floating` chip sits on the map: 40 dp ink fill with a white painted edge, 44 dp hit target via `hitSlop`.
+- **Card / list row**: surface fill, 2 dp `line` border or bottom rule, 12 dp corners on cards.
 - **Search slab and map chrome**: `float` (ink in dark, white in light) fill with a `float-edge` painted outline.
 - **Sign glyph** (`SignGlyph`): 40x48 plate, 2 dp edge, "P" or the stay length; prohibitions are a ring with a 45-degree slash. The glyph mirrors a physical sign, so its text does not scale.
-- **Map pin plate** (`Map.tsx`, SVG): asphalt plate with a 2 dp edge and a 5 px painted kerb stripe in the tone colour; stencil is the label upper-cased, 13 px bold. Selected pin inverts to a solid tone fill with its paired text. A bare label-less pin is a square tone block with an ink edge.
+- **Map pin plate** (`Map.tsx`, SVG, Android): asphalt plate with 7 dp corners, a 2 dp edge and a 5 px painted kerb stripe in the tone colour; stencil is the label upper-cased, 13 px bold. Selected pin inverts to a solid tone fill with its paired text. A bare label-less pin is a tone block (3 dp corners) with an ink edge.
 - **FreeCount** (`SpotSheet.tsx`): the 84 px count + word, an "A stay ends around HH:MM" line, a 10 dp count bar (green = free share, `line` = taken, 2 dp gap), and a mono key ("NOW ~3 FREE OF ~8" / "FROM LOGGED STAYS").
 - **StayPicker**: "How long are you staying?" with wrapping chips; one tap logs the stay.
 - **Verdict plate**: square block tinted `accent-tint` or `no-tint` with a matching edge, beside the sign glyph.
@@ -177,14 +182,15 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, 
 ## Do's and Don'ts
 
 **Do**
-- Keep every corner at 0 except genuinely round things (`pill`: user dot, stay ring).
+- Use the radius tokens in `src/theme.ts`: plates 0, chrome 4/8/12/16, `pill` only for genuinely round things (user dot, stay ring).
+- On the spot sheet, the tone (free green, soon yellow, no red) paints a 4 dp stripe on the sheet's top edge and tints the count block.
 - Show counts as "~N" and say they come from logged stays.
 - Check text contrast on the actual fill, light and dark.
 
 **Don't**
 - Show individual bays or per-bay pins.
 - Use yellow for anything but the primary action and freeing-soon state.
-- Add shadows, gradients, rounded cards, or sub-600 weights.
+- Add shadows, gradients, rounded verdict/sign plates, or sub-600 weights.
 - Use mono outside times and counts.
 
 ## Known Gaps (not built)
