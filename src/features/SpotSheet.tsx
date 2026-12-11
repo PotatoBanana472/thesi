@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
+import { router } from 'expo-router';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { freeState, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
@@ -79,6 +80,11 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClos
             </T>
           )}
         </View>
+        {/* Fix path one tap from the sheet (design rule 2). */}
+        <Pressable accessibilityRole="link" accessibilityHint="Report wrong rules or a wrong place" hitSlop={12} style={s.wrong}
+          onPress={() => { if (requireAuth('fix')) router.push({ pathname: '/report', params: { spotId: String(spot.id), poster: spot.official || spot.mine ? undefined : '1' } }); }}>
+          <T size="sm" color={colors.textMuted}>Wrong?</T>
+        </Pressable>
       </View>
 
       {error && <ErrorText>{error}</ErrorText>}
@@ -166,6 +172,7 @@ const s = StyleSheet.create({
   name: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
   nameTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
   signLine: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), borderTopWidth: rule, borderTopColor: colors.line, paddingTop: space(1.5) },
+  wrong: { minHeight: 48, justifyContent: 'center' },
   countBlock: { gap: space(1), borderRadius: radius.control, padding: space(1.5) },
   countRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(1), flexWrap: 'wrap' },
   count: { fontSize: font.count, lineHeight: font.count, letterSpacing: -2.5 },
