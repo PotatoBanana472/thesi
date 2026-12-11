@@ -49,7 +49,7 @@ const PIN_SCALE = PixelRatio.get();
 // Calibration knob: below this zoom pins drop their labels and become dots.
 const DOT_ZOOM = 16;
 // Calibration knob: kerb line width in dp (Google takes pixels, Apple points), plus a dark casing each side.
-const KERB_DP = 5, CASING_DP = 1.5;
+const KERB_DP = 7, CASING_DP = 2;
 const px = (dp: number) => (Platform.OS === 'android' ? dp * PixelRatio.get() : dp);
 // Paint owns the colour channel: Google's green tram stops and shop icons read as extra pins, so hide them.
 const DECLUTTER = [
