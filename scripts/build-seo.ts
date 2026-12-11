@@ -148,7 +148,7 @@ async function allIn(b: number[]): Promise<Spot[]> {
 }
 
 async function main() {
-  const site = (process.env.SITE_URL ?? 'https://thesi.vercel.app').replace(/\/$/, '')
+  const site = (process.env.SITE_URL ?? 'https://thesi-umber.vercel.app').replace(/\/$/, '')
   const updated = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })
   const clue = await (await fetch(CLUE)).json() as { features: { properties: { featurenam: string }; geometry: { type: string; coordinates: any } }[] }
   const areas: Area[] = clue.features
