@@ -36,7 +36,9 @@ test('distanceM: Flinders St to Melbourne Central is ~1 km', () => {
   assert.equal(walkMin(10), 1)
 })
 
-test('bboxOf: padded, rounded, contains the centre', () => {
+test('bboxOf: covers the view, and a small pan or pinch keeps the same (cached) box', () => {
   const b = bboxOf({ lat: -37.8, lng: 144.96 }, 0.01, 0.01)
-  assert.deepEqual(b, { minLat: -37.806, maxLat: -37.794, minLng: 144.954, maxLng: 144.966 })
+  assert.ok(b.minLat <= -37.805 && b.maxLat >= -37.795 && b.minLng <= 144.955 && b.maxLng >= 144.965)
+  assert.ok(b.maxLat - b.minLat < 0.03) // at most view + a cell each side
+  assert.deepEqual(bboxOf({ lat: -37.8001, lng: 144.9601 }, 0.0105, 0.0105), b)
 })

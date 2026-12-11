@@ -26,13 +26,15 @@ export const distanceLabel = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 
 /** Walking minutes at ~4.8 km/h, at least 1. */
 export const walkMin = (m: number) => Math.max(1, Math.round(m / 80))
 
-/** Visible region from a map camera centre + span, padded 20% so pins at the edge don't pop. */
+/**
+ * Visible region from a map camera centre + span, snapped outward to a grid half the span (a power of 2),
+ * so pans and pinches inside one cell reuse the cached query instead of refetching ~300 spots.
+ */
 export function bboxOf(c: LatLng, latDelta: number, lngDelta: number): Bbox {
-  const h = (latDelta / 2) * 1.2
-  const w = (lngDelta / 2) * 1.2
-  // Round to ~100 m so tiny pans reuse the cached query.
-  const r = (x: number) => Math.round(x * 1000) / 1000
-  return { minLat: r(c.lat - h), maxLat: r(c.lat + h), minLng: r(c.lng - w), maxLng: r(c.lng + w) }
+  const step = 2 ** Math.ceil(Math.log2(Math.max(latDelta, lngDelta) / 2))
+  const lo = (x: number) => Math.floor(x / step) * step
+  const hi = (x: number) => Math.ceil(x / step) * step
+  return { minLat: lo(c.lat - latDelta / 2), maxLat: hi(c.lat + latDelta / 2), minLng: lo(c.lng - lngDelta / 2), maxLng: hi(c.lng + lngDelta / 2) }
 }
 
 /** Map pin pill size in dp. ponytail: width estimated from char count, not measured. */

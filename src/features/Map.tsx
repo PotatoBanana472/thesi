@@ -53,6 +53,9 @@ const KERB_DP = 4, CASING_DP = 1;
 const px = (dp: number) => (Platform.OS === 'android' ? dp * PixelRatio.get() : dp);
 // Calibration knob: painted dash and gap in metres (about a bay each), so a kerb reads as marked bays, not a bar.
 const DASH_M = 10, GAP_M = 6;
+// Calibration knob: dashes only from this zoom. Below it a dash is ~5 px, and dashing a CBD view made ~1,300
+// native polylines (vs ~400 solid), which lagged every zoom.
+const DASH_ZOOM = 17;
 /** A kerb line (first to last point) cut into dashes that start and end exactly on its ends. expo-maps has no dash pattern. */
 function dashes(l: [number, number][]): [number, number][][] {
   const [a, b] = [l[0], l[l.length - 1]];
@@ -139,10 +142,11 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     [allPins, zoomNow, street],
   );
   // Selected last so it paints on top; each line is a dark casing under the paint, so white reads on the light map.
+  const dashed = zoomNow >= DASH_ZOOM;
   const polylines = useMemo(() => {
     if (!street) return [];
     const lined = allPins.filter((p) => p.lines).sort((a, b) => Number(!!a.selected) - Number(!!b.selected));
-    return lined.flatMap((p) => p.lines!.flatMap((l, i) => dashes(l).flatMap((d, j) => {
+    return lined.flatMap((p) => p.lines!.flatMap((l, i) => (dashed ? dashes(l) : [l]).flatMap((d, j) => {
       const coordinates = d.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
       const w = KERB_DP + (p.selected ? 2 : 0);
       return [
@@ -150,7 +154,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         { id: `${p.id}#${i}.${j}`, coordinates, color: p.kerb, width: px(w) },
       ];
     })));
-  }, [allPins, street]);
+  }, [allPins, street, dashed]);
 
   // Google markers can't show text or colour, so each pin becomes a plate image (loaded once per colour + label).
   const [shown, setShown] = useState(() => new globalThis.Map<string, ImageRef>()); // per pin id: kept while a new label loads
@@ -181,6 +185,13 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         .finally(() => loading.delete(k));
     }
   }, [pins]);
+
+  // Memoized: the screen re-renders as a pan starts and ends, and a fresh array makes expo-maps rebuild every marker.
+  const markers = useMemo(() => pins.flatMap((p) => {
+    const icon = icons.get(iconKey(p)) ?? shown.get(p.id);
+    if (!icon) return [];
+    return [{ id: p.id, coordinates: toCoords(p), icon, anchor: { x: 0.5, y: 0.5 } }];
+  }), [pins, shown]);
 
   // Any pin opens its sheet at once and pans to the middle of the map, above the sheet (as Google Maps does);
   // a stacked pin also zooms in one level so the spots behind it split apart.
@@ -265,11 +276,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         cameraPosition={camera}
         colorScheme={scheme === 'dark' ? GoogleMaps.MapColorScheme.DARK : GoogleMaps.MapColorScheme.LIGHT}
         // A pin waits for its plate icon: the default marker is red, which reads as can't-park.
-        markers={pins.flatMap((p) => {
-          const icon = icons.get(iconKey(p)) ?? shown.get(p.id);
-          if (!icon) return [];
-          return [{ id: p.id, coordinates: toCoords(p), icon, anchor: { x: 0.5, y: 0.5 } }];
-        })}
+        markers={markers}
         onMarkerClick={(m) => pinPress(m.id)}
         polylines={polylines}
         onPolylineClick={(l) => pinPress(l.id)}
