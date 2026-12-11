@@ -1,10 +1,10 @@
 // Shared UI primitives. Sizes, colours and spacing come only from src/theme.ts.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import type { SpotCard } from '../queries.ts';
-import { evaluate, formatRule, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
+import { evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
 import { colors, family, font, leading, radius, rule, space, tracking } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
@@ -277,6 +277,37 @@ export function Chip({ label, selected, onPress, color = colors.text, floating }
   );
 }
 
+/** One-of-many picker that stays one row until tapped: label, current value, then the options inline. Replaces a wall of chips. */
+export function Select<V extends string | number | null>({ label, value, options, onChange }: {
+  label: string; value: V; options: { value: V; label: string }[]; onChange: (v: V) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.value === value)?.label ?? '';
+  return (
+    <View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((o) => !o)} style={({ pressed }) => [s.select, pressed && { backgroundColor: colors.accentTint }]}>
+        <T bold style={{ flex: 1 }}>{label}</T>
+        <T color={colors.accentInk} bold>{current}</T>
+        <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }} />
+      </Pressable>
+      <Appear show={open} y={-4} inMs={180} outMs={120}>{options.map((o) => (
+        <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityState={{ checked: o.value === value }}
+          onPress={() => { haptic.select(); onChange(o.value); setOpen(false); }}
+          style={({ pressed }) => [s.option, (pressed || o.value === value) && { backgroundColor: colors.accentTint }]}>
+          <T bold={o.value === value}>{o.label}</T>
+        </Pressable>
+      ))}</Appear>
+    </View>
+  );
+}
+
+/** How the meter is paid: '' = coins or card at the meter, else an app name. */
+export function PayAppSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return <Select label="Pay with" value={value} onChange={onChange}
+    options={[{ value: '', label: 'Coins or card' }, ...PAY_APPS.map((a) => ({ value: a as string, label: a }))]} />;
+}
+
 /** Loading spinner, error with retry, or empty message. Render children only when none apply. */
 export function StateView({ loading, error, onRetry, empty, children }: { loading?: boolean; error?: unknown; onRetry?: () => void; empty?: string | false; children?: ReactNode }) {
   if (loading) return <View style={s.state}><ActivityIndicator color={colors.accent} /></View>;
@@ -300,6 +331,8 @@ const s = StyleSheet.create({
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: rule, borderBottomColor: colors.line },
   chip: { minHeight: 48, paddingHorizontal: space(2), borderRadius: radius.chip, borderWidth: rule, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge },
+  select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
+  option: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.control },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
   button: { minHeight: 56, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   primary: { backgroundColor: colors.highlight },

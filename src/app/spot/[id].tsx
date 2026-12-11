@@ -12,7 +12,7 @@ import { useNow } from '../../hooks/useNow.ts';
 import { FULLNESS, signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportFullness, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, parsePrice, regionAt } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
-import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, PayAppSelect, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 
@@ -201,8 +201,10 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
   const requireAuth = useRequireAuth();
   const report = useReportPrice(spot.id);
   const [draft, setDraft] = useState<string | null>(null); // null = not editing
+  const [app, setApp] = useState(spot.pay_app ?? '');
   const cents = draft === null ? null : parsePrice(draft);
   const price = spot.price_cents_per_hour;
+  const appChanged = app !== (spot.pay_app ?? '');
   return (
     <Card>
       <View style={s.cardHead}>
@@ -211,6 +213,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
           <T size="sm" color={colors.textMuted}>
             {spot.price_reported_at ? confirmedLabel(new Date(spot.price_reported_at), now, 'Reported') : 'No price reported yet'}
           </T>
+          {spot.pay_app && <T size="sm" bold>{`Pay with ${spot.pay_app}`}</T>}
         </View>
         {draft === null && (
           <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth('fix')) setDraft(''); }} />
@@ -219,13 +222,14 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
       {draft !== null && (
         <>
           <Input value={draft} onChangeText={setDraft} keyboardType="decimal-pad" autoFocus
-            placeholder="Dollars per hour, e.g. 3.20" accessibilityLabel="Meter price in dollars per hour" />
+            placeholder={price === null ? 'Dollars per hour, e.g. 3.20' : `Now ${formatPrice(price)}`} accessibilityLabel="Meter price in dollars per hour" />
           {draft.trim() !== '' && cents === null && <ErrorText>Enter dollars per hour, up to $20.</ErrorText>}
+          <PayAppSelect value={app} onChange={setApp} />
           {report.isError && <ErrorText>{"Couldn't save the price. Try again."}</ErrorText>}
           <View style={s.actions}>
             <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => setDraft(null)} />
-            <Button label="Save price" disabled={cents === null} loading={report.isPending} style={{ flexGrow: 1, flexBasis: 140 }}
-              onPress={() => report.mutate(cents!, { onSuccess: () => setDraft(null) })} />
+            <Button label="Save" disabled={cents === null && !appChanged} loading={report.isPending} style={{ flexGrow: 1, flexBasis: 140 }}
+              onPress={() => report.mutate({ cents, app: appChanged ? app : undefined }, { onSuccess: () => setDraft(null) })} />
           </View>
         </>
       )}

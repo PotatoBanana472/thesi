@@ -18,6 +18,7 @@ export const SpotCardSchema = z.object({
   official: z.boolean(),
   price_cents_per_hour: z.number().nullable(), // driver-reported meter price
   price_reported_at: z.string().nullable(),
+  pay_app: z.string().nullable().default(null), // app that pays the meter; null = coins/card (0012)
   rules: z.array(RuleSchema),
   occupied: z.number(),
   accurate: z.number(),
@@ -202,11 +203,19 @@ export function useCheckOut() {
 export function useCreateSpot() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { label: string; lat: number; lng: number; approxBays: number; signPhotoPath: string | null; rules: Rule[]; kind: SpotKind }) =>
-      must(await supabase.rpc('create_spot', {
+    mutationFn: async (v: { label: string; lat: number; lng: number; approxBays: number; signPhotoPath: string | null; rules: Rule[]; kind: SpotKind;
+      cents?: number | null; app?: string }) => {
+      const id = must(await supabase.rpc('create_spot', {
         p_label: v.label, p_lat: v.lat, p_lng: v.lng, p_approx_bays: v.approxBays,
         p_sign_photo_path: v.signPhotoPath, p_rules: v.rules, p_kind: v.kind,
-      })) as number,
+      })) as number;
+      // Meter price/app ride on report_price (0012). The spot already exists, so a failure here only loses the price: don't fail the post.
+      if (v.cents != null || v.app) {
+        const { error } = await supabase.rpc('report_price', { p_spot_id: id, p_cents: v.cents ?? null, p_app: v.app || null });
+        if (error) console.warn('report_price after post', error.message);
+      }
+      return id;
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['spots'] }),
   });
 }
@@ -227,7 +236,10 @@ export function useVote(spotId: number) {
 export function useReportPrice(spotId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (cents: number) => { must(await supabase.rpc('report_price', { p_spot_id: spotId, p_cents: cents })); },
+    // cents null = app only; app '' = pays at the meter, undefined = leave as is.
+    mutationFn: async (v: { cents: number | null; app?: string }) => {
+      must(await supabase.rpc('report_price', { p_spot_id: spotId, p_cents: v.cents, ...(v.app !== undefined && { p_app: v.app }) }));
+    },
     onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
   });
 }

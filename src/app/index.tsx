@@ -13,7 +13,7 @@ import { useNow } from '../hooks/useNow.ts';
 import { readSavedSpots, saveSpots, useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
 import { confirmedLabel, duration, evaluate, pinLabel, regionAt, type Verdict } from '../rules.ts';
 import { freeState, longEnough, type Free, type Tone } from '../free.ts';
-import { usePresence, useReducedMotion } from '../hooks/motion.ts';
+import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, paint, PAINT, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, shared, SpotRow, StateView, T } from '../ui/index.tsx';
@@ -65,7 +65,7 @@ export default function MapScreen() {
     if (movingNow.current === m) return; // camera events stream; act on changes only
     movingNow.current = m;
     setMoving(m);
-    Animated.timing(fade, { toValue: m ? 0 : 1, duration: m ? 120 : 220, useNativeDriver: true }).start();
+    Animated.timing(fade, { toValue: m ? 0 : 1, duration: m ? 120 : 200, easing: EASE_OUT, useNativeDriver: true }).start();
   }, [fade]);
   const [legendSeen, setLegendSeen] = useState(() => !!localStorage.getItem(LEGEND_KEY));
   const dismissLegend = () => { localStorage.setItem(LEGEND_KEY, '1'); setLegendSeen(true); };

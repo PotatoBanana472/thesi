@@ -14,6 +14,7 @@ import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Card, ErrorText, Header, shared, StateView, T } from '../ui/index.tsx';
+import { EASE_OUT } from '../hooks/motion.ts';
 
 export default function ParkedScreen() {
   const now = useNow();
@@ -131,7 +132,7 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
       if (!alive) return;
       const show = reduce ? Animated.timing(pop, { toValue: 1, duration: 0, useNativeDriver: true })
         : Animated.spring(pop, { toValue: 1, friction: 7, tension: 120, useNativeDriver: true });
-      Animated.sequence([show, Animated.delay(2600), Animated.timing(pop, { toValue: 0, duration: 250, useNativeDriver: true })])
+      Animated.sequence([show, Animated.delay(2600), Animated.timing(pop, { toValue: 0, duration: 180, easing: EASE_OUT, useNativeDriver: true })])
         .start(({ finished }) => {
           if (!finished || !alive) return;
           if (!reduce) LayoutAnimation.easeInEaseOut(); // slide the page up instead of snapping 260 px

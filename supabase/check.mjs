@@ -132,7 +132,7 @@ const LZ = { type: 'loading', days: [1, 2, 3, 4, 5], start_time: '07:00', end_ti
 const off = (ref, rules) => ({ ref, label: 'Lygon Street between Grattan and Elgin', lat: LYGON.lat, lng: LYGON.lng, approx_bays: 6, rules })
 async function importAs(role, spots) {
   await db.exec(`set role ${role}`)
-  try { return (await db.query(`select public.import_official($1::jsonb) r`, [JSON.stringify(spots)])).rows[0].r } finally { await db.exec('reset role') }
+  try { return (await db.query(`select public.import_official($1::jsonb, 'com') r`, [JSON.stringify(spots)])).rows[0].r } finally { await db.exec('reset role') }
 }
 const status = async (ref) => (await db.query(`select id, status from public.spots where official_ref = $1`, [ref])).rows[0]
 await fails(importAs('authenticated', [off('com:1:1', [METER])]), /permission denied/)
@@ -166,6 +166,13 @@ await importAs('service_role', [off('com:1:1', [METER]), off('com:2:1', [METER])
 const priced = (await as(B, `select public.get_spot($1) c`, [meterId]))[0].c
 assert.equal(priced.price_cents_per_hour, 320, 'price survives import')
 assert.ok(priced.price_reported_at)
+// pay app (0012): reported with or without a price, '' clears it, price kept
+await as(B, `select public.report_price($1, null, 'PayStay')`, [meterId])
+assert.equal((await as(B, `select public.get_spot($1) c`, [meterId]))[0].c.pay_app, 'PayStay')
+await as(B, `select public.report_price($1, null, '')`, [meterId])
+const cleared = (await as(B, `select public.get_spot($1) c`, [meterId]))[0].c
+assert.equal(cleared.pay_app, null)
+assert.equal(cleared.price_cents_per_hour, 320, 'app-only report keeps the price')
 
 // stays, capacity, car-park fullness (0009)
 const cardOf = async (sid, uid = null) => (await as(uid, `select public.get_spot($1) g`, [sid]))[0].g

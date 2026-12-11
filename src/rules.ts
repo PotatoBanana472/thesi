@@ -265,6 +265,8 @@ export function confirmedLabel(at: Date, now: Date = new Date(), verb = 'Confirm
 }
 
 /** Meter price in cents per hour, as shown: 320 -> "$3.20/h". */
+/** Apps Australian councils use for meters. Empty = coins or card at the meter. */
+export const PAY_APPS = ['PayStay', 'EasyPark', 'CellOPark', 'PayByPhone'] as const;
 export const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}/h`
 
 /** "3", "3.2", "$3.20" -> cents; null if not a price or over $20/h (the DB cap). */
