@@ -317,10 +317,11 @@ const s = StyleSheet.create({
 /** Shared screen pieces: the bottom spot card (map + spot screen), the bottom action bar. Both need insets.bottom padding. */
 export const shared = StyleSheet.create({
   sheet: {
-    backgroundColor: colors.surface, borderTopWidth: rule, borderTopColor: colors.text,
+    backgroundColor: colors.surface, borderWidth: rule, borderBottomWidth: 0, borderColor: colors.text,
+    borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
     paddingHorizontal: space(2.5), paddingTop: space(2), gap: space(1.5),
   },
   bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: rule, borderTopColor: colors.line },
   // Chrome floating on the map: a painted edge, never a shadow.
-  edge: { borderWidth: rule, borderColor: colors.floatEdge },
+  edge: { borderWidth: rule, borderColor: colors.floatEdge, borderRadius: radius.control },
 });

@@ -14,7 +14,7 @@ import { useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard }
 import { duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
 import { freeState, longEnough, type Free, type Tone } from '../free.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
-import { colors, family, font, paint, PAINT, space } from '../theme.ts';
+import { colors, family, font, paint, PAINT, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, shared, SpotRow, StateView, T } from '../ui/index.tsx';
 import { SymbolView } from 'expo-symbols';
@@ -174,7 +174,9 @@ export default function MapScreen() {
         onPinPress={(id) => { haptic.select(); setSelected(Number(id)); }}
         onPress={() => setSelected(null)}
         topInset={searchBottom}
-        bottomInset={insets.bottom + space(2) + 56 + space(1)} // Google logo sits above the Post row (56 dp pill), not under it
+        // Google logo sits above the Post row (56 dp pill), not under it. With the sheet up, pad by the sheet
+        // instead, so the padded centre (where a tapped pin lands) sits above it.
+        bottomInset={sheetUp ? sheetH : insets.bottom + space(2) + 56 + space(1)}
       />
 
       {/* Map ↔ list: a short crossfade, no movement (toggled often). */}
@@ -361,7 +363,7 @@ const s = StyleSheet.create({
   panelFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
   fading: { gap: space(1), alignItems: 'flex-start' },
   panel: {
-    alignSelf: 'stretch', gap: space(1.5), backgroundColor: colors.float, padding: space(2),
+    alignSelf: 'stretch', gap: space(1.5), backgroundColor: colors.float, padding: space(2), borderRadius: radius.card,
   },
   clear: { width: 44, height: 44, backgroundColor: colors.float },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },

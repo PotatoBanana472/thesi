@@ -119,7 +119,8 @@ export const tracking = { sm: 0.1, md: 0, lg: -0.2, xl: -0.4, xxl: -0.8, count: 
 export const family = { regular: 'Overpass_600SemiBold', bold: 'Overpass_800ExtraBold', heavy: 'Overpass_900Black', mono: 'OverpassMono_600SemiBold' } as const;
 export const space = (n: number) => n * 8;
 // Square corners everywhere; pill is kept for genuinely round things (the user dot, the stay ring).
-export const radius = { plate: 0, thumb: 0, chip: 0, control: 0, button: 0, card: 0, sheet: 0, pill: 999 } as const;
+// Plates (map pins, status signs) stay square like road paint; chrome is softened.
+export const radius = { plate: 0, thumb: 4, chip: 4, control: 8, button: 8, card: 12, sheet: 16, pill: 999 } as const;
 export const rule = 2; // painted line width
 
 /** Paint for a free tone (src/free.ts). Map plates are asphalt in both themes, so `ink` is the tone as text on asphalt;
