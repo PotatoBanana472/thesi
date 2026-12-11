@@ -13,7 +13,7 @@ import { haptic } from '../haptics.ts';
 import { useCreateSpot, useSession, useSpots, type SpotKind } from '../queries.ts';
 import { formatRule, parsePrice, sortRules, type Rule } from '../rules.ts';
 import { colors, PAINT, radius, rule, space } from '../theme.ts';
-import { Appear, Button, Card, Chip, ErrorText, Header, IconButton, Input, PayAppSelect, RuleRow, shared, SpotName, T } from '../ui/index.tsx';
+import { Button, Card, Chip, ErrorText, Header, IconButton, Input, PayAppSelect, RuleRow, shared, SpotName, T } from '../ui/index.tsx';
 
 const MAX_RULES = 10;
 
@@ -33,7 +33,6 @@ export default function PostScreen() {
   const step = kind === 'car_park' ? 10 : 1;
   const maxBays = kind === 'car_park' ? 2000 : 50;
   const [rules, setRules] = useState<Rule[]>([]);
-  const metered = rules.some((r) => r.type === 'metered');
   const [price, setPrice] = useState(''); // dollars per hour, optional
   const [app, setApp] = useState(''); // '' = coins or card
   const [editing, setEditing] = useState<number | 'new' | null>(null);
@@ -78,13 +77,13 @@ export default function PostScreen() {
     if (guessed) return setError('Move the pin to the spot first.');
     if (name.length < 3 || name.length > 120) return setError('Give the spot a name of 3 to 120 characters.');
     if (!rules.length) return setError('Add at least one rule from the sign.');
-    const cents = metered && price.trim() ? parsePrice(price) : null;
-    if (metered && price.trim() && cents === null) return setError('Enter the meter price in dollars per hour, up to $20.');
+    const cents = price.trim() ? parsePrice(price) : null;
+    if (price.trim() && cents === null) return setError('Enter the meter price in dollars per hour, up to $20.');
     setError(null);
     setBusy(true);
     try {
       const path = photo ? await uploadSignPhoto(photo, userId) : null;
-      const id = await create.mutateAsync({ label: name, lat: pin.lat, lng: pin.lng, approxBays: bays, signPhotoPath: path, rules, kind, cents, app: metered ? app : '' });
+      const id = await create.mutateAsync({ label: name, lat: pin.lat, lng: pin.lng, approxBays: bays, signPhotoPath: path, rules, kind, cents, app });
       router.replace({ pathname: '/spot/[id]', params: { id: String(id) } });
     } catch (e) {
       setError(errorText(e));
@@ -182,14 +181,12 @@ export default function PostScreen() {
           )}
         </Card>
 
-        <Appear show={metered} y={8}>
-          <Card>
-            <T bold>Meter</T>
-            <Input value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="Dollars per hour, e.g. 3.20 (optional)"
-              accessibilityLabel="Meter price in dollars per hour" />
-            <PayAppSelect value={app} onChange={setApp} />
-          </Card>
-        </Appear>
+        <Card>
+          <T bold>Paying</T>
+          <PayAppSelect value={app} onChange={setApp} />
+          <Input value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="Price per hour, e.g. 3.20 (optional)"
+            accessibilityLabel="Price in dollars per hour" />
+        </Card>
       </ScrollView>
 
       <View style={[shared.bar, { paddingBottom: insets.bottom + space(1) }]}>
