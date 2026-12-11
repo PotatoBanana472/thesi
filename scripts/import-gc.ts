@@ -1,7 +1,6 @@
 // City of Gold Coast open data (Parking Bays layer) -> official spots. CC BY 3.0 AU: credit "Contains City of Gold Coast data".
 // npm run import:gc [-- --dry-run]. Same env as import-com.ts.
-// NOT LIVE YET: rules are evaluated in Melbourne time with VIC holidays (src/rules.ts); QLD has no DST,
-// so Gold Coast times are an hour off Oct-Apr until evaluation takes the spot's time zone.
+// Spots north of -28.175 are evaluated in Brisbane time with QLD holidays (regionAt in src/rules.ts): keep them inside that line.
 import { RuleSchema, type Rule } from '../src/rules.ts'
 import { centroid, kerbLines, type OfficialSpot } from './import-com.ts'
 
