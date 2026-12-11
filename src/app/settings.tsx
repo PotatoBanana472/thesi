@@ -67,7 +67,7 @@ export default function SettingsScreen() {
         </Card>
         <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
           <Disclaimer text="Thesi is free, with no ads. You don't need an account to look." />
-          <Disclaimer text="Spots come from City of Melbourne data and other drivers. They may be wrong or out of date. Always check the sign." />
+          <Disclaimer text="Spots come from council open data and other drivers. They may be wrong or out of date. Always check the sign." />
           <Disclaimer text={OPEN_DATA_CREDIT} />
         </View>
       </ScrollView>

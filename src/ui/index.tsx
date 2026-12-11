@@ -160,7 +160,7 @@ export function RuleRow({ rule, active, note }: { rule: Rule; active?: boolean; 
 
 export const DISCLAIMER = 'Posted by users. May be wrong or out of date. Always check the sign.';
 // CC BY 4.0 attribution for imported spots (scripts/import-com.ts).
-export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0).';
+export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0) and City of Gold Coast data (CC BY 3.0).';
 export const fineprint = (canPark: boolean, official: boolean) =>
   `${canPark ? 'Reminder 10 min before you must move • ' : ''}${official ? 'City data' : 'Posted by drivers'}, may be out of date. Check the sign.`;
 

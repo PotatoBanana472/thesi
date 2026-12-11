@@ -1,4 +1,4 @@
-// City of Gold Coast open data (Parking Bays layer) -> official spots. CC BY 3.0 AU: credit "Contains City of Gold Coast data".
+// City of Gold Coast open data (Parking Bays layer) -> official spots. CC BY 3.0 (layer metadata): credit "Contains City of Gold Coast data".
 // npm run import:gc [-- --dry-run]. Same env as import-com.ts.
 // Spots north of -28.175 are evaluated in Brisbane time with QLD holidays (regionAt in src/rules.ts): keep them inside that line.
 import { RuleSchema, type Rule } from '../src/rules.ts'
