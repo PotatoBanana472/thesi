@@ -16,6 +16,12 @@ Thesi redesign + UX on branch `design/premium` (local, NOT pushed; PR to main on
 - 610cd84: spot sheet drag-to-close (PanResponder, no Reanimated); OTA a6d3c641. Untested on phone.
 
 ## Next
+00. **NOW, before marketing: UI feedback from user (2026-12-11, on phone):**
+   a. Tapping list rows/menu buttons (Saved spots, Send feedback, ...) shows a weird dark sharp rectangle (Android ripple/pressed bg? check src/ui ListRow pressed + android_ripple, radius).
+   b. "No spots here yet" message too cramped in its box; "Search a street" placeholder cut off.
+   c. Post a spot (src/app/post.tsx): way too many buttons -> dropdown/picker or progressive choice.
+   d. Post: if paid via an app, let the user say which app (e.g. PayStay, EasyPark, CellOPark). Meter needs a per-hour rate field (DB has price_cents_per_hour).
+   e. User unsure about yellow accent; asks if green/yellow/red feel harsh -> review src/theme.ts palette, propose softer options (show swatches, let user pick; keep contrast AA).
 0. **NOW: market Melbourne first** (user's call, 2026-12-11). Start from marketing/ugc-plan.md, marketing/beta-recruitment.md (r/melbourne draft = section B), marketing/reels/ (quiz-2026-12-13 in progress). SEO pages: web/public/parking/melbourne/ (10 suburbs). Load marketing/video skills; faceless, no voice, no founder name, no reused video; ~N per street, never bays. Posting/scheduling (Metricool) only with user OK.
 3. User: Google Search Console, submit https://thesi-umber.vercel.app/sitemap.xml; check OTA on phone (yellow "Only" pins, Arriving filter, Share button, zoom-16 solid kerbs).
 4. From freepark review, not yet built: filled vs outlined pins (recently confirmed vs council-only), "did it work?" prompt after directions, sign-reading guide pages + event/beach pages for SEO.
