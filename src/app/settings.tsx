@@ -3,7 +3,7 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-n
 import { router } from 'expo-router';
 import { deleteAccount, errorText, signOut } from '../features/actions.ts';
 import { useSession } from '../queries.ts';
-import { colors, space } from '../theme.ts';
+import { colors, radius, space } from '../theme.ts';
 import { SymbolView } from 'expo-symbols';
 import { Button, Card, ErrorText, Disclaimer, Header, ICONS, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
 
@@ -13,7 +13,7 @@ const FEEDBACK_URL = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('The
 
 function Row({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.sunken }]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.accentTint }]}>
       <T style={{ flex: 1 }}>{label}</T>
       <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
     </Pressable>
@@ -76,5 +76,6 @@ export default function SettingsScreen() {
 }
 
 const s = StyleSheet.create({
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center' },
+  // Inset tint with soft corners: a full-bleed square looked like a glitch.
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
 });

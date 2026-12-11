@@ -228,7 +228,7 @@ export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onP
   const head = verdictText(v, now).head;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}`} onPress={onPress}
-      style={({ pressed }) => [s.listRow, pressed && { backgroundColor: colors.sunken }]}>
+      style={({ pressed }) => [s.listRow, pressed && { backgroundColor: colors.accentTint }]}>
       <SignGlyph rule={rule} />
       <View style={{ flex: 1 }}>
         <SpotName label={spot.label} />

@@ -1,7 +1,8 @@
 // Asphalt & Line Paint (2026-12-11, .impeccable/surfaces/src-app-index-tsx.md): the map is the street, painted like a road.
-// Paint: white #F4F3EE, line yellow #F2C200 (primary action, freeing soon), bike-lane green #2FA35F (free), red #C8372D (can't park only).
+// Paint (muted 2026-12-11, softer than raw road paint): white #F4F3EE, yellow #E3BC4E (primary action, freeing soon), green #5FA97E (free), red #D06A5F (can't park only).
+// All three fills take ink text (>= 4.8:1); white on the muted red would be 3.8:1.
 // Dark = asphalt (bluestone-cool); light = concrete daylight, same paint. Square plates, soft chrome (radius below), 2 dp painted rules, no shadows.
-export const PAINT = { white: '#F4F3EE', yellow: '#F2C200', green: '#2FA35F', red: '#C8372D', ink: '#1B1C1E' };
+export const PAINT = { white: '#F4F3EE', yellow: '#E3BC4E', green: '#5FA97E', red: '#D06A5F', ink: '#1B1C1E' };
 
 const dark = {
   bg: '#24272B', // asphalt, bluestone-cool
@@ -27,7 +28,7 @@ const dark = {
 
   highlight: PAINT.yellow, // primary buttons, selected chips, "freeing soon"
   onHighlight: PAINT.ink,
-  highlightInk: PAINT.yellow, // yellow as text on asphalt/concrete: 7.4:1
+  highlightInk: PAINT.yellow, // yellow as text on asphalt 8.3:1, concrete sheet 6.3:1
   highlightTint: '#45401F', // behind a yellow "freeing soon" count
 
   pinLong: PAINT.green, // >= 2 h, free
@@ -116,9 +117,9 @@ export const font = { sm: 13, md: 16, lg: 20, xl: 28, xxl: 44, count: 84 } as co
 // Leading tightens and tracking goes negative as type grows; small text gets a little air. Checked on Android for clipped ascenders.
 export const leading = { sm: 1.35, md: 1.3, lg: 1.2, xl: 1.15, xxl: 1.1, count: 1.0 } as const;
 export const tracking = { sm: 0.1, md: 0, lg: -0.2, xl: -0.4, xxl: -0.8, count: -2.5 } as const;
-// Overpass (Highway Gothic lineage: reads like road signage), loaded in _layout.tsx. One family per weight: Android ignores fontWeight on custom fonts.
-// Line Paint sets 600 as the lightest weight: signage, not body copy. Mono is for times and counts only.
-export const family = { regular: 'Overpass_600SemiBold', bold: 'Overpass_800ExtraBold', heavy: 'Overpass_900Black', mono: 'OverpassMono_600SemiBold' } as const;
+// Public Sans (civic, neutral, very legible) for UI; Overpass Mono for clock times and counts only. Loaded in _layout.tsx.
+// One family per weight: Android ignores fontWeight on custom fonts. Medium is the lightest: thin text washes out in sunlight.
+export const family = { regular: 'PublicSans_500Medium', bold: 'PublicSans_700Bold', heavy: 'PublicSans_800ExtraBold', mono: 'OverpassMono_600SemiBold' } as const;
 export const space = (n: number) => n * 8;
 // Square corners everywhere; pill is kept for genuinely round things (the user dot, the stay ring).
 // Plates (map pins, status signs) stay square like road paint; chrome is softened.
@@ -129,5 +130,5 @@ export const rule = 2; // painted line width
  *  `fill` + `text` are the tone as a solid block (selected pin, sheet count bar). */
 export function paint(tone: 'free' | 'soon' | 'full' | 'no'): { fill: string; text: string; ink: string } {
   const fill = { free: PAINT.green, soon: PAINT.yellow, full: PAINT.white, no: PAINT.red }[tone];
-  return { fill, text: tone === 'no' ? PAINT.white : PAINT.ink, ink: tone === 'no' ? '#F2766B' : fill }; // red text on asphalt: 5.6:1
+  return { fill, text: PAINT.ink, ink: tone === 'no' ? '#F2766B' : fill }; // red text on asphalt: 5.6:1
 }

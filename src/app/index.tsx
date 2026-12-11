@@ -247,7 +247,7 @@ export default function MapScreen() {
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={search}
-            placeholder="Search a street or suburb"
+            placeholder="Street or suburb"
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
             accessibilityLabel="Search a street or suburb"
@@ -305,7 +305,7 @@ export default function MapScreen() {
         </Appear>
         <Appear show={!listOpen && !spots.isFetching && !spots.error && (data?.length === 0 || allFiltered)} y={-8}>
           <View style={[s.loading, shared.edge]} accessibilityLiveRegion="polite">
-            <T size="sm" color={colors.textMuted}>{allFiltered ? 'No spots here fit your filters.' : 'No spots here yet. Zoom out, or be the first to add one.'}</T>
+            <T size="sm" color={colors.textMuted} style={{ flexShrink: 1 }}>{allFiltered ? 'No spots here fit your filters.' : 'No spots here yet. Zoom out, or be the first to add one.'}</T>
           </View>
         </Appear>
         <Appear show={!!savedAt && !listOpen} y={-8}>
@@ -406,7 +406,7 @@ function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
   const over = now >= until;
   return (
     <Pressable accessibilityRole="button" style={({ pressed }) => [s.parked, over && { backgroundColor: PAINT.red }, pressedStyle(pressed)]} onPress={() => router.push('/parked')}>
-      <T size="sm" bold color={over ? PAINT.white : colors.onParked}>
+      <T size="sm" bold color={over ? PAINT.ink : colors.onParked}>
         {over ? `Overdue ${duration(now, until)} • move your car` : `Parked • ${duration(until, now)} left`}
       </T>
     </Pressable>
@@ -439,6 +439,6 @@ const s = StyleSheet.create({
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
   pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.highlight },
-  loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), backgroundColor: colors.float },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), paddingVertical: space(1), maxWidth: '100%', backgroundColor: colors.float },
   fab: { width: 56, height: 56, backgroundColor: colors.float },
 });
