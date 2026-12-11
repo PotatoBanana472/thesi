@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { freeState, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
-import { confirmedLabel, formatPrice, formatRule, formatUntil, verdictRule, verdictText, type Verdict } from '../rules.ts';
+import { confirmedLabel, formatPrice, formatRule, formatUntil, regionAt, verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
 import { Button, Chip, Disclaimer, IconButton, ICONS, fineprint, pressedStyle, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
@@ -45,7 +45,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClos
   if (spot.id !== sheetSpot) { setSheetSpot(spot.id); setAsking(false); }
   const f = freeState(spot, verdict.canPark, now);
   const stays = staysFor(verdict, now);
-  const rule = verdictRule(verdict, spot.rules, now);
+  const rule = verdictRule(verdict, spot.rules, now, regionAt(spot));
   const meta = [
     spot.kind === 'car_park' ? 'Car park' : 'Kerb',
     verdict.canPark && verdict.metered && spot.price_cents_per_hour !== null ? formatPrice(spot.price_cents_per_hour) : null,
@@ -155,7 +155,7 @@ export function VerdictRow({ spot, verdict, now }: { spot: SpotCard; verdict: Ve
   const tone = verdictInk(verdict.canPark);
   return (
     <View style={s.top}>
-      <SignGlyph rule={verdictRule(verdict, spot.rules, now)} />
+      <SignGlyph rule={verdictRule(verdict, spot.rules, now, regionAt(spot))} />
       <View style={[s.verdict, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
         <T size="lg" bold color={tone.ink}>{verdictHead(verdict, now)}</T>
         <T color={tone.muted}>{sub}</T>

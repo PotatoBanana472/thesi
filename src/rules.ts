@@ -1,8 +1,18 @@
-// Parking rule schema + evaluation in Australia/Melbourne time. Pure, no React/Expo imports.
+// Parking rule schema + evaluation in the spot's local time (signs are local). Times are shown in the phone's own zone,
+// so "move by 15:40" matches its clock and its reminders. Pure, no React/Expo imports.
 import { z } from 'zod'
-import { VIC_PUBLIC_HOLIDAYS } from './holidays.ts'
+import { QLD_PUBLIC_HOLIDAYS, VIC_PUBLIC_HOLIDAYS } from './holidays.ts'
 
-export const TZ = 'Australia/Melbourne'
+const REGIONS = {
+  VIC: { tz: 'Australia/Melbourne', holidays: VIC_PUBLIC_HOLIDAYS },
+  QLD: { tz: 'Australia/Brisbane', holidays: QLD_PUBLIC_HOLIDAYS }, // no daylight saving
+}
+export type Region = keyof typeof REGIONS
+
+/** Which rulebook a spot follows. ponytail: QLD = north of -28.175 (southernmost Gold Coast bay is -28.1724), east of 138°E;
+ *  a few Tweed Heads (NSW) blocks fall in it. Everything else is VIC; add a region per state as councils come in. */
+export const regionAt = ({ lat, lng }: { lat: number; lng: number }): Region =>
+  lat > -28.175 && lng > 138 ? 'QLD' : 'VIC'
 
 export const RULE_TYPES = [
   'timed', 'metered', 'permit', 'loading', 'disabled', 'no_parking', 'no_stopping', 'clearway',
@@ -38,25 +48,31 @@ export type Verdict =
 
 // ---------- timezone helpers (Intl only, no date library) ----------
 
-const fmt = new Intl.DateTimeFormat('en-AU', {
-  timeZone: TZ, hourCycle: 'h23',
-  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
-})
+const fmts = new Map<string | undefined, Intl.DateTimeFormat>()
+const fmtFor = (tz?: string) => {
+  let f = fmts.get(tz)
+  if (!f) fmts.set(tz, (f = new Intl.DateTimeFormat('en-AU', {
+    timeZone: tz, hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  })))
+  return f
+}
 
 type Wall = { y: number; m: number; d: number; h: number; min: number }
 
-function wallOf(t: number): Wall & { s: number } {
+/** Wall clock in `tz`; undefined = the phone's zone. */
+function wallOf(t: number, tz?: string): Wall & { s: number } {
   const p: Record<string, number> = {}
-  for (const { type, value } of fmt.formatToParts(t)) if (type !== 'literal') p[type] = Number(value)
+  for (const { type, value } of fmtFor(tz).formatToParts(t)) if (type !== 'literal') p[type] = Number(value)
   return { y: p.year, m: p.month, d: p.day, h: p.hour, min: p.minute, s: p.second }
 }
 
-/** UTC ms for a Melbourne wall-clock time. Two passes settle the DST offset. */
-function fromWall({ y, m, d, h, min }: Wall): number {
+/** UTC ms for a wall-clock time in `tz`. Two passes settle the DST offset. */
+function fromWall({ y, m, d, h, min }: Wall, tz: string): number {
   const asUtc = Date.UTC(y, m - 1, d, h, min)
   let t = asUtc
   for (let i = 0; i < 2; i++) {
-    const w = wallOf(t)
+    const w = wallOf(t, tz)
     t = asUtc - (Date.UTC(w.y, w.m - 1, w.d, w.h, w.min, w.s) - t)
   }
   return t
@@ -78,8 +94,9 @@ type Window = { rule: Rule; start: number; end: number }
 const LOOKAHEAD_DAYS = 8
 
 /** All windows touching [from, from + LOOKAHEAD_DAYS], as UTC ms. */
-function windows(rules: Rule[], from: number): Window[] {
-  const today = wallOf(from)
+function windows(rules: Rule[], from: number, region: Region): Window[] {
+  const { tz, holidays } = REGIONS[region]
+  const today = wallOf(from, tz)
   const out: Window[] = []
   for (const rule of rules) {
     const [sh, sm] = hm(rule.start_time)
@@ -89,9 +106,9 @@ function windows(rules: Rule[], from: number): Window[] {
     for (let i = -1; i <= LOOKAHEAD_DAYS; i++) { // -1 catches overnight windows that started yesterday
       const day = addDays(today, i)
       if (!rule.days.includes(isoDow(day))) continue
-      if (rule.public_holidays_excepted && VIC_PUBLIC_HOLIDAYS.has(dateKey(day))) continue
-      const start = fromWall({ ...day, h: sh, min: sm })
-      const end = fromWall({ ...(overnight ? addDays(day, 1) : day), h: eh, min: em })
+      if (rule.public_holidays_excepted && holidays.has(dateKey(day))) continue
+      const start = fromWall({ ...day, h: sh, min: sm }, tz)
+      const end = fromWall({ ...(overnight ? addDays(day, 1) : day), h: eh, min: em }, tz)
       if (end <= from) continue
       // Back-to-back windows of one rule ("2P Anytime") are one continuous restriction.
       if (last && start <= last.end) last.end = end
@@ -103,9 +120,9 @@ function windows(rules: Rule[], from: number): Window[] {
 
 const strictness = (t: RuleType) => BLOCKING.indexOf(t)
 
-export function evaluate(rules: Rule[], now: Date = new Date()): Verdict {
+export function evaluate(rules: Rule[], now: Date = new Date(), region: Region = 'VIC'): Verdict {
   const t = now.getTime()
-  const ws = windows(rules, t)
+  const ws = windows(rules, t, region)
   const blocks = ws.filter((w) => BLOCKING.includes(w.rule.type))
 
   // Blocked right now: strictest active block wins; open again when chained blocks end.
@@ -176,11 +193,11 @@ const RED: readonly RuleType[] = ['loading', 'no_parking', 'no_stopping', 'clear
 
 /** The rule whose sign stands for the verdict: the time limit you're on, else a non-red rule in force now.
  *  Undefined when nothing applies yet (01:45 before a 07:00 loading zone): callers draw a plain green P. */
-export function verdictRule(v: Verdict, rules: Rule[], now: Date = new Date()): Rule | undefined {
+export function verdictRule(v: Verdict, rules: Rule[], now: Date = new Date(), region: Region = 'VIC'): Rule | undefined {
   if (!v.canPark) return rules.find((r) => r.type === v.because)
   if (v.limitedBy && !RED.includes(v.limitedBy.type)) return v.limitedBy
   const t = now.getTime()
-  return windows(rules, t).find((w) => w.start <= t && !RED.includes(w.rule.type))?.rule
+  return windows(rules, t, region).find((w) => w.start <= t && !RED.includes(w.rule.type))?.rule
 }
 
 /** Label for the rule that ends your parking, so it doesn't read as in force: "Ends 07:00 • Loading zone", "Ends 10:00 • 2P limit". */
@@ -198,8 +215,8 @@ export function formatRule(r: Rule): string {
     .filter(Boolean).join(' ')
 }
 
-const clock = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-const dayClock = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const clock = new Intl.DateTimeFormat('en-AU', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const dayClock = new Intl.DateTimeFormat('en-AU', { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 /** "15:40" today, "Mon 10:00" otherwise. */
 export function formatUntil(d: Date, now: Date = new Date()): string {
@@ -241,7 +258,7 @@ export function moveBy(v: Verdict, expiresAt: Date): Date {
 /** "Confirmed today 09:12", "Confirmed Mon 09:12", "Confirmed 3 Nov". */
 export function confirmedLabel(at: Date, now: Date = new Date(), verb = 'Confirmed'): string {
   if (now.getTime() - at.getTime() > 6 * 864e5) {
-    return `${verb} ${new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: 'numeric', month: 'short' }).format(at)}`
+    return `${verb} ${new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short' }).format(at)}`
   }
   const t = formatUntil(at, now)
   return `${verb} ${t.includes(' ') ? '' : 'today '}${t}`

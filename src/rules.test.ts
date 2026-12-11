@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { confirmedLabel, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, reminderAt, RuleSchema, sortRules, typedTime, verdictRule, verdictText, type Rule } from './rules.ts'
+import { confirmedLabel, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, verdictRule, verdictText, type Rule } from './rules.ts'
 
 test('sortRules: by first day, then start time', () => {
   const r = (days: number[], start_time: string): Rule =>
@@ -122,6 +122,18 @@ test('public holidays excepted: Christmas + Boxing Day substitute skipped', () =
   // Thu 24 Dec 17:00 -> Fri 25 (holiday), Mon 28 (substitute) skipped -> Tue 29 10:00
   assert.equal(until(rules, AEDT('2026-12-24T17:00')), AEDT('2026-12-29T10:00').toISOString())
   assert.equal(until([TWO_P], AEDT('2026-12-24T17:00')), AEDT('2026-12-25T10:00').toISOString())
+})
+
+test('Queensland spot: sign read in Brisbane time (no DST) with QLD holidays', () => {
+  const AEST = (s: string) => new Date(`${s}+10:00`)
+  // Mon 30 Nov 07:00 Brisbane: 2P 08-18 starts at 08:00 Brisbane -> until 10:00 Brisbane, an hour later in UTC than Melbourne's
+  assert.equal(evaluate([TWO_P], AEST('2026-11-30T07:00'), 'QLD').until?.toISOString(), AEST('2026-11-30T10:00').toISOString())
+  // Fri 1 May 17:00: Mon 4 May is QLD Labour Day (not VIC) -> skipped, limit Tue 10:00
+  const hol = [rule({ public_holidays_excepted: true })]
+  assert.equal(evaluate(hol, AEST('2026-05-01T17:00'), 'QLD').until?.toISOString(), AEST('2026-05-05T10:00').toISOString())
+  assert.equal(regionAt({ lat: -28.1724, lng: 153.5359 }), 'QLD') // Coolangatta, southernmost Gold Coast bay
+  assert.equal(regionAt({ lat: -28.0167, lng: 153.4000 }), 'QLD') // Surfers Paradise
+  assert.equal(regionAt({ lat: -37.8136, lng: 144.9631 }), 'VIC') // Melbourne
 })
 
 test('DST start (Sun 4 Oct 2026): 8am AEDT is 21:00Z', () => {

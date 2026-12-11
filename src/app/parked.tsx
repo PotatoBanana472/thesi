@@ -11,7 +11,7 @@ import { cancelMoveCarReminder, hasMoveCarReminder, scheduleMoveCarReminder } fr
 import { useNow } from '../hooks/useNow.ts';
 import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.ts';
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
-import { duration, evaluate, formatUntil, reminderAt } from '../rules.ts';
+import { duration, evaluate, formatUntil, regionAt, reminderAt } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Card, ErrorText, Header, shared, StateView, T } from '../ui/index.tsx';
 
@@ -29,8 +29,8 @@ export default function ParkedScreen() {
   const [extendError, setExtendError] = useState<string | null>(null);
 
   const loading = ci.isLoading || (!!ci.data && spot.isLoading);
-  const active = ci.data && spot.data ? { ci: ci.data, spot: spot.data, until: checkInUntil(ci.data, spot.data.rules) } : null;
-  const v = active && evaluate(active.spot.rules, now);
+  const active = ci.data && spot.data ? { ci: ci.data, spot: spot.data, until: checkInUntil(ci.data, spot.data) } : null;
+  const v = active && evaluate(active.spot.rules, now, regionAt(active.spot));
   const metered = !!v && v.canPark && (v.metered || !!v.meterFrom);
   const over = !!active && now >= active.until;
 

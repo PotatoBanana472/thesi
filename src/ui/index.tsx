@@ -4,7 +4,7 @@ import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import type { SpotCard } from '../queries.ts';
-import { evaluate, formatRule, formatUntil, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
+import { evaluate, formatRule, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
 import { colors, family, font, leading, radius, rule, space, tracking } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
@@ -223,8 +223,8 @@ export function SpotName({ label, big, style }: { label: string; big?: boolean; 
 
 /** Sign glyph + name + verdict, for spot lists (saved, map list view). Flat row with a divider; the list adds no gap. */
 export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onPress: () => void }) {
-  const v = evaluate(spot.rules, now);
-  const rule = verdictRule(v, spot.rules, now);
+  const v = evaluate(spot.rules, now, regionAt(spot));
+  const rule = verdictRule(v, spot.rules, now, regionAt(spot));
   const head = verdictText(v, now).head;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}`} onPress={onPress}

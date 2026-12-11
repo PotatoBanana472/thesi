@@ -11,7 +11,7 @@ import { SpotSheet } from '../features/SpotSheet.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { readSavedSpots, saveSpots, useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
-import { confirmedLabel, duration, evaluate, pinLabel, type Verdict } from '../rules.ts';
+import { confirmedLabel, duration, evaluate, pinLabel, regionAt, type Verdict } from '../rules.ts';
 import { freeState, longEnough, type Free, type Tone } from '../free.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, paint, PAINT, radius, space } from '../theme.ts';
@@ -88,7 +88,7 @@ export default function MapScreen() {
 
   const states = useMemo(() => {
     const m = new globalThis.Map<number, { v: Verdict; f: Free }>();
-    for (const sp of data ?? []) { const v = evaluate(sp.rules, now); m.set(sp.id, { v, f: freeState(sp, v.canPark, now) }); }
+    for (const sp of data ?? []) { const v = evaluate(sp.rules, now, regionAt(sp)); m.set(sp.id, { v, f: freeState(sp, v.canPark, now) }); }
     return m;
   }, [data, now]);
 
@@ -294,7 +294,7 @@ export default function MapScreen() {
           style={[s.sheet, listOpen && { display: 'none' }, reduce ? { opacity: sheet.v } : { transform: [{ translateY: slide }] }]}>
           <SpotSheet
             spot={sheetSpot}
-            verdict={states.get(sheetSpot.id)?.v ?? evaluate(sheetSpot.rules, now)}
+            verdict={states.get(sheetSpot.id)?.v ?? evaluate(sheetSpot.rules, now, regionAt(sheetSpot))}
             now={now}
             here={coords}
             checkingIn={checkIn.busy}
@@ -350,7 +350,7 @@ function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
   const ci = useMyCheckIn(userId).data;
   const spot = useSpot(ci?.spot_id ?? 0);
   if (!ci || !spot.data) return null;
-  const until = checkInUntil(ci, spot.data.rules);
+  const until = checkInUntil(ci, spot.data);
   const over = now >= until;
   return (
     <Pressable accessibilityRole="button" style={({ pressed }) => [s.parked, over && { backgroundColor: PAINT.red }, pressedStyle(pressed)]} onPress={() => router.push('/parked')}>

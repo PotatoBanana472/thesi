@@ -10,7 +10,7 @@ import { freeState } from '../../free.ts';
 import { useLocation } from '../../hooks/useLocation.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { FULLNESS, signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportFullness, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
-import { confirmedLabel, endsLabel, evaluate, formatPrice, parsePrice } from '../../rules.ts';
+import { confirmedLabel, endsLabel, evaluate, formatPrice, parsePrice, regionAt } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
 import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
 
@@ -47,7 +47,7 @@ export default function SpotScreen() {
     );
   }
 
-  const v = evaluate(sp.rules, now);
+  const v = evaluate(sp.rules, now, regionAt(sp));
   const here = myCheckIn?.spot_id === sp.id;
   const photo = sp.sign_photo_path ? signPhotoUrl(sp.sign_photo_path) : null;
 
