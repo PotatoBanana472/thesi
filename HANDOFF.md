@@ -16,6 +16,7 @@ Thesi redesign + UX on branch `design/premium` (local, NOT pushed; PR to main on
 - 610cd84: spot sheet drag-to-close (PanResponder, no Reanimated); OTA a6d3c641. Untested on phone.
 
 ## Next
+0. **NOW: market Melbourne first** (user's call, 2026-12-11). Start from marketing/ugc-plan.md, marketing/beta-recruitment.md (r/melbourne draft = section B), marketing/reels/ (quiz-2026-12-13 in progress). SEO pages: web/public/parking/melbourne/ (10 suburbs). Load marketing/video skills; faceless, no voice, no founder name, no reused video; ~N per street, never bays. Posting/scheduling (Metricool) only with user OK.
 3. User: Google Search Console, submit https://thesi-umber.vercel.app/sitemap.xml; check OTA on phone (yellow "Only" pins, Arriving filter, Share button, zoom-16 solid kerbs).
 4. From freepark review, not yet built: filled vs outlined pins (recently confirmed vs council-only), "did it work?" prompt after directions, sign-reading guide pages + event/beach pages for SEO.
 5. Brisbane polish: "No Stopping Any Time" signs ignored (would wipe stretches) -> use parking-line-locations geometry; both kerbs grouped; Ekka holiday missing / GC Show applied to Brisbane (only affects user rules marked PH-excepted).
