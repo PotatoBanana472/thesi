@@ -27,6 +27,8 @@ export const SpotCardSchema = z.object({
   kind: z.enum(['kerb', 'car_park']).default('kerb'),
   next_free_at: z.string().nullable().default(null), // earliest planned end, only with 2+ stays, rounded to 15 min
   fullness: z.object({ level: z.number(), at: z.string() }).nullable().default(null), // car parks: latest report, 2 h
+  // 0010: painted kerb, one [[lat, lng], [lat, lng]] line per kerb; null = show a plate pin
+  kerb: z.array(z.array(z.tuple([z.number(), z.number()]))).nullable().default(null),
 });
 export type SpotCard = z.infer<typeof SpotCardSchema>;
 

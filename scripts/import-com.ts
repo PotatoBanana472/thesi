@@ -10,7 +10,9 @@ type Link = { parkingzone: number; onstreet: string | null; streetfrom: string |
 type Sensor = { zone_number: number | null; kerbsideid: number | null; location: { lat: number; lon: number } }
 type Bay = { roadsegmentid: number; kerbsideid: string | null; latitude: number; longitude: number }
 export type Feed = { plates: Plate[]; links: Link[]; sensors: Sensor[]; bays: Bay[] }
-export type OfficialSpot = { ref: string; label: string; lat: number; lng: number; approx_bays: number; rules: Rule[] }
+/** Painted kerb: one straight line per kerb, endpoints as [lat, lng]. */
+export type Kerb = [number, number][][]
+export type OfficialSpot = { ref: string; label: string; lat: number; lng: number; approx_bays: number; rules: Rule[]; kerb: Kerb | null }
 
 const DOW: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }
 
@@ -46,6 +48,41 @@ const centroid = (pts: { lat: number; lng: number }[]) => ({
   lat: pts.reduce((s, p) => s + p.lat, 0) / pts.length,
   lng: pts.reduce((s, p) => s + p.lng, 0) / pts.length,
 })
+
+const M_PER_DEG = 111320
+// Calibration knobs: lines shorter than this are hard to see and tap, so those spots keep their plate;
+// bays spread wider than this across the street sit on both kerbs (a road is ~8 m+ kerb to kerb).
+const MIN_LINE_M = 10, TWO_KERBS_M = 8
+
+/**
+ * Bay points -> kerb lines: fit the street's direction (principal axis), then one line per kerb along it.
+ * Null when the bays don't make a clear line (too few, too short, or a blob), and the spot keeps its plate.
+ * ponytail: straight lines; fine for the CBD grid, follow road-segment geometry if curved streets look wrong.
+ */
+export function kerbLines(pts: { lat: number; lng: number }[]): Kerb | null {
+  if (pts.length < 2) return null
+  const c = centroid(pts), k = Math.cos((c.lat * Math.PI) / 180) * M_PER_DEG
+  const xy = pts.map((p) => [(p.lng - c.lng) * k, (p.lat - c.lat) * M_PER_DEG])
+  let sxx = 0, syy = 0, sxy = 0
+  for (const [x, y] of xy) { sxx += x * x; syy += y * y; sxy += x * y }
+  const t = Math.atan2(2 * sxy, sxx - syy) / 2, ux = Math.cos(t), uy = Math.sin(t)
+  const along = xy.map(([x, y]) => x * ux + y * uy), across = xy.map(([x, y]) => y * ux - x * uy)
+  const span = (v: number[]) => Math.max(...v) - Math.min(...v)
+  if (span(along) < MIN_LINE_M || span(across) > span(along) / 2) return null
+  const mid = (Math.max(...across) + Math.min(...across)) / 2
+  const sides = span(across) > TWO_KERBS_M ? [(v: number) => v < mid, (v: number) => v >= mid] : [() => true]
+  const r6 = (n: number) => Math.round(n * 1e6) / 1e6
+  const lines: Kerb = []
+  for (const onSide of sides) {
+    const idx = across.map((v, i) => (onSide(v) ? i : -1)).filter((i) => i >= 0)
+    const a = idx.map((i) => along[i])
+    if (span(a) < MIN_LINE_M) continue
+    const off = idx.reduce((s, i) => s + across[i], 0) / idx.length
+    lines.push([Math.min(...a), Math.max(...a)].map((s): [number, number] =>
+      [r6(c.lat + (s * uy + off * ux) / M_PER_DEG), r6(c.lng + (s * ux - off * uy) / k)]))
+  }
+  return lines.length ? lines : null
+}
 
 const group = <T, K>(xs: T[], key: (x: T) => K) => {
   const m = new Map<K, T[]>()
@@ -91,6 +128,7 @@ export function transform({ plates, links, sensors, bays }: Feed): { spots: Offi
       ...centroid(pts),
       approx_bays: Math.min(50, Math.max(1, bayCount)),
       rules,
+      kerb: kerbLines(pts),
     })
   }
   return { spots, skipped }
@@ -110,7 +148,7 @@ async function main() {
     fetchDataset<Bay>('on-street-parking-bays'),
   ])
   const { spots, skipped } = transform({ plates, links, sensors, bays })
-  console.log(`${spots.length} spots, ${spots.reduce((n, s) => n + s.rules.length, 0)} rules; skipped ${skipped.length}`)
+  console.log(`${spots.length} spots, ${spots.reduce((n, s) => n + s.rules.length, 0)} rules, ${spots.filter((s) => s.kerb).length} with kerb lines; skipped ${skipped.length}`)
   for (const s of skipped) console.log(`  skipped ${s}`)
   // A broken or half-empty feed would otherwise mark every official spot removed.
   if (spots.length < 500) throw new Error(`Only ${spots.length} spots; feed looks broken, not importing`)

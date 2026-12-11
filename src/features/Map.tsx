@@ -11,7 +11,11 @@ import { T } from '../ui/index.tsx';
 
 export type LatLng = { lat: number; lng: number };
 /** A plate on the road: `plate` fill, stencilled `text`, painted `kerb` bar and edge (see paint() in theme.ts). */
-export type Pin = LatLng & { id: string; label: string; plate: string; text: string; kerb: string };
+export type Pin = LatLng & {
+  id: string; label: string; plate: string; text: string; kerb: string;
+  /** Painted kerb lines ([lat, lng] endpoints). At street zoom they replace the plate, except on the selected pin. */
+  lines?: [number, number][][] | null; selected?: boolean;
+};
 export type MapHandle = { moveTo: (c: LatLng, zoom?: number) => void };
 
 export const MELBOURNE: LatLng = { lat: -37.8136, lng: 144.9631 };
@@ -44,6 +48,9 @@ const iconKey = (p: Pin) => `${p.plate}|${p.text}|${p.kerb}|${p.label}`;
 const PIN_SCALE = PixelRatio.get();
 // Calibration knob: below this zoom pins drop their labels and become dots.
 const DOT_ZOOM = 16;
+// Calibration knob: kerb line width in dp (Google takes pixels, Apple points), plus a dark casing each side.
+const KERB_DP = 5, CASING_DP = 1.5;
+const px = (dp: number) => (Platform.OS === 'android' ? dp * PixelRatio.get() : dp);
 // Paint owns the colour channel: Google's green tram stops and shop icons read as extra pins, so hide them.
 const DECLUTTER = [
   { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
@@ -114,10 +121,25 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   const [zoomNow, setZoomNow] = useState(zoom);
   // Zoomed out, labels are a wall of identical "2P": show colour-only dots until the driver zooms in.
   // Hidden spots aren't labelled ("+5" read as more free spaces); tapping a stacked pin zooms in to split it.
+  // At street zoom a spot with kerb lines is its painted kerb: no plate unless selected (it carries the count).
+  const street = zoomNow >= DOT_ZOOM;
   const pins = useMemo(
-    () => declutter(zoomNow < DOT_ZOOM ? allPins.map((p) => ({ ...p, label: '' })) : allPins, zoomNow),
-    [allPins, zoomNow],
+    () => declutter(street ? allPins.filter((p) => !p.lines || p.selected) : allPins.map((p) => ({ ...p, label: '' })), zoomNow),
+    [allPins, zoomNow, street],
   );
+  // Selected last so it paints on top; each line is a dark casing under the paint, so white reads on the light map.
+  const polylines = useMemo(() => {
+    if (!street) return [];
+    const lined = allPins.filter((p) => p.lines).sort((a, b) => Number(!!a.selected) - Number(!!b.selected));
+    return lined.flatMap((p) => p.lines!.flatMap((l, i) => {
+      const coordinates = l.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
+      const w = KERB_DP + (p.selected ? 2 : 0);
+      return [
+        { id: `${p.id}#${i}c`, coordinates, color: PAINT.ink, width: px(w + 2 * CASING_DP) },
+        { id: `${p.id}#${i}`, coordinates, color: p.kerb, width: px(w) },
+      ];
+    }));
+  }, [allPins, street]);
 
   // Google markers can't show text or colour, so each pin becomes a plate image (loaded once per colour + label).
   const [shown, setShown] = useState(() => new globalThis.Map<string, ImageRef>()); // per pin id: kept while a new label loads
@@ -151,12 +173,15 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
 
   // Any pin opens its sheet at once and pans to the middle of the map, above the sheet (as Google Maps does);
   // a stacked pin also zooms in one level so the spots behind it split apart.
+  // A kerb line opens its spot like a pin does (its id is "<pin id>#<n>").
   const pinPress = (id: string | undefined) => {
-    const p = pins.find((q) => q.id === id);
+    const pinId = id?.split('#')[0];
+    const stacked = pins.find((q) => q.id === pinId);
+    const p = stacked ?? allPins.find((q) => q.id === pinId);
     if (!p) return;
     onPinPress?.(p.id);
     if (!onPinPress) return;
-    const pos = { coordinates: toCoords(p), zoom: zoomNow + (p.more ? 1 : 0) };
+    const pos = { coordinates: toCoords(p), zoom: zoomNow + (stacked?.more ? 1 : 0) };
     apple.current?.setCameraPosition(pos);
     google.current?.setCameraPosition({ ...pos, duration: 300 });
   };
@@ -198,7 +223,8 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
           id: p.id, coordinates: toCoords(p), text: p.label.toUpperCase(), textColor: p.text, backgroundColor: p.plate,
         }))}
         onAnnotationClick={(a) => pinPress(a.id)}
-        onCameraMove={onCameraMove}
+        polylines={polylines}
+        onPolylineClick={(l) => pinPress(l.id)}        onCameraMove={onCameraMove}
         onMapClick={onMapClick}
         properties={{ isMyLocationEnabled: myLocation }}
         uiSettings={{ myLocationButtonEnabled: false, togglePitchEnabled: false, compassEnabled: false }}
@@ -219,6 +245,8 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
           return [{ id: p.id, coordinates: toCoords(p), icon, anchor: { x: 0.5, y: 0.5 } }];
         })}
         onMarkerClick={(m) => pinPress(m.id)}
+        polylines={polylines}
+        onPolylineClick={(l) => pinPress(l.id)}
         onCameraMove={onCameraMove}
         onMapClick={onMapClick}
         // colorScheme alone is ignored by the legacy renderer, so dark mode also needs an explicit style.

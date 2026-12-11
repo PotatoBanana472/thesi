@@ -104,6 +104,7 @@ export default function MapScreen() {
         id: String(sp.id), lat: sp.lat, lng: sp.lng,
         label: f.tone === 'no' ? pinLabel(v, now) : f.label,
         plate: sel ? p.fill : PAINT.ink, text: sel ? p.text : p.ink, kerb: p.fill,
+        lines: sp.kerb, selected: sel,
       };
     });
   }, [shown, states, selected, now]);

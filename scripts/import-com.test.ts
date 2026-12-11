@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseDays, parsePlate, transform } from './import-com.ts'
+import { kerbLines, parseDays, parsePlate, transform } from './import-com.ts'
 
 const plate = (zone: number, code: string, days = 'Mon-Fri', start = '07:00:00', end = '19:00:00') =>
   ({ parkingzone: zone, restriction_days: days, time_restrictions_start: start, time_restrictions_finish: end, restriction_display: code })
@@ -44,4 +44,24 @@ test('transform: pins, bay counts, skips', () => {
   assert.equal(b.label, 'Lygon St')
   assert.ok(Math.abs(b.lat - -37.5) < 1e-9, 'segment centroid')
   assert.equal(b.approx_bays, 2, '4 segment bays shared by 2 zones')
+})
+
+test('kerbLines: one line per kerb, null when no clear line', () => {
+  const N = 1 / 111320 // degrees per metre north
+  const E = N / Math.cos((37.81 * Math.PI) / 180) // degrees per metre east
+  const at = (east: number, north: number) => ({ lat: -37.81 + north * N, lng: 145 + east * E })
+  const near = (x: number, y: number, m = 0.5) => Math.abs(x - y) < m
+  // One kerb running north, bays 0..60 m.
+  const one = kerbLines([0, 20, 40, 60].map((n) => at(0, n)))!
+  assert.equal(one.length, 1)
+  const ends = one[0].map(([lat]) => (lat + 37.81) / N).sort((a, b) => a - b)
+  assert.ok(near(ends[0], 0) && near(ends[1], 60), `ends ${ends}`)
+  // Both kerbs, 16 m apart: two lines, each on its own side.
+  const two = kerbLines([...[0, 30, 60].map((n) => at(0, n)), ...[10, 50].map((n) => at(16, n))])!
+  assert.equal(two.length, 2)
+  const easts = two.map((l) => (l[0][1] - 145) / E).sort((a, b) => a - b)
+  assert.ok(near(easts[0], 0) && near(easts[1], 16), `kerbs at ${easts}`)
+  assert.equal(kerbLines([at(0, 0)]), null, 'one bay')
+  assert.equal(kerbLines([at(0, 0), at(0, 5)]), null, 'too short')
+  assert.equal(kerbLines([at(0, 0), at(20, 0), at(0, 20), at(20, 20)]), null, 'blob, no direction')
 })
