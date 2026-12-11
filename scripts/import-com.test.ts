@@ -61,6 +61,8 @@ test('kerbLines: one line per kerb, null when no clear line', () => {
   assert.equal(two.length, 2)
   const easts = two.map((l) => (l[0][1] - 145) / E).sort((a, b) => a - b)
   assert.ok(near(easts[0], 0) && near(easts[1], 16), `kerbs at ${easts}`)
+  // Round a corner: 40 m north then 12 m east. The fit would cut diagonally across the road.
+  assert.equal(kerbLines([...[0, 10, 20, 30, 40].map((n) => at(0, n)), at(6, 40), at(12, 40)]), null, 'corner')
   assert.equal(kerbLines([at(0, 0)]), null, 'one bay')
   assert.equal(kerbLines([at(0, 0), at(0, 5)]), null, 'too short')
   assert.equal(kerbLines([at(0, 0), at(20, 0), at(0, 20), at(20, 20)]), null, 'blob, no direction')

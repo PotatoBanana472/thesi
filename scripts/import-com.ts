@@ -51,8 +51,9 @@ const centroid = (pts: { lat: number; lng: number }[]) => ({
 
 const M_PER_DEG = 111320
 // Calibration knobs: lines shorter than this are hard to see and tap, so those spots keep their plate;
-// bays spread wider than this across the street sit on both kerbs (a road is ~8 m+ kerb to kerb).
-const MIN_LINE_M = 10, TWO_KERBS_M = 8
+// bays spread wider than this across the street sit on both kerbs (a road is ~8 m+ kerb to kerb);
+// one kerb's bays sit within ONE_KERB_M of its line, wider means a corner or bend (the fit cuts diagonally across the road).
+const MIN_LINE_M = 10, TWO_KERBS_M = 8, ONE_KERB_M = 4
 
 /**
  * Bay points -> kerb lines: fit the street's direction (principal axis), then one line per kerb along it.
@@ -76,7 +77,7 @@ export function kerbLines(pts: { lat: number; lng: number }[]): Kerb | null {
   for (const onSide of sides) {
     const idx = across.map((v, i) => (onSide(v) ? i : -1)).filter((i) => i >= 0)
     const a = idx.map((i) => along[i])
-    if (span(a) < MIN_LINE_M) continue
+    if (span(a) < MIN_LINE_M || span(idx.map((i) => across[i])) > ONE_KERB_M) continue
     const off = idx.reduce((s, i) => s + across[i], 0) / idx.length
     lines.push([Math.min(...a), Math.max(...a)].map((s): [number, number] =>
       [r6(c.lat + (s * uy + off * ux) / M_PER_DEG), r6(c.lng + (s * ux - off * uy) / k)]))

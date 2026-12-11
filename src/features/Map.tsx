@@ -49,8 +49,19 @@ const PIN_SCALE = PixelRatio.get();
 // Calibration knob: below this zoom pins drop their labels and become dots.
 const DOT_ZOOM = 16;
 // Calibration knob: kerb line width in dp (Google takes pixels, Apple points), plus a dark casing each side.
-const KERB_DP = 7, CASING_DP = 2;
+const KERB_DP = 4, CASING_DP = 1;
 const px = (dp: number) => (Platform.OS === 'android' ? dp * PixelRatio.get() : dp);
+// Calibration knob: painted dash and gap in metres (about a bay each), so a kerb reads as marked bays, not a bar.
+const DASH_M = 10, GAP_M = 6;
+/** A kerb line (first to last point) cut into dashes that start and end exactly on its ends. expo-maps has no dash pattern. */
+function dashes(l: [number, number][]): [number, number][][] {
+  const [a, b] = [l[0], l[l.length - 1]];
+  const len = Math.hypot((b[0] - a[0]) * 111320, (b[1] - a[1]) * 111320 * Math.cos((a[0] * Math.PI) / 180));
+  const n = Math.max(1, Math.floor((len + GAP_M) / (DASH_M + GAP_M)));
+  const f = 1 / (n * (DASH_M + GAP_M) - GAP_M); // stretch so the last dash ends on b
+  const at = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  return Array.from({ length: n }, (_, i) => [at(i * (DASH_M + GAP_M) * f), at((i * (DASH_M + GAP_M) + DASH_M) * f)]);
+}
 // Paint owns the colour channel: Google's green tram stops and shop icons read as extra pins, so hide them.
 const DECLUTTER = [
   { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
@@ -131,14 +142,14 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   const polylines = useMemo(() => {
     if (!street) return [];
     const lined = allPins.filter((p) => p.lines).sort((a, b) => Number(!!a.selected) - Number(!!b.selected));
-    return lined.flatMap((p) => p.lines!.flatMap((l, i) => {
-      const coordinates = l.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
+    return lined.flatMap((p) => p.lines!.flatMap((l, i) => dashes(l).flatMap((d, j) => {
+      const coordinates = d.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
       const w = KERB_DP + (p.selected ? 2 : 0);
       return [
-        { id: `${p.id}#${i}c`, coordinates, color: PAINT.ink, width: px(w + 2 * CASING_DP) },
-        { id: `${p.id}#${i}`, coordinates, color: p.kerb, width: px(w) },
+        { id: `${p.id}#${i}.${j}c`, coordinates, color: PAINT.ink, width: px(w + 2 * CASING_DP) },
+        { id: `${p.id}#${i}.${j}`, coordinates, color: p.kerb, width: px(w) },
       ];
-    }));
+    })));
   }, [allPins, street]);
 
   // Google markers can't show text or colour, so each pin becomes a plate image (loaded once per colour + label).
@@ -174,6 +185,20 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   // Any pin opens its sheet at once and pans to the middle of the map, above the sheet (as Google Maps does);
   // a stacked pin also zooms in one level so the spots behind it split apart.
   // A kerb line opens its spot like a pin does (its id is "<pin id>#<n>").
+  // The sheet opening raises bottomInset after the move started, and Google keeps the screen still when padding
+  // changes, which left the pin under the sheet. So the move is redone once the new padding lands.
+  const pending = useRef<{ coordinates: Coordinates; zoom: number } | null>(null);
+  const pendingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(pendingTimer.current), []);
+  const centre = (pos: { coordinates: Coordinates; zoom: number }) => {
+    apple.current?.setCameraPosition(pos);
+    google.current?.setCameraPosition({ ...pos, duration: 300 });
+  };
+  useEffect(() => {
+    // The native padding lands after this render commits, so wait a beat before moving.
+    const t = setTimeout(() => { if (pending.current) centre(pending.current); }, 100);
+    return () => clearTimeout(t);
+  }, [topInset, bottomInset]);
   const pinPress = (id: string | undefined) => {
     const pinId = id?.split('#')[0];
     const stacked = pins.find((q) => q.id === pinId);
@@ -182,15 +207,16 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     onPinPress?.(p.id);
     if (!onPinPress) return;
     const pos = { coordinates: toCoords(p), zoom: zoomNow + (stacked?.more ? 1 : 0) };
-    apple.current?.setCameraPosition(pos);
-    google.current?.setCameraPosition({ ...pos, duration: 300 });
+    centre(pos);
+    // ponytail: 1 s covers the sheet's first measure; a slower layout would need an onLayout signal instead.
+    pending.current = pos;
+    clearTimeout(pendingTimer.current);
+    pendingTimer.current = setTimeout(() => { pending.current = null; }, 1000);
   };
 
   useImperativeHandle(ref, () => ({
     moveTo: (c, z = 17) => {
-      const pos = { coordinates: toCoords(c), zoom: z };
-      apple.current?.setCameraPosition(pos);
-      google.current?.setCameraPosition({ ...pos, duration: 300 });
+      centre({ coordinates: toCoords(c), zoom: z });
     },
   }), []);
 
@@ -202,12 +228,12 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     clearTimeout(timer.current);
     onMoving?.(true);
     timer.current = setTimeout(() => {
-      onMoving?.(false);
-      if (e.zoom !== undefined) setZoomNow(Math.round(e.zoom * 4) / 4); // quarter steps: tiny pinches don't re-layout
+      onMoving?.(false);      if (e.zoom !== undefined) setZoomNow(Math.round(e.zoom * 4) / 4); // quarter steps: tiny pinches don't re-layout
       onRegion?.(bboxOf(c, e.latitudeDelta ?? 0.01, e.longitudeDelta ?? 0.01), c);
     }, 300);
   };
   const onMapClick = (e: { coordinates: Coordinates }) => {
+    pending.current = null; // closing the sheet must not re-centre on the pin
     const { latitude, longitude } = e.coordinates;
     if (onPress && latitude !== undefined && longitude !== undefined) onPress({ lat: latitude, lng: longitude });
   };
