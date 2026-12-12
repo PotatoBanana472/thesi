@@ -31,14 +31,20 @@ export function openDirections(to: { lat: number; lng: number }, mode: 'walk' | 
 }
 
 // Thesi doesn't take payment: metered spots hand off to the paid apps. The store page shows "Open" when the app is installed.
-export const PAY_APPS = {
+// ponytail: Android ids not verified for CellOPark/PayByPhone, so those open a Play search; add ids once checked.
+const PAY_STORE: Record<string, { android?: string; ios: string }> = {
   EasyPark: { android: 'net.easypark.android', ios: 'id449594317' },
   PayStay: { android: 'au.com.paystay', ios: 'id879997168' },
-} as const;
+  CellOPark: { ios: 'id574820474' },
+  PayByPhone: { ios: 'id448474183' },
+};
 
-export function openPayApp(name: keyof typeof PAY_APPS) {
-  const app = PAY_APPS[name];
-  const url = Platform.OS === 'ios' ? `https://apps.apple.com/au/app/${app.ios}` : `https://play.google.com/store/apps/details?id=${app.android}`;
+/** Any name works: unknown apps open a store search. */
+export function openPayApp(name: string) {
+  const app = PAY_STORE[name];
+  const url = Platform.OS === 'ios'
+    ? (app ? `https://apps.apple.com/au/app/${app.ios}` : `https://apps.apple.com/au/search?term=${encodeURIComponent(name)}`)
+    : (app?.android ? `https://play.google.com/store/apps/details?id=${app.android}` : `https://play.google.com/store/search?q=${encodeURIComponent(name)}&c=apps`);
   Linking.openURL(url).catch(() => Alert.alert(`Couldn't open ${name}.`));
 }
 

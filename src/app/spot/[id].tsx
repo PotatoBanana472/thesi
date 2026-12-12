@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-nat
 import { Image } from 'expo-image'; // downsamples the 1280 px sign photo to the 48x56 thumb
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { errorText, openDirections, useCheckInFlow, useRequireAuth, useSendFullness } from '../../features/actions.ts';
+import { errorText, openDirections, openPayApp, useCheckInFlow, useRequireAuth, useSendFullness } from '../../features/actions.ts';
 import { FreeCount, StayPicker, staysFor, VerdictRow } from '../../features/SpotSheet.tsx';
 import { freeState, reportChoices } from '../../free.ts';
 import { useLocation } from '../../hooks/useLocation.ts';
@@ -205,12 +205,12 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
           <T size="sm" color={colors.textMuted}>
             {spot.price_reported_at ? confirmedLabel(new Date(spot.price_reported_at), now, 'Reported') : 'No price reported yet'}
           </T>
-          {spot.pay_app && <T size="sm" bold>{`Pay with ${spot.pay_app}`}</T>}
         </View>
         {draft === null && (
           <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth('fix')) setDraft(''); }} />
         )}
       </View>
+      {spot.pay_app && draft === null && <Button label={`Pay with ${spot.pay_app}`} onPress={() => openPayApp(spot.pay_app!)} />}
       {draft !== null && (
         <>
           <Input value={draft} onChangeText={setDraft} keyboardType="decimal-pad" autoFocus
