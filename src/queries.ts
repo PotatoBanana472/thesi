@@ -115,6 +115,14 @@ export function useMyCheckIn(userId: string | null) {
   });
 }
 
+export function useMyStats(userId: string | null) {
+  return useQuery({
+    queryKey: ['stats', userId],
+    enabled: !!userId,
+    queryFn: async () => z.object({ reports: z.number(), confirmed: z.number() }).parse(must(await supabase.rpc('my_stats'))),
+  });
+}
+
 export function useMyVote(spotId: number, userId: string | null) {
   return useQuery({
     queryKey: ['vote', spotId, userId],

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { deleteAccount, errorText, signOut } from '../features/actions.ts';
-import { useSession } from '../queries.ts';
+import { useMyStats, useSession } from '../queries.ts';
 import { colors, radius, space } from '../theme.ts';
 import { SymbolView } from 'expo-symbols';
 import { Button, Card, ErrorText, Disclaimer, Header, ICONS, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
@@ -22,6 +22,7 @@ function Row({ label, onPress }: { label: string; onPress: () => void }) {
 
 export default function SettingsScreen() {
   const { session, userId } = useSession();
+  const { data: stats } = useMyStats(userId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,6 +54,10 @@ export default function SettingsScreen() {
         <Card>
           {session ? (
             <>
+              {stats && (
+                <T bold>{stats.reports === 0 ? 'No reports yet. Tap a street to say how full it is.'
+                  : `Your reports: ${stats.reports} · ${stats.confirmed} confirmed by other drivers`}</T>
+              )}
               <T size="sm" color={colors.textMuted}>{`Signed in${session.user.email ? ` as ${session.user.email}` : ''}`}</T>
               <Button kind="secondary" label="Sign out" loading={busy} onPress={() => run(signOut)} />
               <Button kind="secondary" label="Delete account" disabled={busy} onPress={confirmDelete} />
