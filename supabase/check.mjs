@@ -198,10 +198,18 @@ assert.equal((await cardOf(park)).approx_bays, 220)
 await as(C, `select public.estimate_capacity($1, 260::smallint)`, [park]) // re-estimate replaces
 assert.equal((await cardOf(park)).approx_bays, 260)
 await fails(as(null, `select public.estimate_capacity($1, 5::smallint)`, [park]), /permission denied/)
-// fullness: car parks only, nearby, latest wins
+// fullness: nearby, latest wins; same answer since the last different one = agree (0013)
 assert.equal((await cardOf(park)).fullness, null)
-await fails(as(B, `select public.report_fullness($1, 2::smallint, -37.81, 144.96)`, [park]), /within 500 m/)
-await fails(as(B, `select public.report_fullness($1, 2::smallint, $2, $3)`, [id2, LYGON.lat, LYGON.lng]), /within 500 m/, 'kerb spot')
+const [{ create_spot: k }] = await as(C, `select public.create_spot('Lygon St west', $1, $2, 6::smallint, null, $3::jsonb)`, [LYGON.lat, LYGON.lng, rules])
+await fails(as(B, `select public.report_fullness($1, 2::smallint, -37.81, 144.96)`, [park]), /need to be there/)
+await fails(as(B, `select public.report_fullness($1, 3::smallint, -37.8005, 144.9670)`, [k]), /need to be there/) // kerb: 222 m away
+await as(B, `select public.report_fullness($1, 3::smallint, $2, $3)`, [k, LYGON.lat, LYGON.lng])
+assert.deepEqual([(await cardOf(k)).fullness.level, (await cardOf(k)).fullness.n], [3, 1])
+await as(C, `select public.report_fullness($1, 3::smallint, $2, $3)`, [k, LYGON.lat, LYGON.lng])
+await as(B, `select public.report_fullness($1, 3::smallint, $2, $3)`, [k, LYGON.lat, LYGON.lng]) // same driver twice counts once
+assert.equal((await cardOf(k)).fullness.n, 2)
+await as(B, `select public.report_fullness($1, 0::smallint, $2, $3)`, [k, LYGON.lat, LYGON.lng]) // spaces free: starts over
+assert.deepEqual([(await cardOf(k)).fullness.level, (await cardOf(k)).fullness.n], [0, 1])
 await as(B, `select public.report_fullness($1, 1::smallint, $2, $3)`, [park, LYGON.lat, LYGON.lng])
 await as(C, `select public.report_fullness($1, 3::smallint, $2, $3)`, [park, LYGON.lat, LYGON.lng])
 assert.equal((await cardOf(park)).fullness.level, 3)

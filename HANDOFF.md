@@ -1,26 +1,34 @@
 # Handoff (2026-12-12)
 
 ## Goal
-Thesi on branch `design/premium` (local, NOT pushed; PR to main only when user asks). Now: make the real app look like the POV dinner reel render (user: "the render looks good"). Marketing Melbourne continues. App not downloadable yet (no Play dev account).
+Thesi on branch `design/premium` (pushed to origin; PR to main only when user asks). Now: drivers report kerb fullness without logging a park, others agree with one tap; then rewards, speed/one-tap flows, centred "Post a spot" button.
 
 ## Done
-- Code unchanged since 03cda0a (`npm test` passes). 
-- POV dinner reel built: marketing/reels/pov-dinner-2026-12-14/ (index.html, thesi-pov-dinner-v1.mp4, snaps/contact-sheet.jpg). Scheduled IG Reel + TikTok Tue 15 Dec 17:30 Sydney, Metricool uuid 6727296347753891565.
-- Earlier, still scheduled: TikTok carousel Sun 13 Dec 09:00 (uuid -7641152440346130142); quiz reel IG+TikTok Sun 13 Dec 18:00 (uuid 852421995272880459).
-- User confirmed TikTok privacy is "Everyone" (0 views cause still unknown).
+- 7d01bd3 Restyle to match the POV reel (per-bay capacity cells, flat sheet top rule, white sign plate). OTA live on preview/android, runtime bcc1ded9, group 84abdaad. User hasn't checked it on a phone.
+- Next commit (this handoff): supabase/migrations/0013_kerb_fullness.sql + supabase/check.mjs. Kerbs can be reported (200 m, lasts 30 min; car parks 500 m / 2 h). spot_card.fullness gains `n` = distinct drivers with the same level since the last different level. NOT applied to prod DB.
+
+## State
+- `npm test` 51 pass; `node supabase/check.mjs supabase/migrations/*.sql` passes; tsc clean.
+- Kerb fullness is half done: DB only, app doesn't read `n` or offer kerb reporting yet.
 
 ## Next
-1. **App restyle to match the render.** Open snaps/contact-sheet.jpg + index.html (all CSS/SVG there, tokens = src/theme.ts dark). Run the app (`/run` or dev-ui), screenshot the map + SpotSheet, list differences, then change the app. Render traits: dark asphalt map (Map.tsx DARK_STYLE), dashed kerbs with ink casing (DASH_M/GAP_M), tapped kerb widens + filled paint plate "~3 FREE", map pans so kerb sits above sheet; sheet = surface #3A3D40 with 8px paint top rule, big "~3 free" count block on green tint + capacity bar + "NOW ~3 FREE OF ~8", 2P glyph + "You can park / Until 9:02 pm", Directions (outlined) + Log my park (yellow); search slab = ink fill, white 3px edge. Ask user which differences matter before big changes. Native-only changes need EAS build; JS ones can go OTA (ask first).
-2. Mon 14 Dec: Metricool analytics (carousel vs quiz reel). Strategy: Melbourne useful-fact / POV posts, no "download" CTAs.
-3. Play dev account (user) -> tester recruitment posts; fix web/public/llms.txt Play link.
-4. Daily Reddit helpful comments (marketing/reddit-drafts-2026-12-12.md; user posts by hand).
+1. App side of kerb fullness:
+   - queries.ts: fullness schema add `n: z.number().default(1)`.
+   - free.ts: use the report for kerbs too (kerb level 0 label "Spaces free"); expose report `{at, n}` on Free; add a free.test.ts case.
+   - SpotSheet: one-tap row "Here now? [Spaces free] [Full]" (kerb levels 0/3; car parks keep FULLNESS 4 levels). The chip matching the current report = agree. FreeCount line "FULL · 2 DRIVERS · 5 MIN AGO".
+   - Reuse the useReportFullness + locate() logic from FullnessCard in src/app/spot/[id].tsx; show that card for kerbs too.
+2. Ask user, then apply 0013 to prod (Supabase), then OTA (see Gotchas).
+3. Rewards (user asked): propose the minimal version first, e.g. profile "Your reports: 12 · 8 confirmed by other drivers" (confirmed = someone agreed). Confirm the shape with user before building.
+4. Speed + one-tap (user asked "run the appropriate skills"): load react-native-patterns / improve-animations, measure slow paths, cut taps in main flows.
+5. Centre "Post a spot" as the main button on the map (user idea). Mock it up / screenshot before changing.
+6. Marketing: Mon 14 Dec Metricool analytics (carousel vs quiz reel); daily Reddit comments (marketing/reddit-drafts-2026-12-12.md, user posts); Play dev account (user) -> tester posts + fix web/public/llms.txt Play link.
 
 ## Gotchas
+- OTA must match the installed build's runtime bcc1ded9: `git show 2078ae8:package.json > package.json`, `npx eas-cli@latest update --channel preview --environment development --platform android --message "..." --non-interactive`, then `git checkout package.json`. Check output says bcc1ded9. (EAS `preview` env has a different Maps key → wrong fingerprint.)
+- check.mjs: users A and spots id/id2 are blocked/hidden by mid-script; new tests use C/B and a fresh spot.
+- Emulator: AVD "ticked", dev client deep link `exp+ticked://expo-development-client/?url=...`. User's own Metro may run on 8081 with a broken manifest; start yours on 8083 + `adb reverse`.
 - Never `git add -A`: exclude brag-output*/, marketing/, .claude/agents/, .claude/skills/, .agents/, agent/, skills-lock.json, module build dirs.
-- Reels: copy an existing reel dir (assets, hyperframes.json, package.json), `npx --yes hyperframes@0.10.25 check`, `snapshot --at ... -o snaps`, `render -q delivery -o X.mp4 .` (~5 min, background). Mark intended map/sheet layering with data-layout-allow-occlusion/overlap/overflow.
-- Metricool (brand 8707894, tz Australia/Sydney): media via Drive create_file (sha256 ref) + share anyoneWithLink, `https://drive.google.com/uc?export=download&id=ID`. TikTok needs tiktokData.title. updateScheduledPost replaces post and changes id (uuid stays).
-- Reels: faceless, no voice, never reuse video, no founder name, map shows ~N per street (never bays), no invented rules for real named streets.
-- Push / eas update / commits / prod DB / posting only with user's OK. No attribution lines. Bash hook blocks heredoc writes: use Write tool.
+- Push / eas update / commits / prod DB / posting only with user's OK. No attribution lines. No founder name. Map shows ~N per street, never bays.
 
 ## Key files
-marketing/reels/pov-dinner-2026-12-14/index.html, src/features/Map.tsx, src/features/SpotSheet.tsx, src/theme.ts, src/app/index.tsx
+supabase/migrations/0013_kerb_fullness.sql, src/free.ts, src/queries.ts, src/features/SpotSheet.tsx, src/app/spot/[id].tsx
