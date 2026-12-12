@@ -12,9 +12,8 @@ Thesi on branch `design/premium` (PR to main only when user asks). Now: rewards,
 - `npm test` 52 pass; tsc + lint clean. Nothing pushed.
 
 ## Next
-1. OTA rounding + map declutter after user OK (recipe below).
-2. Search bar "overflowing": not reproducible on emulator. Ask user for phone screenshot.
-3. Rewards: propose profile "Your reports: 12 · 8 confirmed by other drivers"; confirm shape first.
+1. DONE: pushed + OTA group 7bd9bca0 (rounding, declutter, placeholder now "Search"). If user still sees "Search a street or s...", phone is on an old bundle: close/reopen app twice.
+3. DONE: rewards line on Menu (5fbbda2, migration 0014 on prod, OTA 99c1d0b3). Full plan + open questions in PLAN.md.
 4. Speed + one-tap (react-native-patterns / improve-animations skills). 5. Centre "Post a spot" (mock first).
 6. Marketing: Mon 14 Dec Metricool analytics; daily Reddit comments (marketing/reddit-drafts-2026-12-12.md); Play dev account -> fix web/public/llms.txt Play link.
 
