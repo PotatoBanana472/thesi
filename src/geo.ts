@@ -48,7 +48,7 @@ export function splitLabel(label: string): { title: string; sub: string | null }
 }
 
 export const PILL_H = 30 // 26 plate + 4 painted kerb
-export const pillWidth = (label: string) => Math.round(18 + label.length * 8.5) // uppercase stencil, 13 sp black
+export const pillWidth = (label: string) => Math.round(24 + label.length * 8.5) // uppercase stencil, 13 sp black
 /** Unlabelled pin (zoomed out) = coloured dot, this many dp across. */
 export const DOT = 12
 

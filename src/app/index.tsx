@@ -125,7 +125,7 @@ export default function MapScreen() {
         id: String(sp.id), lat: sp.lat, lng: sp.lng,
         label: short && v.canPark && v.until ? `Only ${duration(v.until, at)}` : f.tone === 'no' ? pinLabel(v, at) : f.label,
         plate: sel ? p.fill : PAINT.ink, text: sel ? p.text : p.ink, kerb: p.fill,
-        lines: sp.kerb, selected: sel,
+        lines: sp.kerb, selected: sel, rank: rank(sp),
       };
     });
   }, [shown, states, selected, atKey]); // eslint-disable-line react-hooks/exhaustive-deps -- `at` changes identity every render; atKey tracks it

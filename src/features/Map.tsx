@@ -15,6 +15,8 @@ export type Pin = LatLng & {
   id: string; label: string; plate: string; text: string; kerb: string;
   /** Painted kerb lines ([lat, lng] endpoints). At street zoom they replace the plate, except on the selected pin. */
   lines?: [number, number][][] | null; selected?: boolean;
+  /** Lower = better (0 = selected). Zoomed in, only the best few nearest the centre get a label. */
+  rank?: number;
 };
 export type MapHandle = { moveTo: (c: LatLng, zoom?: number) => void };
 
@@ -48,6 +50,8 @@ const iconKey = (p: Pin) => `${p.plate}|${p.text}|${p.kerb}|${p.label}`;
 const PIN_SCALE = PixelRatio.get();
 // Calibration knob: below this zoom pins drop their labels and become dots.
 const DOT_ZOOM = 16;
+// Calibration knob: labels only from this zoom (a few blocks on screen), and at most this many: a wall of "~N FREE" is noise.
+const LABEL_ZOOM = 17.5, MAX_LABELS = 3;
 // Calibration knob: kerb line width in dp (Google takes pixels, Apple points), plus a dark casing each side.
 const KERB_DP = 4, CASING_DP = 1;
 const px = (dp: number) => (Platform.OS === 'android' ? dp * PixelRatio.get() : dp);
@@ -106,10 +110,10 @@ function pillSvg(p: Pick<Pin, 'label' | 'plate' | 'text' | 'kerb'> & { more?: nu
   if (!p.label) {
     const D = DOT * PIN_SCALE;
     const dot = `<svg xmlns="http://www.w3.org/2000/svg" width="${D}" height="${D}" viewBox="0 0 ${D} ${D}"><g transform="scale(${PIN_SCALE})">`
-      + `<rect x="1" y="1" width="${DOT - 2}" height="${DOT - 2}" rx="3" fill="${p.kerb}" stroke="${PAINT.ink}" stroke-width="2"/></g></svg>`;
+      + `<rect x="1" y="1" width="${DOT - 2}" height="${DOT - 2}" rx="${(DOT - 2) / 2}" fill="${p.kerb}" stroke="${PAINT.ink}" stroke-width="2"/></g></svg>`;
     return `data:image/svg+xml;base64,${btoa(dot)}`;
   }
-  const w = pillWidth(p.label), h = PILL_H, R = 7; // rounded plate: softer than a road sign
+  const w = pillWidth(p.label), h = PILL_H, R = h / 2; // a pill, like every chip in the app
   // Android Glide sizes the bitmap from the viewBox, not width/height, so the scale lives in the viewBox + transform.
   const W = w * PIN_SCALE, H = h * PIN_SCALE, y0 = 0;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="scale(${PIN_SCALE})">`
@@ -136,11 +140,20 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   // Zoomed out, labels are a wall of identical "2P": show colour-only dots until the driver zooms in.
   // Hidden spots aren't labelled ("+5" read as more free spaces); tapping a stacked pin zooms in to split it.
   // At street zoom a spot with kerb lines is its painted kerb: no plate unless selected (it carries the count).
+  // Below LABEL_ZOOM it's paint only (kerb lines + dots); from it, the MAX_LABELS best on screen, nearest the centre first.
   const street = zoomNow >= DOT_ZOOM;
-  const pins = useMemo(
-    () => declutter(street ? allPins.filter((p) => !p.lines || p.selected) : allPins.map((p) => ({ ...p, label: '' })), zoomNow),
-    [allPins, zoomNow, street],
-  );
+  const [view, setView] = useState<{ c: LatLng; lat: number; lng: number } | null>(null);
+  const labelView = zoomNow >= LABEL_ZOOM ? view : null; // zoomed out, panning doesn't change what's drawn
+  const pins = useMemo(() => {
+    const view = labelView;
+    const near = (p: Pin) => (view ? Math.hypot(p.lat - view.c.lat, p.lng - view.c.lng) : 0);
+    const onScreen = (p: Pin) => !view || (Math.abs(p.lat - view.c.lat) < view.lat * 0.4 && Math.abs(p.lng - view.c.lng) < view.lng * 0.4); // not at the very edge
+    const labelled = new Set(zoomNow < LABEL_ZOOM ? [] : allPins.filter((p) => p.label && onScreen(p))
+      .sort((a, b) => (a.rank ?? 9) - (b.rank ?? 9) || near(a) - near(b)).slice(0, MAX_LABELS));
+    const show = allPins.flatMap((p) => p.selected || labelled.has(p) ? [p] : street && p.lines ? [] : [{ ...p, label: '' }]);
+    // Labels go first so a dot never hides one.
+    return declutter([...show.filter((p) => p.label), ...show.filter((p) => !p.label)], zoomNow);
+  }, [allPins, zoomNow, street, labelView]);
   // Selected last so it paints on top; each line is a dark casing under the paint, so white reads on the light map.
   const dashed = zoomNow >= DASH_ZOOM;
   const polylines = useMemo(() => {
@@ -239,7 +252,9 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     clearTimeout(timer.current);
     onMoving?.(true);
     timer.current = setTimeout(() => {
-      onMoving?.(false);      if (e.zoom !== undefined) setZoomNow(Math.round(e.zoom * 4) / 4); // quarter steps: tiny pinches don't re-layout
+      onMoving?.(false);
+      if (e.zoom !== undefined) setZoomNow(Math.round(e.zoom * 4) / 4); // quarter steps: tiny pinches don't re-layout
+      if (e.latitudeDelta && e.longitudeDelta) setView({ c, lat: e.latitudeDelta, lng: e.longitudeDelta });
       onRegion?.(bboxOf(c, e.latitudeDelta ?? 0.01, e.longitudeDelta ?? 0.01), c);
     }, 300);
   };
