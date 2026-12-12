@@ -246,6 +246,7 @@ export default function MapScreen() {
 
       <View style={[s.top, { paddingTop: insets.top + space(1) }]} pointerEvents="box-none"
         onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
+        <View style={s.topRow}>
         <View style={[shared.edge, s.search]} onLayout={(e) => { const l = e.nativeEvent.layout; setSearchBottom(insets.top + space(1) + l.height); }}>
           <IconButton icon="search" label="Search" color={colors.textMuted} onPress={search} />
           <TextInput
@@ -262,8 +263,8 @@ export default function MapScreen() {
             <IconButton icon="filter" label={filterLabel ? `Filters: ${filterLabel}` : 'Filters'} color={filterLabel ? colors.accentInk : colors.highlightInk}
               onPress={() => setFilterOpen((o) => !o)} />
           )}
-          <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} />
-          <IconButton icon="account" label="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')} />
+        </View>
+        <IconButton icon="account" label="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')} style={[shared.edge, s.fab]} />
         </View>
         {/* Grows out of the filter button (top right); exits faster than it enters. */}
         <Appear show={panelShown} presence={panel} scale={0.97} y={-4} style={[shared.edge, s.panel, { transformOrigin: 'top right' }]}>
@@ -339,6 +340,7 @@ export default function MapScreen() {
       <Animated.View style={[s.bottom, { transform: [{ translateY: lift }] }]} pointerEvents="box-none">
         {!legendSeen && !spot && !listOpen && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
+          <View style={s.side} />
           {(!spot || listOpen) && (
             <Pressable accessibilityRole="button" accessibilityLabel="Post a spot" style={({ pressed }) => [shared.edge, s.pill, pressedStyle(pressed)]}
               onPress={() => { if (requireAuth('post')) router.push('/post'); }}>
@@ -346,7 +348,10 @@ export default function MapScreen() {
               <T bold color={colors.onHighlight}>Post a spot</T>
             </Pressable>
           )}
-          {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[shared.edge, s.fab, s.locate, { bottom: insets.bottom + space(2) }]} />}
+          <View style={s.side}>
+            <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} style={[shared.edge, s.fab]} />
+            {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[shared.edge, s.fab]} />}
+          </View>
         </View>
       </Animated.View>
       {sheet.mounted && sheetSpot && (
@@ -428,9 +433,10 @@ function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
 
 const s = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space(2), gap: space(1), alignItems: 'flex-start' },
+  topRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: space(1) },
   search: {
     alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.float,
-    paddingLeft: space(0.5), paddingRight: space(0.5), minHeight: 48, borderRadius: radius.pill,
+    paddingLeft: space(0.5), paddingRight: space(0.5), minHeight: 56, borderRadius: radius.pill, flex: 1,
   },
   input: { flex: 1, fontSize: font.md, fontFamily: family.regular, color: colors.text, paddingVertical: space(1.5) },
   needs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
@@ -450,8 +456,8 @@ const s = StyleSheet.create({
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  fabs: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingHorizontal: space(2) },
-  locate: { position: 'absolute', right: space(2) },
+  fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: space(2) },
+  side: { width: 56, gap: space(1) },
   pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.highlight, borderRadius: radius.pill },
   loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), paddingVertical: space(1), maxWidth: '100%', backgroundColor: colors.float, borderRadius: radius.pill },
   fab: { width: 56, height: 56, backgroundColor: colors.float, borderRadius: radius.pill },
