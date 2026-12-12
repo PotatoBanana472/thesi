@@ -1,34 +1,33 @@
-# Handoff (2026-12-11)
+# Handoff (2026-12-12)
 
 ## Goal
-Thesi redesign + UX on branch `design/premium` (local, NOT pushed; PR to main only when user asks). Australia-wide via council data. Next focus: marketing Melbourne.
+Thesi on branch `design/premium` (local, NOT pushed; PR to main only when user asks). Focus: marketing Melbourne. App is NOT downloadable yet: user has no Play dev account.
 
 ## Done
-- 83dd964 UI feedback pass: Public Sans font, muted paint palette (src/theme.ts PAINT), soft accentTint row press, roomier empty state, "Street or suburb" placeholder.
-- 76df0bb Post: RuleEditor uses Select (type), day presets + Custom, stay stepper; meter price + pay app (migration 0012 `spots.pay_app`, APPLIED to prod); Emil-style ease-out motion.
-- c2c2bf0 Compact controls (Chip 40 dp + hitSlop, Button `small` 44 dp, RuleEditor footer Remove-link/Cancel/Done); sign photo "Gallery" button; kerb lines take direction from the whole road segment (fixes diagonal/crossing lines). Melbourne import RE-RUN to prod (663 spots).
-- 03cda0a Post: "Paying" card (pay app + price/h) always shown.
-- OTA published preview/android, runtime bcc1ded9, group 12b9e6a6. User has not yet checked on phone.
+- Code unchanged since 03cda0a (`npm test` 51 pass). OTA confirmed on phone; IG/FB Christmas carousel went live Sat 12 Dec 9am.
+- TikTok carousel (Sun 13 Dec 09:00 Sydney, uuid -7641152440346130142): slide 6 + caption now "Follow for more Melbourne parking" (no "link in bio"/"Free on Android"). Source marketing/xmas-carousel/index.html: `?tall` shows `.tt` spans, IG version shows `.ig`.
+- Quiz reel IG+TikTok (Sun 13 Dec 18:00, uuid 852421995272880459): re-rendered marketing/reels/quiz-2026-12-13/thesi-quiz-2026-12-13-v4.mp4 (end card "Follow for more"), caption "Did you get it in 3 seconds? Yes or no below 👇". Optional pinned answer: "No. Clearway till 9:30 (tow), loading zone till 10, then 2P meter till 6:30pm."
+- Reddit drafts for u/thesi_parking: marketing/reddit-drafts-2026-12-12.md (East Richmond fine comment, r/SideProject ASO comment, r/AndroidClosedTesting test-swap post template).
+- Analytics 12 Dec: ~zero. IG 0-1 reach per post, 0 followers, reel 4 views; TikTok 0 views on all 5 videos (suspicious); FB no data.
 
 ## State
-- `npm test` 51 pass; tsc + lint clean. Nothing pending uncommitted (except untracked junk listed under Gotchas).
+Nothing to commit beyond HANDOFF (marketing/output dirs stay untracked). No background processes running.
 
 ## Next
-1. User checks latest OTA on phone (Post screen, map kerb lines, gallery picker, palette/font).
-2. Market Melbourne. r/melbourne bans app promotion: do NOT post there. Instead: r/SideProject, r/AusStartups (self-promo threads), r/androidapps; Melbourne Facebook groups (ask admins); faceless reels (marketing/reels/, marketing/ugc-plan.md, marketing/beta-recruitment.md). Reddit account u/PotatoBanana472 has ~2 karma; opencli has no submit command, so the user posts manually. Drafts only; posting/scheduling only with user OK.
-3. Phosphor icons (phosphor-react-native + react-native-svg) = native, needs next EAS build, not OTA.
-4. GC/Brisbane kerbLines still fit per spot (no segment axis); apply the same fix if diagonals show there.
-5. Older items: Search Console sitemap submit; freepark ideas (filled vs outlined pins, "did it work?" prompt, sign guide pages); Brisbane polish (No Stopping signs, kerb grouping, Ekka holiday); in-app review prompt; PR design/premium -> main (ask).
+1. User: check TikTok app why 5 videos have 0 views (privacy "Everyone"? in review?). Post the 2 Reddit comments by hand.
+2. Mon 14 Dec: re-check Metricool analytics (carousel vs quiz reel, ~24h data) and adjust. Strategy: no generic app-feature promos (nobody can download); Melbourne useful-fact posts.
+3. User creates Play dev account (personal US$25 = 12 testers x 14 days; org = needs D-U-N-S, exempt). Then: r/AndroidClosedTesting swap post + "Melbourne Android drivers wanted" post. Fix web/public/llms.txt Play testing link (dead until then).
+4. Daily: 3-5 fresh Reddit threads, draft helpful comments, no plugs until ~50-100 karma.
+5. Older: Phosphor icons (needs EAS build); GC/Brisbane kerb direction; Search Console sitemap; in-app review prompt; PR design/premium -> main (ask).
 
 ## Gotchas
 - Never `git add -A`: exclude brag-output*/, marketing/, .claude/agents/, .claude/skills/, .agents/, agent/, skills-lock.json, module build dirs.
-- OTA fingerprint: `git show 2078ae8:package.json > package.json`, `npx expo-updates fingerprint:generate --platform android | python -c "import sys,json;print(json.load(sys.stdin)['hash'])"` must be bcc1ded9..., publish, `git checkout package.json`. (`npx @expo/fingerprint` gives a different hash: don't use it.)
-- OTA: `export GOOGLE_MAPS_ANDROID_KEY="$(grep -E '^GOOGLE_MAPS_ANDROID_KEY=' .env.local | cut -d= -f2- | tr -d '\r"')" && npx eas-cli@latest update --channel preview --environment preview --platform android --message "..." --non-interactive`. Never print the key.
-- Migrations: `npx supabase db push --remote` (prod). Local check: `npm i --no-save @electric-sql/pglite @electric-sql/pglite-postgis && node supabase/check.mjs supabase/migrations/*.sql`.
-- Importers: `-- --dry-run` first. Public key in .env.local is EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. spots_in_bbox caps at 300.
-- Scraping: use agent-reach (Exa search + `opencli reddit read <id>`); reddit.com direct/Jina is 403.
-- Bash hook blocks heredoc file writes: use Write tool (python heredocs for in-place edits OK).
-- Push / eas update / commits / prod DB / deploys only with user's OK. No founder name. No attribution lines. Map shows ~N per street, never bays.
+- Reddit browsing: chrome-devtools MCP on www.reddit.com works (old.reddit -> login). Read `shreddit-post` attrs (created-timestamp, comment-count, post-title, permalink) + `shreddit-comment`. Sub search: /r/X/search/?q=parking&sort=new&restrict_sr=1. Scripts in scratchpad grab.js/read.js (may be wiped).
+- Metricool (brand 8707894, tz Australia/Sydney): media needs public URL: Drive create_file (sha256 ref), share anyoneWithLink, `https://drive.google.com/uc?export=download&id=ID`; Metricool copies it, Drive copies deletable after. updateScheduledPost replaces whole post and changes id (uuid stays).
+- Council facts (scripts/import-com.ts): 663 blocks/7,967 bays; metered 8pm Sat/Sun 441; Sat 1pm 476 metered, 446 2P; 196 weekday loading zones end 16:00 (only 175 start 07:00). No public-holiday info in feed.
+- HyperFrames: `npx --yes hyperframes@0.10.25 render -q delivery -o X.mp4 .` in composition dir (~5 min, run in background).
+- r/melbourne bans app promotion. Reels faceless, no voice, never reuse video. No founder name. Map shows ~N per street, never bays.
+- Push / eas update / commits / prod DB / deploys / posting only with user's OK. No attribution lines. Bash hook blocks heredoc writes: use Write tool.
 
 ## Key files
-src/app/post.tsx, src/features/RuleEditor.tsx, src/ui/index.tsx, src/theme.ts, scripts/import-com.ts, src/app/index.tsx, marketing/beta-recruitment.md
+marketing/reddit-drafts-2026-12-12.md, marketing/xmas-carousel/caption.txt, marketing/reels/quiz-2026-12-13/index.html, web/public/llms.txt
