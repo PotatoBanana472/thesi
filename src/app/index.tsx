@@ -247,7 +247,7 @@ export default function MapScreen() {
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={search}
-            placeholder="Street or suburb"
+            placeholder="Search"
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
             accessibilityLabel="Search a street or suburb"
