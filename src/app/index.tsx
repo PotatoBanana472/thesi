@@ -43,7 +43,8 @@ export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const map = useRef<MapHandle>(null);
   const now = useNow(60_000);
-  const { userId } = useSession();
+  const { userId, session } = useSession();
+  const initial = (session?.user.user_metadata?.full_name || session?.user.email || '').trim().charAt(0).toUpperCase();
   const { coords, locate, error: locError } = useLocation();
   // Google Maps fires no camera event for the first frame, so seed the starting view (~zoom 16) or no pins load until a pan.
   const [bbox, setBbox] = useState<Bbox | null>(() => bboxOf(MELBOURNE, 0.02, 0.02));
@@ -260,11 +261,19 @@ export default function MapScreen() {
             style={s.input}
           />
           {!listOpen && (
-            <IconButton icon="filter" label={filterLabel ? `Filters: ${filterLabel}` : 'Filters'} color={filterLabel ? colors.accentInk : colors.highlightInk}
-              onPress={() => setFilterOpen((o) => !o)} />
+            <View>
+              <IconButton icon="filter" label={filterLabel ? `Filters: ${filterLabel}` : 'Filters'} color={filterLabel ? colors.accentInk : colors.textMuted}
+                onPress={() => setFilterOpen((o) => !o)} />
+              {!!filterLabel && <View style={s.dot} pointerEvents="none" />}
+            </View>
           )}
         </View>
-        <IconButton icon="account" label="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')} style={[shared.edge, s.fab]} />
+        {initial ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')}
+            style={({ pressed }) => [shared.edge, s.fab, s.avatar, pressedStyle(pressed)]}>
+            <T bold size="lg">{initial}</T>
+          </Pressable>
+        ) : <IconButton icon="account" label="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')} style={[shared.edge, s.fab]} />}
         </View>
         {/* Grows out of the filter button (top right); exits faster than it enters. */}
         <Appear show={panelShown} presence={panel} scale={0.97} y={-4} style={[shared.edge, s.panel, { transformOrigin: 'top right' }]}>
@@ -458,6 +467,8 @@ const s = StyleSheet.create({
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: space(2) },
   side: { width: 56, gap: space(1) },
+  avatar: { alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accentInk },
   pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.highlight, borderRadius: radius.pill },
   loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), paddingVertical: space(1), maxWidth: '100%', backgroundColor: colors.float, borderRadius: radius.pill },
   fab: { width: 56, height: 56, backgroundColor: colors.float, borderRadius: radius.pill },
