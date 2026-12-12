@@ -10,6 +10,17 @@ Ordered by what unblocks real users first. Q = needs a decision from the user.
 5. **Money.** The app says "free, with no ads". Is that permanent, or leave room for a paid tier later?
 6. **Pay hand-off.** PRODUCT.md lists the EasyPark/PayStay hand-off as open, but 0012 added "which pay app" on posts. Is that the hand-off done, or do you want a "Pay with EasyPark" button that opens the app?
 
+## Answers (12 Dec)
+Rewards exist to get people posting spots. Melbourne first. Play account: user unsure (personal vs org). iOS after Android. Small non-intrusive ads later (change "free, with no ads" copy in settings.tsx when they ship). Pay-with button: done (e81e5de). Live sensors: done (0015).
+
+## Rewards research → proposal (not built, waiting on OK)
+Findings: points/badges work when they reward *quality*; pure volume rewards get gamed (ParKing field study, 372 users / 6,970 reports, positive effect on participation and quality; ICWSM: achievement rewards can encourage gaming). Waze/Google Local Guides use levels + cosmetic perks, more points for higher-impact acts (adding a place 15 vs rating 1). SpotAngels pays "Spotcoins" for open spots and sign photos. Money mostly lifts participation, not quality.
+Proposal for Thesi:
+1. Count only *confirmed* posts (another driver taps Still right / agrees). Already what the profile line counts.
+2. Tell posters their impact: a push "2 drivers confirmed your spot on X St". Cheapest, strongest loop.
+3. When ads ship: each confirmed post = 7 days ad-free (cap 90). Real, costs nothing, fits "non-intrusive ads".
+4. Light levels on the profile: Spotter (1 confirmed), Regular (10), Local (50). No leaderboard until there are enough users to not look empty.
+
 ## Blockers to launch
 - Play Console account, store listing, data safety form, privacy policy URL (docs/beta.md has the steps).
 - Closed test with 15-20 testers (drafts in marketing/beta-recruitment.md).

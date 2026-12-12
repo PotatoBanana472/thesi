@@ -96,8 +96,10 @@ const group = <T, K>(xs: T[], key: (x: T) => K) => {
 }
 
 /** One spot per (zone, street segment). Zones with any unreadable plate are skipped whole, so no spot shows half its rules. */
-export function transform({ plates, links, sensors, bays }: Feed): { spots: OfficialSpot[]; skipped: string[] } {
+/** Also returns which spot each sensor belongs to (by ref), for live counts (migration 0015). */
+export function transform({ plates, links, sensors, bays }: Feed): { spots: OfficialSpot[]; skipped: string[]; sensorRefs: { kerbsideid: number; ref: string }[] } {
   const skipped: string[] = []
+  const sensorRefs: { kerbsideid: number; ref: string }[] = []
   const rulesByZone = new Map<number, Rule[]>()
   for (const [zone, ps] of group(plates, (p) => p.parkingzone)) {
     const rules = ps.map(parsePlate)
@@ -127,8 +129,10 @@ export function transform({ plates, links, sensors, bays }: Feed): { spots: Offi
       : segBays.map((b) => ({ lat: b.latitude, lng: b.longitude }))
     if (!pts.length) { skipped.push(`zone ${l.parkingzone} segment ${l.segment_id}: no bay locations`); continue }
     const bayCount = sensed.length || Math.round(segBays.length / zonesBySeg.get(l.segment_id)!.length)
+    const ref = `com:${l.parkingzone}:${l.segment_id}`
+    for (const x of sensed) if (x.kerbsideid != null) sensorRefs.push({ kerbsideid: x.kerbsideid, ref })
     spots.push({
-      ref: `com:${l.parkingzone}:${l.segment_id}`,
+      ref,
       label: (l.streetfrom && l.streetto ? `${l.onstreet} between ${l.streetfrom} and ${l.streetto}` : l.onstreet).slice(0, 120),
       ...centroid(pts),
       approx_bays: Math.min(50, Math.max(1, bayCount)),
@@ -136,7 +140,7 @@ export function transform({ plates, links, sensors, bays }: Feed): { spots: Offi
       kerb: kerbLines(pts, segBays.length >= 2 ? segBays.map((b) => ({ lat: b.latitude, lng: b.longitude })) : pts),
     })
   }
-  return { spots, skipped }
+  return { spots, skipped, sensorRefs }
 }
 
 async function fetchDataset<T>(id: string): Promise<T[]> {
@@ -152,7 +156,7 @@ async function main() {
     fetchDataset<Sensor>('on-street-parking-bay-sensors'),
     fetchDataset<Bay>('on-street-parking-bays'),
   ])
-  const { spots, skipped } = transform({ plates, links, sensors, bays })
+  const { spots, skipped, sensorRefs } = transform({ plates, links, sensors, bays })
   console.log(`${spots.length} spots, ${spots.reduce((n, s) => n + s.rules.length, 0)} rules, ${spots.filter((s) => s.kerb).length} with kerb lines; skipped ${skipped.length}`)
   for (const s of skipped) console.log(`  skipped ${s}`)
   // A broken or half-empty feed would otherwise mark every official spot removed.
@@ -166,6 +170,23 @@ async function main() {
   const { data, error } = await db.rpc('import_official', { p_spots: spots, p_source: 'com' })
   if (error) throw error
   console.log('imported', data)
+
+  // Sensor -> spot map for live counts. Only id columns: the 5-min refresh owns occupied/updated_at.
+  // ponytail: sensors the council removes stay mapped; they go stale and spot_card ignores them after 45 min.
+  const ids = new Map<string, number>()
+  for (let from = 0; ; from += 1000) {
+    const { data: page, error: e } = await db.from('spots').select('id, official_ref').like('official_ref', 'com:%').range(from, from + 999)
+    if (e) throw e
+    for (const r of page) ids.set(r.official_ref, r.id)
+    if (page.length < 1000) break
+  }
+  const rows = sensorRefs.filter((r) => ids.has(r.ref)).map((r) => ({ kerbsideid: r.kerbsideid, spot_id: ids.get(r.ref)! }))
+  const unique = [...new Map(rows.map((r) => [r.kerbsideid, r])).values()]
+  for (let i = 0; i < unique.length; i += 1000) {
+    const { error: e } = await db.from('official_sensors').upsert(unique.slice(i, i + 1000), { onConflict: 'kerbsideid' })
+    if (e) throw e
+  }
+  console.log('sensors mapped', unique.length)
 }
 
 if (import.meta.main) await main()

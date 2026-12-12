@@ -53,3 +53,13 @@ test('agoLabel', () => {
   const ago = (m: number) => agoLabel(new Date(now.getTime() - m * 60_000), now)
   assert.deepEqual([ago(0), ago(5), ago(59), ago(125)], ['JUST NOW', '5 MIN AGO', '59 MIN AGO', '2 H AGO'])
 })
+
+test('freeState: council sensors beat stays and older reports', () => {
+  const sensors = { free: 2, total: 8, at: '2026-12-11T02:50:00Z' }
+  const f = freeState({ ...kerb, sensors }, true, now)
+  assert.deepEqual([f.tone, f.label, f.count, f.capacity, f.report?.sensors], ['free', '~2 free', 2, 8, true])
+  assert.equal(freeState({ ...kerb, sensors: { ...sensors, free: 0 } }, true, now).label, 'Full')
+  assert.equal(freeState({ ...kerb, sensors, fullness: { level: 3, at: '2026-12-11T02:40:00Z' } }, true, now).label, '~2 free') // older report loses
+  assert.equal(freeState({ ...kerb, sensors, fullness: { level: 3, at: '2026-12-11T02:55:00Z' } }, true, now).label, 'Full') // newer report wins
+  assert.equal(freeState({ ...kerb, sensors }, false, now).tone, 'no') // the sign still wins
+})

@@ -30,6 +30,8 @@ export const SpotCardSchema = z.object({
   fullness: z.object({ level: z.number(), at: z.string(), n: z.number().default(1) }).nullable().default(null), // latest report (kerb 30 min, car park 2 h); n agree (0013)
   // 0010: painted kerb, one [[lat, lng], [lat, lng]] line per kerb; null = show a plate pin
   kerb: z.array(z.array(z.tuple([z.number(), z.number()]))).nullable().default(null),
+  // 0015: council bay sensors (CBD), only when the feed is under 45 min old
+  sensors: z.object({ free: z.number(), total: z.number(), at: z.string() }).nullable().default(null),
 });
 export type SpotCard = z.infer<typeof SpotCardSchema>;
 

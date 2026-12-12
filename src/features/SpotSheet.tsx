@@ -155,7 +155,7 @@ export function FreeCount({ f, verdict, now }: { f: Free; verdict: Verdict; now:
       </View>
       {f.report && f.tone !== 'no' && (
         <T size="sm" mono color={colors.textMuted}>
-          {[f.report.n > 1 ? `${f.report.n} DRIVERS` : '1 DRIVER', agoLabel(f.report.at, now)].join(' · ')}
+          {[f.report.sensors ? 'COUNCIL SENSORS' : f.report.n > 1 ? `${f.report.n} DRIVERS` : '1 DRIVER', agoLabel(f.report.at, now)].join(' · ')}
         </T>
       )}
       {f.soonAt && f.soonAt > now && f.tone !== 'no' && (

@@ -4,7 +4,7 @@ import { formatUntil } from './rules.ts'
 /** free = green paint, soon = yellow (full now, a stay ends soon; or a car park nearly full), full = white, no = can't park. */
 export type Tone = 'free' | 'soon' | 'full' | 'no'
 /** report: the latest driver report behind the label, n = drivers who agree with it (reporter included). */
-export type Free = { tone: Tone; label: string; count: number | null; capacity: number; soonAt: Date | null; report?: { at: Date; n: number } }
+export type Free = { tone: Tone; label: string; count: number | null; capacity: number; soonAt: Date | null; report?: { at: Date; n: number; sensors?: true } }
 
 type Card = {
   kind: 'kerb' | 'car_park'
@@ -12,6 +12,8 @@ type Card = {
   occupied: number
   next_free_at: string | null
   fullness: { level: number; at: string; n?: number } | null
+  /** Council bay sensors (CBD), only sent when the feed is fresh. */
+  sensors?: { free: number; total: number; at: string } | null
 }
 
 const REPORT: { tone: Tone; label: string }[] = [
@@ -32,6 +34,14 @@ export function freeState(s: Card, canPark: boolean, now: Date): Free {
   const capacity = s.approx_bays
   const soonAt = s.next_free_at ? new Date(s.next_free_at) : null
   if (!canPark) return { tone: 'no', label: 'No park', count: null, capacity, soonAt: null }
+  // Sensors measure every bay, so they beat reports and stays, unless a driver reported after the last reading.
+  const sn = s.sensors
+  if (sn && sn.total > 0 && !(s.fullness && new Date(s.fullness.at) > new Date(sn.at))) {
+    const report = { at: new Date(sn.at), n: sn.total, sensors: true as const }
+    return sn.free > 0
+      ? { tone: 'free', label: `~${sn.free} free`, count: sn.free, capacity: sn.total, soonAt, report }
+      : { tone: 'full', label: 'Full', count: 0, capacity: sn.total, soonAt, report }
+  }
   if (s.fullness) {
     const level = Math.min(3, Math.max(0, s.fullness.level))
     const r = REPORT[level]
