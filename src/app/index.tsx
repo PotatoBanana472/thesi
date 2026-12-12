@@ -346,7 +346,7 @@ export default function MapScreen() {
               <T bold color={colors.onHighlight}>Post a spot</T>
             </Pressable>
           )}
-          {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[shared.edge, s.fab, { marginLeft: 'auto' }]} />}
+          {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[shared.edge, s.fab, s.locate, { bottom: insets.bottom + space(2) }]} />}
         </View>
       </Animated.View>
       {sheet.mounted && sheetSpot && (
@@ -450,7 +450,8 @@ const s = StyleSheet.create({
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
+  fabs: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingHorizontal: space(2) },
+  locate: { position: 'absolute', right: space(2) },
   pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.highlight, borderRadius: radius.pill },
   loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), paddingVertical: space(1), maxWidth: '100%', backgroundColor: colors.float, borderRadius: radius.pill },
   fab: { width: 56, height: 56, backgroundColor: colors.float, borderRadius: radius.pill },

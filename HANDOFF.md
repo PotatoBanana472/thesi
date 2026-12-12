@@ -25,7 +25,7 @@ Thesi on branch `design/premium` (PR to main only when user asks). Make drivers'
 ## Gotchas
 - Sensor status: `npx supabase db query --remote --read-only "select count(*) filter (where updated_at > now()-interval '45 minutes') from official_sensors"`. Non-read-only queries need user consent (`--yes`).
 - New tables need explicit grants (service_role) in this project.
-- OTA: `git show 2078ae8:package.json > package.json`, `npx eas-cli@latest update --channel preview --environment development --platform android --message "..." --non-interactive`, `git checkout package.json`. Output must say runtime bcc1ded9.
+- OTA: `git show 2078ae8:package.json > package.json`, `set -a && . ./.env.local && set +a && npx eas-cli@latest update --channel preview --environment development --platform android --message "..." --non-interactive`, `git checkout package.json`. Output must say runtime bcc1ded9. Without the .env.local export the OTA crashes and silently rolls back to the old embedded bundle. Stash the PostHog files first.
 - Prod DB: `npx supabase migration list --remote`, `npx supabase db push --remote --yes`.
 - Emulator: AVD "ticked", package com.pascal.thesi, Metro `npx expo start --port 8084 --dev-client` + `adb reverse tcp:8084 tcp:8084`. Stale Metro on 8084 -> old bundle / HTTP 500: kill and restart.
 - Never `git add -A`: exclude brag-output*/, marketing/, .claude/agents/, .claude/skills/, .agents/, agent/, skills-lock.json, module build dirs.
