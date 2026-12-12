@@ -4,12 +4,12 @@ import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-nat
 import { Image } from 'expo-image'; // downsamples the 1280 px sign photo to the 48x56 thumb
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { errorText, openDirections, useCheckInFlow, useRequireAuth } from '../../features/actions.ts';
+import { errorText, openDirections, useCheckInFlow, useRequireAuth, useSendFullness } from '../../features/actions.ts';
 import { FreeCount, StayPicker, staysFor, VerdictRow } from '../../features/SpotSheet.tsx';
-import { freeState } from '../../free.ts';
+import { freeState, reportChoices } from '../../free.ts';
 import { useLocation } from '../../hooks/useLocation.ts';
 import { useNow } from '../../hooks/useNow.ts';
-import { FULLNESS, signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportFullness, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
+import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, parsePrice, regionAt } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
 import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, PayAppSelect, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
@@ -70,7 +70,7 @@ export default function SpotScreen() {
         </View>
         <View style={{ paddingHorizontal: space(2), gap: space(2) }}><FreeCount f={f} verdict={v} now={now} /><VerdictRow spot={sp} verdict={v} now={now} /></View>
 
-        {sp.kind === 'car_park' && <FullnessCard spot={sp} />}
+        {(v.canPark || sp.kind === 'car_park') && <FullnessCard spot={sp} />}
         <CapacityCard spot={sp} />
 
         <Card>
@@ -133,26 +133,18 @@ export default function SpotScreen() {
   );
 }
 
-/** Car parks: "How full is it?" from someone there (the server checks you're within 500 m). Latest report wins for 2 h. */
+/** "How full is it?" from someone there. Tapping the current answer agrees with it. */
 function FullnessCard({ spot }: { spot: SpotCard }) {
-  const requireAuth = useRequireAuth();
-  const report = useReportFullness(spot.id);
   const { locate } = useLocation();
-  const [err, setErr] = useState<string | null>(null);
-  async function send(level: number) {
-    if (!requireAuth('fix')) return;
-    setErr(null);
-    const c = await locate();
-    if (!c) return setErr('Turn on location to report. You need to be at the car park.');
-    report.mutate({ level, lat: c.lat, lng: c.lng }, { onError: (e) => setErr(errorText(e)) });
-  }
+  const { send, err, sent } = useSendFullness(spot.id, locate);
+  const current = sent ?? spot.fullness?.level;
   return (
     <Card>
       <T bold>How full is it?</T>
-      <T size="sm" color={colors.textMuted}>{report.isSuccess ? 'Thanks. Drivers heading here will see it.' : 'At the car park now? Tell the next commuter.'}</T>
+      <T size="sm" color={colors.textMuted}>{sent !== null ? 'Thanks. Drivers heading here will see it.' : `At the ${spot.kind === 'car_park' ? 'car park' : 'kerb'} now? Tell the next driver.`}</T>
       <View style={s.actions}>
-        {FULLNESS.map((label, i) => (
-          <Chip key={label} label={label} selected={report.variables?.level === i && report.isSuccess} onPress={() => send(i)} />
+        {reportChoices(spot.kind).map((c) => (
+          <Chip key={c.level} label={c.label} selected={current === c.level} onPress={() => send(c.level)} />
         ))}
       </View>
       {err && <ErrorText>{err}</ErrorText>}

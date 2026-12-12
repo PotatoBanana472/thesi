@@ -3,14 +3,15 @@ import { formatUntil } from './rules.ts'
 
 /** free = green paint, soon = yellow (full now, a stay ends soon; or a car park nearly full), full = white, no = can't park. */
 export type Tone = 'free' | 'soon' | 'full' | 'no'
-export type Free = { tone: Tone; label: string; count: number | null; capacity: number; soonAt: Date | null }
+/** report: the latest driver report behind the label, n = drivers who agree with it (reporter included). */
+export type Free = { tone: Tone; label: string; count: number | null; capacity: number; soonAt: Date | null; report?: { at: Date; n: number } }
 
 type Card = {
   kind: 'kerb' | 'car_park'
   approx_bays: number
   occupied: number
   next_free_at: string | null
-  fullness: { level: number } | null
+  fullness: { level: number; at: string; n?: number } | null
 }
 
 const REPORT: { tone: Tone; label: string }[] = [
@@ -20,19 +21,34 @@ const REPORT: { tone: Tone; label: string }[] = [
   { tone: 'full', label: 'Full' },
 ]
 
-/** Approximate only: never names bays. A recent car-park report beats the stay count (most drivers there don't log). */
+/** What a driver there can answer: kerbs two-way (0 "Spaces free" / 3 "Full"), car parks four levels. */
+export const reportChoices = (kind: Card['kind']) => kind === 'kerb'
+  ? [{ level: 0, label: 'Spaces free' }, { level: 3, label: 'Full' }]
+  : ['Nearly empty', 'About half', 'Nearly full', 'Full'].map((label, level) => ({ level, label }))
+const KERB_LABEL = ['Spaces free', 'Spaces free', 'Nearly full', 'Full']
+
+/** Approximate only: never names bays. A recent report beats the stay count (most drivers don't log). */
 export function freeState(s: Card, canPark: boolean, now: Date): Free {
   const capacity = s.approx_bays
   const soonAt = s.next_free_at ? new Date(s.next_free_at) : null
   if (!canPark) return { tone: 'no', label: 'No park', count: null, capacity, soonAt: null }
-  if (s.kind === 'car_park' && s.fullness) {
-    const r = REPORT[Math.min(3, Math.max(0, s.fullness.level))]
-    return { ...r, count: null, capacity, soonAt }
+  if (s.fullness) {
+    const level = Math.min(3, Math.max(0, s.fullness.level))
+    const r = REPORT[level]
+    const label = s.kind === 'kerb' ? KERB_LABEL[level] : r.label
+    const report = { at: new Date(s.fullness.at), n: s.fullness.n ?? 1 }
+    return { tone: r.tone, label, count: null, capacity, soonAt, report }
   }
   const count = Math.max(0, capacity - s.occupied)
   if (count > 0) return { tone: 'free', label: `~${count} free`, count, capacity, soonAt }
   if (soonAt) return { tone: 'soon', label: soonAt > now ? `Free ${formatUntil(soonAt, now)}` : 'Free soon', count, capacity, soonAt }
   return { tone: 'full', label: 'Full', count, capacity, soonAt: null }
+}
+
+/** "5 MIN AGO" for report lines (mono caps). */
+export function agoLabel(at: Date, now: Date): string {
+  const m = Math.floor((now.getTime() - at.getTime()) / 60_000)
+  return m < 1 ? 'JUST NOW' : m < 60 ? `${m} MIN AGO` : `${Math.floor(m / 60)} H AGO`
 }
 
 /** "I need N hours": a spot passes if you could stay that long from now. Can't-park never passes. */

@@ -348,6 +348,7 @@ export default function MapScreen() {
             verdict={arrive === null && states.get(sheetSpot.id)?.v || evaluate(sheetSpot.rules, now, regionAt(sheetSpot))}
             now={now}
             here={coords}
+            locate={locate}
             checkingIn={checkIn.busy}
             error={checkIn.error}
             onRules={() => router.push({ pathname: '/spot/[id]', params: { id: String(sheetSpot.id) } })}

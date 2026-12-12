@@ -6,19 +6,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { distanceLabel, distanceM } from '../geo.ts';
-import { freeState, stayOptions, type Free } from '../free.ts';
+import { agoLabel, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
 import { confirmedLabel, formatPrice, formatRule, formatUntil, regionAt, verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
 import { Button, Chip, Disclaimer, IconButton, ICONS, fineprint, pressedStyle, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
-import { openDirections, useRequireAuth } from './actions.ts';
+import { openDirections, useRequireAuth, useSendFullness } from './actions.ts';
 
 type Props = {
   spot: SpotCard;
   verdict: Verdict;
   now: Date;
   here: LatLng | null;
+  locate: () => Promise<LatLng | null>; // the map's: asks permission, fresh fix, no second GPS watch
   onRules: () => void;
   onCheckIn: (minutes: number) => void;
   onClose: () => void;
@@ -40,7 +41,7 @@ const toneTint = (f: Free) =>
 const stayLabel = (m: number, now: Date) =>
   m % 60 === 0 ? `${m / 60} h` : m === 30 ? '30 min' : `Until ${formatUntil(new Date(now.getTime() + m * 60_000), now)}`;
 
-export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClose, checkingIn, error }: Props) {
+export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn, onClose, checkingIn, error }: Props) {
   const bottom = useSafeAreaInsets().bottom;
   const requireAuth = useRequireAuth(); // sign in before the stay picker, or the choice is lost on the way
   const [asking, setAsking] = useState(false);
@@ -70,6 +71,8 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClos
       </View>
 
       <FreeCount f={f} verdict={verdict} now={now} />
+      {/* keyed: a new pin must not inherit the last spot's "Thanks" or error */}
+      {verdict.canPark && <HereNow key={spot.id} spot={spot} locate={locate} />}
 
       <View style={s.signLine}>
         <SignGlyph rule={rule} />
@@ -104,6 +107,23 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClos
   );
 }
 
+/** "Here now? [Spaces free] [Full]": one tap, no stay logged. */
+function HereNow({ spot, locate }: { spot: SpotCard; locate: () => Promise<LatLng | null> }) {
+  const { send, err, sent, pending } = useSendFullness(spot.id, locate);
+  const current = sent ?? spot.fullness?.level;
+  return (
+    <View style={{ gap: space(0.5) }}>
+      <View style={s.stays}>
+        <T size="sm" color={colors.textMuted} style={{ alignSelf: 'center' }}>{sent !== null ? 'Thanks. Others will see it.' : pending ? 'Sending…' : 'Here now?'}</T>
+        {reportChoices(spot.kind).map((c) => (
+          <Chip key={c.level} label={c.label} selected={current === c.level} onPress={() => send(c.level)} />
+        ))}
+      </View>
+      {err && <ErrorText>{err}</ErrorText>}
+    </View>
+  );
+}
+
 /** Stay lengths the sign allows from now; empty = can't log a stay here now. */
 export const staysFor = (v: Verdict, now: Date) =>
   stayOptions(v.canPark ? (v.until ? (v.until.getTime() - now.getTime()) / 60_000 : Infinity) : null);
@@ -133,6 +153,11 @@ export function FreeCount({ f, verdict, now }: { f: Free; verdict: Verdict; now:
         {big && <T heavy color={ink} style={s.count}>{big}</T>}
         <T size={big ? 'lg' : 'xl'} heavy color={ink}>{word}</T>
       </View>
+      {f.report && f.tone !== 'no' && (
+        <T size="sm" mono color={colors.textMuted}>
+          {[f.report.n > 1 ? `${f.report.n} DRIVERS` : '1 DRIVER', agoLabel(f.report.at, now)].join(' · ')}
+        </T>
+      )}
       {f.soonAt && f.soonAt > now && f.tone !== 'no' && (
         <T size="sm" color={colors.textMuted}>A stay ends around <T size="sm" mono color={colors.text}>{formatUntil(f.soonAt, now)}</T></T>
       )}

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { extendBy, freeState, longEnough, stayOptions } from './free.ts'
+import { agoLabel, extendBy, freeState, longEnough, stayOptions } from './free.ts'
 
 const now = new Date('2026-12-11T03:00:00Z') // 14:00 Melbourne
 const kerb = { kind: 'kerb' as const, approx_bays: 6, occupied: 3, next_free_at: null, fullness: null }
@@ -12,10 +12,15 @@ test('freeState: counts, full, freeing soon, car-park reports, can\'t park', () 
   assert.equal(soon.tone, 'soon')
   assert.equal(soon.label, 'Free 14:30')
   assert.equal(freeState({ ...kerb, occupied: 6, next_free_at: '2026-12-11T02:45:00Z' }, true, now).label, 'Free soon')
-  const park = { ...kerb, kind: 'car_park' as const, fullness: { level: 2 } }
+  const park = { ...kerb, kind: 'car_park' as const, fullness: { level: 2, at: '2026-12-11T02:00:00Z' } }
   assert.deepEqual([freeState(park, true, now).tone, freeState(park, true, now).label], ['soon', 'Nearly full'])
   assert.equal(freeState({ ...park, fullness: null }, true, now).label, '~3 free') // no report: stay count
   assert.equal(freeState(kerb, false, now).tone, 'no')
+  const reported = freeState({ ...kerb, fullness: { level: 3, at: '2026-12-11T02:55:00Z', n: 2 } }, true, now)
+  assert.deepEqual([reported.tone, reported.label, reported.count, reported.report?.n], ['full', 'Full', null, 2]) // kerb report beats the stay count
+  assert.equal(reported.report?.at.toISOString(), '2026-12-11T02:55:00.000Z')
+  assert.equal(freeState({ ...kerb, fullness: { level: 0, at: '2026-12-11T02:55:00Z' } }, true, now).label, 'Spaces free')
+  assert.equal(freeState({ ...kerb, fullness: { level: 0, at: '2026-12-11T02:55:00Z' } }, false, now).tone, 'no') // the sign still wins
 })
 
 test('longEnough: the "I need N hours" filter', () => {
@@ -42,4 +47,9 @@ test('stayOptions: capped by the sign', () => {
   assert.deepEqual(stayOptions(20), [20])
   assert.deepEqual(stayOptions(10), [])
   assert.deepEqual(stayOptions(null), [])
+})
+
+test('agoLabel', () => {
+  const ago = (m: number) => agoLabel(new Date(now.getTime() - m * 60_000), now)
+  assert.deepEqual([ago(0), ago(5), ago(59), ago(125)], ['JUST NOW', '5 MIN AGO', '59 MIN AGO', '2 H AGO'])
 })

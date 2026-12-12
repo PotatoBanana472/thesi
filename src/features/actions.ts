@@ -13,7 +13,7 @@ import { haptic } from '../haptics.ts';
 import { useLocation } from '../hooks/useLocation.ts';
 import { cancelMoveCarReminder, hideParkTimer, scheduleMoveCarReminder, showParkTimer } from '../hooks/useNotifications.ts';
 import { clearParked, setParked } from '../parked.ts';
-import { useCheckIn, useCheckOut, useExtendStay, useSession, type CheckIn, type SpotCard } from '../queries.ts';
+import { useCheckIn, useCheckOut, useExtendStay, useReportFullness, useSession, type CheckIn, type SpotCard } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { evaluate, formatUntil, moveBy, regionAt } from '../rules.ts';
 import { must, supabase } from '../supabase.ts';
@@ -40,6 +40,25 @@ export function openPayApp(name: keyof typeof PAY_APPS) {
   const app = PAY_APPS[name];
   const url = Platform.OS === 'ios' ? `https://apps.apple.com/au/app/${app.ios}` : `https://play.google.com/store/apps/details?id=${app.android}`;
   Linking.openURL(url).catch(() => Alert.alert(`Couldn't open ${name}.`));
+}
+
+/** "How full is it?" from someone there (the server checks 200 m kerb / 500 m car park). Tapping the current answer = agreeing.
+ *  `locate` is the caller's: the map sheet passes its live fix so it doesn't start a second GPS watch. */
+export function useSendFullness(spotId: number, locate: () => Promise<{ lat: number; lng: number } | null>) {
+  const requireAuth = useRequireAuth();
+  const report = useReportFullness(spotId);
+  const [err, setErr] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  async function send(level: number) {
+    if (locating || report.isPending || !requireAuth('fix')) return; // a double tap must not insert twice
+    setErr(null);
+    setLocating(true);
+    const c = await locate().finally(() => setLocating(false));
+    if (!c) return setErr('Turn on location to report. You need to be there.');
+    report.mutate({ level, lat: c.lat, lng: c.lng }, { onError: (e) => setErr(errorText(e)) });
+  }
+  const sent = report.isSuccess ? report.variables.level : null;
+  return { send, err, sent, pending: locating || report.isPending };
 }
 
 // ---------- auth ----------

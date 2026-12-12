@@ -27,7 +27,7 @@ export const SpotCardSchema = z.object({
   // 0009: defaults keep older servers parseable
   kind: z.enum(['kerb', 'car_park']).default('kerb'),
   next_free_at: z.string().nullable().default(null), // earliest planned end, only with 2+ stays, rounded to 15 min
-  fullness: z.object({ level: z.number(), at: z.string() }).nullable().default(null), // car parks: latest report, 2 h
+  fullness: z.object({ level: z.number(), at: z.string(), n: z.number().default(1) }).nullable().default(null), // latest report (kerb 30 min, car park 2 h); n agree (0013)
   // 0010: painted kerb, one [[lat, lng], [lat, lng]] line per kerb; null = show a plate pin
   kerb: z.array(z.array(z.tuple([z.number(), z.number()]))).nullable().default(null),
 });
@@ -56,7 +56,6 @@ export type CheckIn = z.infer<typeof CheckInSchema>;
 export type Bbox = { minLng: number; minLat: number; maxLng: number; maxLat: number };
 export type Vote = 'accurate' | 'outdated';
 export type SpotKind = SpotCard['kind'];
-export const FULLNESS = ['Nearly empty', 'About half', 'Nearly full', 'Full'] as const;
 export type ReportReason = 'wrong_rules' | 'wrong_location' | 'not_a_spot' | 'offensive' | 'spam' | 'other';
 
 export const signPhotoUrl = (path: string) =>
