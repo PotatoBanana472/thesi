@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import type { SpotCard } from '../queries.ts';
 import { evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
-import { colors, family, font, leading, radius, rule, space, tracking } from '../theme.ts';
+import { colors, PAINT, family, font, leading, radius, rule, space, tracking } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
@@ -106,17 +106,19 @@ export function Button({ label, icon, onPress, kind = 'primary', small, loading,
 // ---------- sign glyph ----------
 
 // Prohibitions draw as a ring with a slash; the rest as text on a plate. The row text beside it names the type.
+// The plate is a white sign in both themes, like the real one on the pole, so its inks are the sign's own (>= 6:1 on white).
+const SIGN = { permit: '#17663A', no: '#B3261E', disabled: '#1E5AA8' };
 const PLATE: Record<Rule['type'], { color: string; big: (r: Rule) => string; ring?: boolean; filled?: boolean; icon?: keyof typeof ICONS }> = {
-  timed: { color: colors.signPermit, big: (r) => stayLabel(r) },
-  metered: { color: colors.signPermit, big: (r) => stayLabel(r) || 'P' },
-  permit: { color: colors.signPermit, big: () => 'P' },
-  disabled: { color: colors.signDisabled, big: () => 'P', filled: true },
-  loading: { color: colors.signNo, big: () => '', icon: 'truck' },
-  no_parking: { color: colors.signNo, big: () => 'P', ring: true },
-  no_stopping: { color: colors.signNo, big: () => 'S', ring: true },
-  clearway: { color: colors.signNo, big: () => 'S', ring: true },
+  timed: { color: SIGN.permit, big: (r) => stayLabel(r) },
+  metered: { color: SIGN.permit, big: (r) => stayLabel(r) || 'P' },
+  permit: { color: SIGN.permit, big: () => 'P' },
+  disabled: { color: SIGN.disabled, big: () => 'P', filled: true },
+  loading: { color: SIGN.no, big: () => '', icon: 'truck' },
+  no_parking: { color: SIGN.no, big: () => 'P', ring: true },
+  no_stopping: { color: SIGN.no, big: () => 'S', ring: true },
+  clearway: { color: SIGN.no, big: () => 'S', ring: true },
 };
-const FREE = { color: colors.signPermit, big: () => 'P' } as (typeof PLATE)[Rule['type']];
+const FREE = { color: SIGN.permit, big: () => 'P' } as (typeof PLATE)[Rule['type']];
 
 /** 40x48 sign plate, read at a glance in rule lists. Decorative: RuleRow carries the label, which scales. The plate mirrors a physical sign, so its text doesn't. */
 export function SignGlyph({ rule }: { rule?: Rule }) {
@@ -126,17 +128,17 @@ export function SignGlyph({ rule }: { rule?: Rule }) {
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[s.plate, { borderColor: p.color, backgroundColor: p.filled ? p.color : colors.surface }]}
+      style={[s.plate, { borderColor: p.color, backgroundColor: p.filled ? p.color : PAINT.white }]}
     >
       {p.icon ? (
         <SymbolView name={ICONS[p.icon]} size={28} tintColor={p.color} />
       ) : p.ring ? (
         <View style={[s.ring, { borderColor: p.color }]}>
-          <T size="sm" bold maxScale={1}>{text}</T>
+          <T size="sm" bold maxScale={1} color={PAINT.ink}>{text}</T>
           <View style={[s.slash, { backgroundColor: p.color }]} />
         </View>
       ) : (
-        <T size={text.length > 3 ? 'sm' : 'lg'} bold maxScale={1} color={p.filled ? colors.onAccent : p.color}>{text}</T>
+        <T size={text.length > 3 ? 'sm' : 'lg'} bold maxScale={1} color={p.filled ? PAINT.white : p.color}>{text}</T>
       )}
     </View>
   );

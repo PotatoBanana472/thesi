@@ -26,6 +26,9 @@ type Props = {
   error: string | null;
 };
 
+// Calibration knob: up to this many bays the capacity bar draws one cell per bay.
+const BAY_CELLS = 16;
+
 /** Count colour by tone: green free, yellow freeing soon, paint-white full, red can't park. */
 export const toneInk = (f: Free) =>
   ({ free: colors.accentInk, soon: colors.highlightInk, full: colors.text, no: colors.signNo })[f.tone];
@@ -53,7 +56,7 @@ export function SpotSheet({ spot, verdict, now, here, onRules, onCheckIn, onClos
   ].filter(Boolean).join(' • ');
 
   return (
-    <View style={[shared.sheet, { paddingBottom: bottom + space(2), borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
+    <View style={[shared.sheet, { paddingBottom: bottom + space(2), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
       <View style={s.name}>
         <Pressable accessibilityRole="button" accessibilityHint="Opens the signs and details for this spot" onPress={onRules}
           style={({ pressed }) => [s.nameTap, pressedStyle(pressed)]}>
@@ -135,14 +138,13 @@ export function FreeCount({ f, verdict, now }: { f: Free; verdict: Verdict; now:
       )}
       {taken !== null && f.capacity > 0 && (
         <View style={{ gap: space(0.5) }}>
+          {/* One cell per bay, like painted bays; a long kerb's cells would be slivers, so it stays two blocks. */}
           <View style={s.bar}>
-            <View style={{ flex: f.count ?? 0, backgroundColor: PAINT.green }} />
-            <View style={{ flex: taken, backgroundColor: colors.line }} />
+            {f.capacity <= BAY_CELLS
+              ? Array.from({ length: f.capacity }, (_, i) => <View key={i} style={{ flex: 1, backgroundColor: i < (f.count ?? 0) ? PAINT.green : colors.line }} />)
+              : <><View style={{ flex: f.count ?? 0, backgroundColor: PAINT.green }} /><View style={{ flex: taken, backgroundColor: colors.line }} /></>}
           </View>
-          <View style={s.barKey}>
-            <T size="sm" mono color={colors.textMuted}>{taken ? `NOW ~${f.count} FREE OF ~${f.capacity}` : `ALL ~${f.capacity} FREE`}</T>
-            <T size="sm" mono color={colors.textMuted}>FROM LOGGED STAYS</T>
-          </View>
+          <T size="sm" mono color={colors.textMuted}>{taken ? `NOW ~${f.count} FREE OF ~${f.capacity}` : `ALL ~${f.capacity} FREE`}</T>
         </View>
       )}
     </View>
@@ -176,6 +178,5 @@ const s = StyleSheet.create({
   countBlock: { gap: space(1), borderRadius: radius.control, padding: space(1.5) },
   countRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(1), flexWrap: 'wrap' },
   count: { fontSize: font.count, lineHeight: font.count, letterSpacing: -2.5 },
-  bar: { flexDirection: 'row', height: 10, gap: 2 },
-  barKey: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: space(1) },
+  bar: { flexDirection: 'row', height: 10, gap: 3 },
 });
