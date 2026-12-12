@@ -181,7 +181,7 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
   );
   const at = new Date(t);
   return (
-    <View style={[s.hero, shared.edge, { backgroundColor: field }]}>
+    <View style={[shared.edge, s.hero, { backgroundColor: field }]}>
       <T size="sm" bold color={muted} numberOfLines={2} style={s.center}>{over ? `Time's up • ${label}` : `Parked • ${label}`}</T>
       <View accessible accessibilityRole="header" accessibilityLiveRegion="assertive" style={{ alignItems: 'center' }}>
         <T size="lg" bold color={colors.onHero} style={s.center}>{over ? `Was due ${formatUntil(end, at)}` : 'Staying until'}</T>

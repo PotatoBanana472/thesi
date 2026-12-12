@@ -241,7 +241,7 @@ export default function MapScreen() {
 
       <View style={[s.top, { paddingTop: insets.top + space(1) }]} pointerEvents="box-none"
         onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
-        <View style={[s.search, shared.edge]} onLayout={(e) => { const l = e.nativeEvent.layout; setSearchBottom(insets.top + space(1) + l.height); }}>
+        <View style={[shared.edge, s.search]} onLayout={(e) => { const l = e.nativeEvent.layout; setSearchBottom(insets.top + space(1) + l.height); }}>
           <IconButton icon="search" label="Search" color={colors.textMuted} onPress={search} />
           <TextInput
             value={query}
@@ -261,7 +261,7 @@ export default function MapScreen() {
           <IconButton icon="account" label="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')} />
         </View>
         {/* Grows out of the filter button (top right); exits faster than it enters. */}
-        <Appear show={panelShown} presence={panel} scale={0.97} y={-4} style={[s.panel, shared.edge, { transformOrigin: 'top right' }]}>
+        <Appear show={panelShown} presence={panel} scale={0.97} y={-4} style={[shared.edge, s.panel, { transformOrigin: 'top right' }]}>
             <T size="sm" bold>Arriving</T>
             <View style={s.needs}>
               <Chip label="Now" selected={arrive === null} onPress={() => setArrive(null)} color={arrive === null ? colors.accentInk : colors.text} />
@@ -291,31 +291,31 @@ export default function MapScreen() {
           {!listOpen && !panel.mounted && filterLabel && (
             <View style={s.needs}>
               <Chip floating selected label={filterLabel} onPress={() => setFilterOpen(true)} />
-              <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setNoMeter(false); setArrive(null); }} style={[s.clear, shared.edge]} />
+              <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setNoMeter(false); setArrive(null); }} style={[shared.edge, s.clear]} />
             </View>
           )}
           <ParkedChip userId={userId} now={now} />
         </Animated.View>
         {/* Status drops in from under the search bar and fades out faster than it came. */}
         <Appear show={spots.isLoading && !listOpen} y={-8}>
-          <View style={[s.loading, shared.edge]} accessibilityRole="progressbar" accessibilityLabel="Loading spots">
+          <View style={[shared.edge, s.loading]} accessibilityRole="progressbar" accessibilityLabel="Loading spots">
             <ActivityIndicator size="small" color={colors.accent} />
             <T size="sm" color={colors.textMuted}>Loading spots…</T>
           </View>
         </Appear>
         <Appear show={!listOpen && !spots.isFetching && !spots.error && (data?.length === 0 || allFiltered)} y={-8}>
-          <View style={[s.loading, shared.edge]} accessibilityLiveRegion="polite">
+          <View style={[shared.edge, s.loading]} accessibilityLiveRegion="polite">
             <T size="sm" color={colors.textMuted} style={{ flexShrink: 1 }}>{allFiltered ? 'No spots here fit your filters.' : 'No spots here yet. Zoom out, or be the first to add one.'}</T>
           </View>
         </Appear>
         <Appear show={!!savedAt && !listOpen} y={-8}>
-          <View style={[s.loading, shared.edge]} accessibilityLiveRegion="polite">
+          <View style={[shared.edge, s.loading]} accessibilityLiveRegion="polite">
             <T size="sm" color={colors.textMuted}>{savedAt && `${confirmedLabel(savedAt, now, 'Offline. Spots saved')}. Check the sign.`}</T>
           </View>
         </Appear>
         <Appear show={!!toast && toast !== hiddenToast} y={-8} style={{ alignSelf: 'stretch' }}>
           <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityHint="Tap to dismiss"
-            onPress={() => setHiddenToast(toast)} style={[s.toast, shared.edge]}>
+            onPress={() => setHiddenToast(toast)} style={[shared.edge, s.toast]}>
             <T size="sm">{lastToast}</T>
           </Pressable>
         </Appear>
@@ -328,13 +328,13 @@ export default function MapScreen() {
         {!legendSeen && !spot && !listOpen && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           {(!spot || listOpen) && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Post a spot" style={({ pressed }) => [s.pill, shared.edge, pressedStyle(pressed)]}
+            <Pressable accessibilityRole="button" accessibilityLabel="Post a spot" style={({ pressed }) => [shared.edge, s.pill, pressedStyle(pressed)]}
               onPress={() => { if (requireAuth('post')) router.push('/post'); }}>
               <SymbolView name={ICONS.plus} size={22} tintColor={colors.onHighlight} />
               <T bold color={colors.onHighlight}>Post a spot</T>
             </Pressable>
           )}
-          {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[s.fab, shared.edge, { marginLeft: 'auto' }]} />}
+          {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[shared.edge, s.fab, { marginLeft: 'auto' }]} />}
         </View>
       </Animated.View>
       {sheet.mounted && sheetSpot && (
@@ -418,7 +418,7 @@ const s = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space(2), gap: space(1), alignItems: 'flex-start' },
   search: {
     alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.float,
-    paddingLeft: space(0.5), minHeight: 48,
+    paddingLeft: space(0.5), paddingRight: space(0.5), minHeight: 48, borderRadius: radius.pill,
   },
   input: { flex: 1, fontSize: font.md, fontFamily: family.regular, color: colors.text, paddingVertical: space(1.5) },
   needs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
@@ -427,19 +427,19 @@ const s = StyleSheet.create({
   panel: {
     alignSelf: 'stretch', gap: space(1.5), backgroundColor: colors.float, padding: space(2), borderRadius: radius.card,
   },
-  clear: { width: 44, height: 44, backgroundColor: colors.float },
+  clear: { width: 44, height: 44, backgroundColor: colors.float, borderRadius: radius.pill },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   keyRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(2), rowGap: space(1), paddingHorizontal: space(2) },
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: space(0.75) },
   keyDot: { width: 16, height: 6 },
   swatch: { minWidth: 112, paddingHorizontal: space(1), paddingVertical: space(0.5), backgroundColor: PAINT.ink, borderBottomWidth: 5, alignItems: 'center' },
-  toast: { alignSelf: 'stretch', backgroundColor: colors.float, padding: space(1.5) },
+  toast: { alignSelf: 'stretch', backgroundColor: colors.float, padding: space(1.5), borderRadius: radius.card },
   link: { minHeight: 44, justifyContent: 'center', marginRight: 'auto' },
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(2) },
-  pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.highlight },
-  loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), paddingVertical: space(1), maxWidth: '100%', backgroundColor: colors.float },
-  fab: { width: 56, height: 56, backgroundColor: colors.float },
+  pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.highlight, borderRadius: radius.pill },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), paddingVertical: space(1), maxWidth: '100%', backgroundColor: colors.float, borderRadius: radius.pill },
+  fab: { width: 56, height: 56, backgroundColor: colors.float, borderRadius: radius.pill },
 });

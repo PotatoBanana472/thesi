@@ -1,7 +1,7 @@
 // Asphalt & Line Paint (2026-12-11, .impeccable/surfaces/src-app-index-tsx.md): the map is the street, painted like a road.
 // Paint (muted 2026-12-11, softer than raw road paint): white #F4F3EE, yellow #E3BC4E (primary action, freeing soon), green #5FA97E (free), red #D06A5F (can't park only).
 // All three fills take ink text (>= 4.8:1); white on the muted red would be 3.8:1.
-// Dark = asphalt (bluestone-cool); light = concrete daylight, same paint. Square plates, soft chrome (radius below), 2 dp painted rules, no shadows.
+// Dark = asphalt (bluestone-cool); light = concrete daylight, same paint. rounded plates and chrome (radius below), 2 dp painted rules, no shadows.
 export const PAINT = { white: '#F4F3EE', yellow: '#E3BC4E', green: '#5FA97E', red: '#D06A5F', ink: '#1B1C1E' };
 
 const dark = {
@@ -121,9 +121,9 @@ export const tracking = { sm: 0.1, md: 0, lg: -0.2, xl: -0.4, xxl: -0.8, count: 
 // One family per weight: Android ignores fontWeight on custom fonts. Medium is the lightest: thin text washes out in sunlight.
 export const family = { regular: 'PublicSans_500Medium', bold: 'PublicSans_700Bold', heavy: 'PublicSans_800ExtraBold', mono: 'OverpassMono_600SemiBold' } as const;
 export const space = (n: number) => n * 8;
-// Square corners everywhere; pill is kept for genuinely round things (the user dot, the stay ring).
-// Plates (map pins, status signs) stay square like road paint; chrome is softened.
-export const radius = { plate: 0, thumb: 4, chip: 4, control: 8, button: 8, card: 12, sheet: 16, pill: 999 } as const;
+// Soft everywhere (2026-12-12, user: "too sharp"), Material 3 / iOS 26 scale: buttons, chips and the search bar are pills,
+// cards 20, sheet tops 28. Plates (sign glyphs) keep a small radius like a real pressed-metal sign.
+export const radius = { plate: 6, thumb: 8, chip: 999, control: 16, button: 999, card: 20, sheet: 28, pill: 999 } as const;
 export const rule = 2; // painted line width
 
 /** Paint for a free tone (src/free.ts). Map plates are asphalt in both themes, so `ink` is the tone as text on asphalt;

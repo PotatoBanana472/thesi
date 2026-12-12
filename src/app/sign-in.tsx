@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { errorText, sendEmailCode, type SignInWhy, signInWithApple, signInWithProvider, verifyEmailCode } from '../features/actions.ts';
 import { useSession } from '../queries.ts';
-import { colors, radius, space } from '../theme.ts';
+import { colors, space } from '../theme.ts';
 import { Button, Header, Input, T, ErrorText } from '../ui/index.tsx';
 
 // Google's standard "G" mark (brand guidelines require it on the Google button).
@@ -52,7 +52,7 @@ export default function SignInScreen() {
           <AppleAuthentication.AppleAuthenticationButton
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
             buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-            cornerRadius={radius.button}
+            cornerRadius={24} // half its 48 height: a capsule like the other buttons
             style={{ height: 48 }}
             onPress={() => { if (!busy) run('apple', signInWithApple); }}
           />
