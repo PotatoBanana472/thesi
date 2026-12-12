@@ -9,15 +9,9 @@ Thesi on branch `design/premium` (pushed to origin; PR to main only when user as
 
 ## State
 - `npm test` 51 pass; `node supabase/check.mjs supabase/migrations/*.sql` passes; tsc clean.
-- Kerb fullness is half done: DB only, app doesn't read `n` or offer kerb reporting yet.
 
 ## Next
-1. App side of kerb fullness:
-   - queries.ts: fullness schema add `n: z.number().default(1)`.
-   - free.ts: use the report for kerbs too (kerb level 0 label "Spaces free"); expose report `{at, n}` on Free; add a free.test.ts case.
-   - SpotSheet: one-tap row "Here now? [Spaces free] [Full]" (kerb levels 0/3; car parks keep FULLNESS 4 levels). The chip matching the current report = agree. FreeCount line "FULL · 2 DRIVERS · 5 MIN AGO".
-   - Reuse the useReportFullness + locate() logic from FullnessCard in src/app/spot/[id].tsx; show that card for kerbs too.
-2. Ask user, then apply 0013 to prod (Supabase), then OTA (see Gotchas).
+1. DONE 1debd73: kerb fullness in app + 0013 on prod + OTA group 3f63a107 (runtime bcc1ded9). User to check on phone.
 3. Rewards (user asked): propose the minimal version first, e.g. profile "Your reports: 12 · 8 confirmed by other drivers" (confirmed = someone agreed). Confirm the shape with user before building.
 4. Speed + one-tap (user asked "run the appropriate skills"): load react-native-patterns / improve-animations, measure slow paths, cut taps in main flows.
 5. Centre "Post a spot" as the main button on the map (user idea). Mock it up / screenshot before changing.
