@@ -19,6 +19,7 @@ export const SpotCardSchema = z.object({
   price_cents_per_hour: z.number().nullable(), // driver-reported meter price
   price_reported_at: z.string().nullable(),
   pay_app: z.string().nullable().default(null), // app that pays the meter; null = coins/card (0012)
+  pay_zone: z.string().nullable().default(null), // EasyPark zone code, council spots only (0016)
   rules: z.array(RuleSchema),
   occupied: z.number(),
   accurate: z.number(),

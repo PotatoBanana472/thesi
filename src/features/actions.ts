@@ -39,8 +39,13 @@ const PAY_STORE: Record<string, { android?: string; ios: string }> = {
   PayByPhone: { ios: 'id448474183' },
 };
 
-/** Any name works: unknown apps open a store search. */
-export function openPayApp(name: string) {
+/** Any name works: unknown apps open a store search. EasyPark with a zone opens straight to that zone's start-parking screen
+ *  (the app's own link, checked on Android); if EasyPark isn't installed the link fails and we fall back to the store. */
+export function openPayApp(name: string, zone?: string | null) {
+  if (name === 'EasyPark' && zone) {
+    Linking.openURL(`easypark://action/parking/init?areaNo=${encodeURIComponent(zone)}&countryCode=AU`).catch(() => openPayApp(name));
+    return;
+  }
   const app = PAY_STORE[name];
   const url = Platform.OS === 'ios'
     ? (app ? `https://apps.apple.com/au/app/${app.ios}` : `https://apps.apple.com/au/search?term=${encodeURIComponent(name)}`)

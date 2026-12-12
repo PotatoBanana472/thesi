@@ -210,7 +210,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
           <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth('fix')) setDraft(''); }} />
         )}
       </View>
-      {spot.pay_app && draft === null && <Button label={`Pay with ${spot.pay_app}`} onPress={() => openPayApp(spot.pay_app!)} />}
+      {spot.pay_app && draft === null && <Button label={`Pay with ${spot.pay_app}${spot.pay_zone ? ` • zone ${spot.pay_zone}` : ''}`} onPress={() => openPayApp(spot.pay_app!, spot.pay_zone)} />}
       {draft !== null && (
         <>
           <Input value={draft} onChangeText={setDraft} keyboardType="decimal-pad" autoFocus

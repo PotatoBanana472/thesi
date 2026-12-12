@@ -28,6 +28,8 @@ function minutesLeft(v: Verdict, at: Date): number | null {
 
 /** "I need N hours": parkable spots that can't give you that long stay on the map in yellow ("Only 1h20"); the list hides them. */
 const NEEDS = [1, 2, 3, 4].map((h) => ({ label: `${h} h`, min: h * 60 }));
+// Bays a regular driver can't use: picking one shows only those, as parkable (permit holders, couriers).
+const BAYS = { disabled: 'Accessible bays', loading: 'Loading zones' } as const;
 /** "Arriving": the sign is read at that time. Device clock (AU users' phones are on local time). */
 const ARRIVALS: { label: string; at: (now: Date) => Date }[] = [
   { label: 'In 1 h', at: (n) => new Date(n.getTime() + 3_600_000) },
@@ -51,11 +53,13 @@ export default function MapScreen() {
   const [query, setQuery] = useState('');
   const [need, setNeed] = useState<number | null>(null); // minutes; null = show all
   const [noMeter, setNoMeter] = useState(false);
+  const [freeOnly, setFreeOnly] = useState(false);
+  const [bay, setBay] = useState<'disabled' | 'loading' | null>(null); // only these bays, parkable for the driver
   const [arrive, setArrive] = useState<number | null>(null); // index into ARRIVALS; null = now
   const at = arrive === null ? now : ARRIVALS[arrive].at(now);
   const atKey = at.getTime();
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterLabel = [arrive !== null && ARRIVALS[arrive].label, need !== null && `Need ${need / 60} h`, noMeter && 'No meter'].filter(Boolean).join(' • ');
+  const filterLabel = [arrive !== null && ARRIVALS[arrive].label, need !== null && `Need ${need / 60} h`, noMeter && 'No meter', freeOnly && 'Free spaces', bay && BAYS[bay]].filter(Boolean).join(' • ');
 
   // Controls under the search bar fade out while the map pans and come back when it settles.
   const [moving, setMoving] = useState(false);
@@ -94,24 +98,25 @@ export default function MapScreen() {
   }, [filterOpen, listOpen, selected]));
 
   // Arriving later: stay counts say nothing about then, so pins read the sign only (green = can park, label = its limit).
-  // short = parkable but under `need` (yellow "Only 1h20"); ok = passes every filter.
+  // short = parkable but under `need` (yellow "Only 1h20"); keep = passes the free/bay filters; ok = passes every filter.
   const states = useMemo(() => {
     const t = new Date(atKey), later = arrive !== null;
-    const m = new globalThis.Map<number, { v: Verdict; f: Free; short: boolean; ok: boolean }>();
+    const m = new globalThis.Map<number, { v: Verdict; f: Free; short: boolean; keep: boolean; ok: boolean }>();
     for (const sp of data ?? []) {
-      const v = evaluate(sp.rules, t, regionAt(sp));
+      const v = evaluate(sp.rules, t, regionAt(sp), bay ? [bay] : []);
       const f: Free = later ? { tone: v.canPark ? 'free' : 'no', label: pinLabel(v, t), count: null, capacity: sp.approx_bays, soonAt: null } : freeState(sp, v.canPark, now);
       const meterOk = !noMeter || (v.canPark && !v.metered);
       const long = longEnough(minutesLeft(v, t), need);
-      m.set(sp.id, { v, f, short: v.canPark && !long, ok: long && meterOk });
+      const keep = (!freeOnly || f.tone === 'free') && (!bay || sp.rules.some((r) => r.type === bay));
+      m.set(sp.id, { v, f, short: v.canPark && !long, keep, ok: long && meterOk && keep });
     }
     return m;
-  }, [data, now, atKey, arrive, need, noMeter]);
+  }, [data, now, atKey, arrive, need, noMeter, freeOnly, bay]);
 
   // Filters hide spots, except too-short ones (yellow) and the selected one (its sheet keeps a pin under it).
   const shown = useMemo(() => (data ?? []).filter((sp) => {
     const st = states.get(sp.id)!;
-    return sp.id === selected || st.ok || (st.short && (!noMeter || !st.v.canPark || !st.v.metered));
+    return sp.id === selected || st.ok || (st.short && st.keep && (!noMeter || !st.v.canPark || !st.v.metered));
   }), [data, states, selected, noMeter]);
 
   // Unselected: a dark plate with the paint as kerb and stencil. Selected: the plate fills with the paint.
@@ -274,6 +279,13 @@ export default function MapScreen() {
               <Chip label="Any" selected={need === null} onPress={() => setNeed(null)} color={need === null ? colors.accentInk : colors.text} />
               {NEEDS.map((n) => (
                 <Chip key={n.min} label={n.label} selected={need === n.min} onPress={() => setNeed(n.min)} color={need === n.min ? colors.accentInk : colors.text} />
+              ))}
+            </View>
+            <T size="sm" bold>Show only</T>
+            <View style={s.needs}>
+              <Chip label="Free spaces" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} />
+              {(['disabled', 'loading'] as const).map((b) => (
+                <Chip key={b} label={BAYS[b]} selected={bay === b} onPress={() => setBay(bay === b ? null : b)} color={bay === b ? colors.accentInk : colors.text} />
               ))}
             </View>
             <View style={s.panelFoot}>

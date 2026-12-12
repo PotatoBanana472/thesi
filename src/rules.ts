@@ -120,10 +120,11 @@ function windows(rules: Rule[], from: number, region: Region): Window[] {
 
 const strictness = (t: RuleType) => BLOCKING.indexOf(t)
 
-export function evaluate(rules: Rule[], now: Date = new Date(), region: Region = 'VIC'): Verdict {
+/** allow: bay types this driver may use (accessible permit, loading), so they stop blocking. */
+export function evaluate(rules: Rule[], now: Date = new Date(), region: Region = 'VIC', allow: readonly RuleType[] = []): Verdict {
   const t = now.getTime()
   const ws = windows(rules, t, region)
-  const blocks = ws.filter((w) => BLOCKING.includes(w.rule.type))
+  const blocks = ws.filter((w) => BLOCKING.includes(w.rule.type) && !allow.includes(w.rule.type))
 
   // Blocked right now: strictest active block wins; open again when chained blocks end.
   const activeBlocks = blocks.filter((w) => w.start <= t && t < w.end)

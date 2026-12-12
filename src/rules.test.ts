@@ -231,4 +231,5 @@ test('verdict glyph + ends label: free until a loading zone shows no red sign, a
   assert.equal(verdictRule(evaluate([lz, open], at), [lz, open], at), open) // in force now, not the limit
   const t8 = AEDT('2026-11-30T08:00')
   assert.equal(verdictRule(evaluate([lz], t8), [lz], t8)?.type, 'loading')
+  assert.equal(evaluate([lz], t8, 'VIC', ['loading']).canPark, true) // the Loading zones filter
 })
