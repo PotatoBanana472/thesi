@@ -1,13 +1,13 @@
 // Parked view: stay countdown, Add 30 min, Still parked? reminder, where the car is (device only), I've left.
 import 'expo-sqlite/localStorage/install';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, Linking, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { checkInUntil, errorText, openDirections, openPayApp, takePhoto, useCheckOutFlow, useExtendFlow } from '../features/actions.ts';
 import { distanceM, walkMin } from '../geo.ts';
 import { useLocation } from '../hooks/useLocation.ts';
-import { cancelMoveCarReminder, hasMoveCarReminder, scheduleMoveCarReminder } from '../hooks/useNotifications.ts';
+import { cancelMoveCarReminder, hasMoveCarReminder, notificationStatus, scheduleMoveCarReminder } from '../hooks/useNotifications.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.ts';
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
@@ -128,7 +128,7 @@ export default function ParkedScreen() {
 
 /** Sunflower card that pops in after check-in, then folds away. Reduce Motion: shows without the pop. */
 function Celebrate({ until, now }: { until: Date; now: Date }) {
-  const [at] = useState(() => reminderAt(until, now));
+  const [at] = useState(() => hasMoveCarReminder() ? reminderAt(until, now) : null); // only claim a nudge that was really scheduled
   const [stay] = useState(() => duration(until, now));
   const [pop] = useState(() => new Animated.Value(0));
   const [gone, setGone] = useState(false);
@@ -241,6 +241,8 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
   const [on, setOn] = useState(hasMoveCarReminder);
   const [error, setError] = useState<string | null>(null);
   const at = reminderAt(until, now);
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => { notificationStatus().then((st) => setBlocked(st === 'blocked'), () => {}); }, [on, error]);
 
   async function toggle(next: boolean) {
     setError(null);
@@ -259,12 +261,13 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
       <View style={s.rowBetween}>
         <View style={{ flex: 1 }}>
           <T bold>Still parked? reminder</T>
-          <T size="sm" color={colors.textMuted}>{at ? `${formatUntil(at, now)}, 10 min before` : 'Too late for a reminder'}</T>
+          <T size="sm" color={colors.textMuted}>{!at ? 'Too late for a reminder' : on ? `We'll remind you at ${formatUntil(at, now)}, 10 min before.` : blocked ? 'Off: notifications are blocked for Thesi.' : `Off. Turn on for a nudge at ${formatUntil(at, now)}.`}</T>
         </View>
         <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Still parked? reminder"
           trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
       </View>
       {error && <ErrorText>{error}</ErrorText>}
+      {blocked && !on && !!at && <Button kind="secondary" label="Open Settings" onPress={() => Linking.openSettings()} />}
     </Card>
   );
 }

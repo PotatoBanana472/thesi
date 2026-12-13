@@ -1,9 +1,10 @@
 // Bottom sheet for the selected pin: roughly how many spaces are free, when more free up, the sign, and Log my park.
 // VerdictRow is shared with the spot screen.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
+import { notificationStatus } from '../hooks/useNotifications.ts';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { agoLabel, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
@@ -121,6 +122,8 @@ export const staysFor = (v: Verdict, now: Date) =>
 
 /** "How long are you staying?": one tap logs the stay. */
 export function StayPicker({ stays, now, onPick, onCancel }: { stays: number[]; now: Date; onPick: (m: number) => void; onCancel: () => void }) {
+  const [ask, setAsk] = useState(false); // the first log triggers the system notification prompt: say why first
+  useEffect(() => { notificationStatus().then((st) => setAsk(st === 'ask'), () => {}); }, []);
   return (
     <View style={{ gap: space(1) }}>
       <T bold>How long are you staying?</T>
@@ -128,6 +131,7 @@ export function StayPicker({ stays, now, onPick, onCancel }: { stays: number[]; 
         {stays.map((m) => <Chip key={m} label={stayLabel(m, now)} onPress={() => onPick(m)} />)}
         <Chip label="Cancel" color={colors.textMuted} onPress={onCancel} />
       </View>
+      {ask && <T size="sm" color={colors.textMuted}>Next, your phone will ask to allow notifications, so we can remind you before you must move.</T>}
     </View>
   );
 }

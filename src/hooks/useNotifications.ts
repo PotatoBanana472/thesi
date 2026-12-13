@@ -35,6 +35,12 @@ async function allowed(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
+/** 'ask' = the system prompt hasn't been shown yet, 'blocked' = off in Settings (the system won't ask again). */
+export async function notificationStatus(): Promise<'granted' | 'ask' | 'blocked'> {
+  const p = await Notifications.getPermissionsAsync();
+  return p.granted ? 'granted' : p.canAskAgain ? 'ask' : 'blocked';
+}
+
 export const hasMoveCarReminder = () => !!localStorage.getItem(KEY);
 
 export async function cancelMoveCarReminder() {
