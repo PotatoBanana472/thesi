@@ -79,12 +79,20 @@ export default function MapScreen() {
   const [searchBottom, setSearchBottom] = useState(0);
   const [topH, setTopH] = useState(0); // top bar incl. toast + parked chip; the list starts below it
   const spots = useSpots(bbox, useIsFocused());
+  // Last session's pins show at once on launch, until the first fetch replaces them.
   // Last good pins stay up when a fetch fails (an empty map reads as "no parking here").
-  const [data, setData] = useState(spots.data);
+  const [saved] = useState(readSavedSpots);
+  const [data, setData] = useState(saved?.spots);
   const [savedAt, setSavedAt] = useState<Date | null>(null); // set while the pins are last session's, opened offline
   if (spots.data && spots.data !== data) { setData(spots.data); setSavedAt(null); }
-  else if (spots.error && !data) { const saved = readSavedSpots(); if (saved) { setData(saved.spots); setSavedAt(new Date(saved.at)); } }
-  useEffect(() => { if (spots.data) saveSpots(spots.data); }, [spots.data]);
+  else if (spots.error && saved && data === saved.spots && !savedAt) setSavedAt(new Date(saved.at));
+  // Saved once the viewport has settled for 2 s, not on every pan (it's ~300 spots of JSON).
+  useEffect(() => {
+    const d = spots.data;
+    if (!d) return;
+    const t = setTimeout(() => saveSpots(d), 2000);
+    return () => clearTimeout(t);
+  }, [spots.data]);
   const requireAuth = useRequireAuth();
   const checkIn = useCheckInFlow();
 
