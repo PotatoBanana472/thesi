@@ -188,8 +188,8 @@ export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0
 /** Where a spot came from: imported car parks are OpenStreetMap park-and-rides (scripts/import-pnr.ts), other imports are council data. */
 export const spotSource = (sp: { official: boolean; kind: string }) =>
   !sp.official ? 'Posted by drivers' : sp.kind === 'car_park' ? 'OpenStreetMap data' : 'City data';
-export const fineprint = (canPark: boolean, source: string) =>
-  `${canPark ? 'Reminder 10 min before you must move • ' : ''}${source}, may be out of date. Check the sign.`;
+export const fineprint = (canPark: boolean, source: string, lead = 10) =>
+  `${canPark ? `Reminder ${lead} min before you must move • ` : ''}${source}, may be out of date. Check the sign.`;
 
 /** Verdict headline on the sheet and spot detail; lists keep the short verdictText head. */
 export const verdictHead = (v: Verdict, now: Date) => {

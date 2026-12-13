@@ -69,6 +69,8 @@ test('reminderAt: 10 min early, else in a minute, else none', () => {
   assert.equal(reminderAt(plus(60), now)?.toISOString(), plus(50).toISOString())
   assert.equal(reminderAt(plus(5), now)?.toISOString(), plus(1).toISOString())
   assert.equal(reminderAt(plus(1), now), null)
+  assert.equal(reminderAt(plus(60), now, 30)?.toISOString(), plus(30).toISOString())
+  assert.equal(reminderAt(plus(20), now, 30)?.toISOString(), plus(1).toISOString()) // longer than the time left: in a minute
 })
 
 const AEDT = (s: string) => new Date(`${s}+11:00`) // Melbourne summer time

@@ -12,6 +12,7 @@ import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
+import { reminderLead } from '../../hooks/useNotifications.ts';
 import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, PayAppSelect, PayButton, RuleRow, shared, SpotName, spotSource, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
@@ -116,7 +117,7 @@ export default function SpotScreen() {
               loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else setAsking(true); }} />
           </View>
         )}
-        {!here && <Disclaimer text={fineprint(v.canPark, spotSource(sp))} />}
+        {!here && <Disclaimer text={fineprint(v.canPark, spotSource(sp), reminderLead())} />}
       </View>
 
       {photo && (

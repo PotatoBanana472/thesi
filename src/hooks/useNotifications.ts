@@ -46,6 +46,12 @@ export async function notificationStatus(): Promise<'granted' | 'ask' | 'blocked
   return p.granted ? 'granted' : p.canAskAgain ? 'ask' : 'blocked';
 }
 
+// How many minutes before the stay ends the reminder fires; kept on the phone.
+const LEAD_KEY = 'reminderLeadMin';
+export const LEADS = [5, 10, 15, 30];
+export const reminderLead = () => { const n = Number(localStorage.getItem(LEAD_KEY)); return LEADS.includes(n) ? n : 10; };
+export const setReminderLead = (min: number) => localStorage.setItem(LEAD_KEY, String(min));
+
 export const hasMoveCarReminder = () => !!localStorage.getItem(KEY);
 
 export async function cancelMoveCarReminder() {
@@ -56,13 +62,13 @@ export async function cancelMoveCarReminder() {
 }
 
 /**
- * Replace any pending reminder with one 10 min before `until`.
+ * Replace any pending reminder with one `reminderLead()` min before `until`.
  * Returns false if notifications are off or `until` is already too close.
- * ponytail: Android without SCHEDULE_EXACT_ALARM may fire a few minutes late; the 10 min lead absorbs it.
+ * ponytail: Android without SCHEDULE_EXACT_ALARM may fire a few minutes late; the lead absorbs it (5 min is tight).
  */
-export async function scheduleMoveCarReminder(until: Date, spotLabel: string): Promise<boolean> {
+export async function scheduleMoveCarReminder(until: Date, spotLabel: string, lead = reminderLead()): Promise<boolean> {
   await cancelMoveCarReminder();
-  const at = reminderAt(until);
+  const at = reminderAt(until, new Date(), lead);
   if (!at || !(await allowed())) return false;
   const id = await Notifications.scheduleNotificationAsync({
     content: {
