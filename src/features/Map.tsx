@@ -6,7 +6,7 @@ import { Image, type ImageRef } from 'expo-image';
 import * as Location from 'expo-location';
 import { bboxOf, declutter, DOT, pillWidth, PILL_H } from '../geo.ts';
 import type { Bbox } from '../queries.ts';
-import { colors, PAINT, scheme, space } from '../theme.ts';
+import { colors, scheme, space } from '../theme.ts';
 import { T } from '../ui/index.tsx';
 
 export type LatLng = { lat: number; lng: number };
@@ -98,7 +98,7 @@ const quiet = (m: Record<string, string>) => [
   { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: m.faint }] },
 ];
 const LIGHT_STYLE = JSON.stringify(quiet({
-  base: '#D9D7D0', road: '#ECEBE5', major: '#F4F3EE', park: '#C8D1C4', water: '#B7C1C4',
+  base: '#E7E5DD', road: '#FAF9F5', major: '#FFFFFF', park: '#CFDCC8', water: '#BCD0D6',
   label: '#5C6166', faint: '#7A7F84', strong: '#1B1C1E',
 }));
 const DARK_STYLE = JSON.stringify(quiet({
@@ -110,7 +110,7 @@ function pillSvg(p: Pick<Pin, 'label' | 'plate' | 'text' | 'kerb'> & { more?: nu
   if (!p.label) {
     const D = DOT * PIN_SCALE;
     const dot = `<svg xmlns="http://www.w3.org/2000/svg" width="${D}" height="${D}" viewBox="0 0 ${D} ${D}"><g transform="scale(${PIN_SCALE})">`
-      + `<rect x="1" y="1" width="${DOT - 2}" height="${DOT - 2}" rx="${(DOT - 2) / 2}" fill="${p.kerb}" stroke="${PAINT.ink}" stroke-width="2"/></g></svg>`;
+      + `<rect x="1" y="1" width="${DOT - 2}" height="${DOT - 2}" rx="${(DOT - 2) / 2}" fill="${p.kerb}" stroke="${colors.casing}" stroke-width="${scheme === 'dark' ? 2 : 1.5}"/></g></svg>`;
     return `data:image/svg+xml;base64,${btoa(dot)}`;
   }
   const w = pillWidth(p.label), h = PILL_H, R = h / 2; // a pill, like every chip in the app
@@ -163,7 +163,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
       const coordinates = d.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
       const w = KERB_DP + (p.selected ? 2 : 0);
       return [
-        { id: `${p.id}#${i}.${j}c`, coordinates, color: PAINT.ink, width: px(w + 2 * CASING_DP) },
+        { id: `${p.id}#${i}.${j}c`, coordinates, color: colors.casing, width: px(w + 2 * CASING_DP) },
         { id: `${p.id}#${i}.${j}`, coordinates, color: p.kerb, width: px(w) },
       ];
     })));

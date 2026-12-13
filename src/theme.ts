@@ -48,17 +48,18 @@ const dark = {
 
   float: PAINT.ink, // search slab and map chrome: ink fill, white painted edge
   floatEdge: PAINT.white,
+  casing: PAINT.ink, // under map paint
   parked: PAINT.yellow,
   onParked: PAINT.ink,
 };
 
 const light: typeof dark = {
-  bg: '#D9D7D0', // concrete
-  map: '#D9D7D0',
-  surface: '#ECEBE5',
-  sunken: '#C9C7BF',
-  line: '#A9A79F',
-  border: '#6E7378', // 4.2:1 on surface
+  bg: '#F3F1EB', // daylight concrete: pale and warm, not mid-grey
+  map: '#E7E5DD',
+  surface: '#FBFAF6',
+  sunken: '#E8E5DD',
+  line: '#D6D3CA',
+  border: '#8B8F93', // 3.2:1 on surface: control edges
   text: PAINT.ink,
   textMuted: '#4D5156', // 7.0:1 on surface
   onAccent: PAINT.ink,
@@ -93,8 +94,9 @@ const light: typeof dark = {
 
   userDot: PAINT.ink,
 
-  float: '#F4F3EE',
-  floatEdge: PAINT.ink,
+  float: '#FBFAF6',
+  floatEdge: '#A8A59B', // soft kerb grey: no black outline on a light map
+  casing: '#8C8A82', // under map paint: separates green/white from pale streets without a black outline
   parked: PAINT.yellow,
   onParked: PAINT.ink,
 };
