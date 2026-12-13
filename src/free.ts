@@ -63,6 +63,17 @@ export function agoLabel(at: Date, now: Date): string {
   return m < 1 ? 'JUST NOW' : m < 60 ? `${m} MIN AGO` : `${Math.floor(m / 60)} H AGO`
 }
 
+/** How old the count is, for the sheet's meta line: "updated 2 min ago", "last seen 40 min ago" (over 30 min), and
+ *  over 3 h the count itself is dropped ("No recent count"). Null when the count has no report behind it (stay-based). */
+export function countAge(f: Free, now: Date): { text: string; old: boolean; drop: boolean } | null {
+  if (!f.report || f.tone === 'no') return null
+  const m = Math.max(0, Math.floor((now.getTime() - f.report.at.getTime()) / 60_000))
+  const ago = m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`
+  return m >= 180 ? { text: 'No recent count', old: true, drop: true }
+    : m > 30 ? { text: `last seen ${ago}`, old: true, drop: false }
+    : { text: m < 1 ? 'updated just now' : `updated ${ago}`, old: false, drop: false }
+}
+
 /** "I need N hours": a spot passes if you could stay that long from now. Can't-park never passes. */
 export const longEnough = (minutesLeft: number | null, need: number | null) =>
   need === null || (minutesLeft !== null && minutesLeft >= need)

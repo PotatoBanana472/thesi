@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { notificationStatus } from '../hooks/useNotifications.ts';
 import { distanceLabel, distanceM } from '../geo.ts';
-import { agoLabel, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
+import { agoLabel, countAge, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
 import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
@@ -49,7 +49,9 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const f = freeState(spot, verdict.canPark, now);
   const stays = staysFor(verdict, now);
   const price = meterPrice(spot, now);
+  const age = countAge(f, now);
   const meta = [
+    age && !age.drop ? age.text : null,
     spot.kind === 'car_park' ? 'Car park' : 'Kerb',
     verdict.canPark && verdict.metered && price ? formatPrice(price.cents) : null,
     here && distanceM(here, spot) < 50_000 ? distanceLabel(distanceM(here, spot)) : null, // far away: noise, not help
@@ -68,7 +70,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
             <SpotName label={spot.label} />
             {/* The count leads the meta line in its tone colour; the map pill already shows it big. Can't-park: the verdict says it. */}
             <T size="sm" color={colors.textMuted}>
-              {f.tone !== 'no' && <T size="sm" bold color={toneInk(f)}>{f.label}{meta ? ' • ' : ''}</T>}
+              {f.tone !== 'no' && <T size="sm" bold color={toneInk(f)}>{age?.drop ? age.text : f.label}{meta ? ' • ' : ''}</T>}
               {meta}
             </T>
           </View>
@@ -93,7 +95,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
         </View>
       )}
       {/* Fix path ("Wrong?") and the reminder note live on the detail screen, one tap away via the name. */}
-      <Disclaimer text={`${spotSource(spot)}. Check the sign.`} />
+      <Disclaimer text={`${spotSource(spot)}. Counts are estimates. Check the sign.`} />
     </View>
   );
 }

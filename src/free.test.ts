@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { agoLabel, extendBy, freeState, longEnough, stayOptions } from './free.ts'
+import { agoLabel, countAge, extendBy, freeState, longEnough, stayOptions, type Free } from './free.ts'
 import { setClock24 } from './rules.ts'
 
 setClock24(true) // these tests pin 24-hour; rules.test.ts covers 12-hour
@@ -50,6 +50,16 @@ test('stayOptions: capped by the sign', () => {
   assert.deepEqual(stayOptions(20), [20])
   assert.deepEqual(stayOptions(10), [])
   assert.deepEqual(stayOptions(null), [])
+})
+
+test('countAge: fresh, stale, dropped', () => {
+  const f = (m: number): Free => ({ tone: 'free', label: '~2 free', count: 2, capacity: 4, soonAt: null, report: { at: new Date(now.getTime() - m * 60_000), n: 1, sensors: true } })
+  assert.deepEqual(countAge(f(0), now), { text: 'updated just now', old: false, drop: false })
+  assert.equal(countAge(f(2), now)?.text, 'updated 2 min ago')
+  assert.deepEqual(countAge(f(40), now), { text: 'last seen 40 min ago', old: true, drop: false })
+  assert.equal(countAge(f(90), now)?.text, 'last seen 1 h ago')
+  assert.deepEqual(countAge(f(200), now), { text: 'No recent count', old: true, drop: true })
+  assert.equal(countAge({ ...f(1), report: undefined }, now), null)
 })
 
 test('agoLabel', () => {
