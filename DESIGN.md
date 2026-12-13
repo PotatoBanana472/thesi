@@ -169,7 +169,7 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, 
 ## Components
 
 - **Button** (`Button`): 56 dp, 8 dp corners. Primary = yellow fill, ink heavy label. Secondary = transparent with a 2 dp `text`-coloured outline. Pressed state via shared `pressedStyle`; disabled is 0.4 opacity.
-- **Chip** (`Chip`): 48 dp, 4 dp corners, 2 dp `border` outline on surface. **Selected = yellow fill and yellow edge with ink text.** A `floating` chip sits on the map: 40 dp ink fill with a white painted edge, 44 dp hit target via `hitSlop`.
+- **Chip** (`Chip`): 48 dp, 4 dp corners, 2 dp `border` outline on surface. **Selected = yellow fill and yellow edge with ink text.** Exception: chips used as form choices next to a primary button (Report reasons) use `outline`: selected = `text`-coloured edge and a check, so the primary button is the only yellow. A `floating` chip sits on the map: 40 dp ink fill with a white painted edge, 44 dp hit target via `hitSlop`.
 - **Card / list row**: surface fill, 2 dp `line` border or bottom rule, 12 dp corners on cards.
 - **Search slab and map chrome**: `float` (ink in dark, white in light) fill with a `float-edge` painted outline.
 - **Sign glyph** (`SignGlyph`): 40x48 plate, 2 dp edge, "P" or the stay length; prohibitions are a ring with a 45-degree slash. The glyph mirrors a physical sign, so its text does not scale.
@@ -183,7 +183,7 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, 
 ## Do's and Don'ts
 
 **Do**
-- Use the radius tokens in `src/theme.ts`: plates 0, chrome 4/8/12/16, `pill` only for genuinely round things (user dot, stay ring).
+- Use the radius tokens in `src/theme.ts`: plates 0, chrome 4/8/12/16, `pill` for genuinely round things (user dot, stay ring).
 - On the spot sheet, the tone (free green, soon yellow, no red) paints a 4 dp stripe on the sheet's top edge and tints the count block.
 - Show counts as "~N" and say they come from logged stays.
 - Check text contrast on the actual fill, light and dark.

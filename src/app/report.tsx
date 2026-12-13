@@ -46,7 +46,7 @@ export default function ReportScreen() {
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
         <T bold>{"What's wrong?"}</T>
         <View style={s.grid}>
-          {REASONS.map(([r, label]) => <Chip key={r} label={label} selected={reason === r} onPress={() => setReason(r)} style={s.cell} />)}
+          {REASONS.map(([r, label]) => <Chip key={r} label={label} selected={reason === r} outline onPress={() => setReason(r)} style={s.cell} />)}
         </View>
         <Input value={details} onChangeText={setDetails} maxLength={500} multiline placeholder="Details (optional)"
           accessibilityLabel="Details" style={s.input} />

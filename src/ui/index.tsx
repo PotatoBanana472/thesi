@@ -218,6 +218,7 @@ export const ICONS = {
   share: sym('square.and.arrow.up', 'share'),
   minus: sym('minus', 'remove'),
   plus: sym('plus', 'add'),
+  check: sym('checkmark', 'check'),
   list: sym('list.bullet', 'format_list_bulleted'),
   filter: sym('line.3.horizontal.decrease.circle', 'tune'),
   map: sym('map', 'map'),
@@ -312,14 +313,14 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 
 /** Pill toggle for votes and choices. */
 /** 40 dp visual, hitSlop keeps the 44 dp target. `floating`: lighter chip that sits on the map. */
-export function Chip({ label, icon, selected, onPress, color = colors.text, floating, style }: { label: string; icon?: keyof typeof ICONS; selected?: boolean; onPress: () => void; color?: string; floating?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Chip({ label, icon, selected, outline, onPress, color = colors.text, floating, style }: { label: string; icon?: keyof typeof ICONS; selected?: boolean; /** selected = text-coloured edge + check, not yellow (form choices beside a primary button) */ outline?: boolean; onPress: () => void; color?: string; floating?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={() => { haptic.select(); onPress(); }}
       hitSlop={4}
       style={({ pressed }) => [s.chip, floating && [shared.edge, s.floating],
-        selected && { backgroundColor: colors.highlight, borderColor: colors.highlight }, pressedStyle(pressed), style]}>
-      {icon && <SymbolView name={ICONS[icon]} size={18} tintColor={selected ? colors.onHighlight : color} />}
-      <T size="sm" bold color={selected ? colors.onHighlight : color}>{label}</T>
+        selected && (outline ? { borderColor: colors.text } : { backgroundColor: colors.highlight, borderColor: colors.highlight }), pressedStyle(pressed), style]}>
+      {outline && selected ? <SymbolView name={ICONS.check} size={18} tintColor={colors.text} /> : icon && <SymbolView name={ICONS[icon]} size={18} tintColor={selected && !outline ? colors.onHighlight : color} />}
+      <T size="sm" bold color={selected && !outline ? colors.onHighlight : color}>{label}</T>
     </Pressable>
   );
 }
