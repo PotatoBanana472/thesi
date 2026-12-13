@@ -394,7 +394,7 @@ function CarCard({ parked }: { parked: Parked }) {
     <View style={{ gap: space(1) }}>
       <View>
         <T bold>Your car</T>
-        <T size="sm" color={colors.textMuted}>{`${mins ? `${mins} min walk • ` : ''}Parked ${formatUntil(new Date(parked.at))} • private`}</T>
+        <T size="sm" color={colors.textMuted}>{`${mins ? `${mins} min walk • ` : ''}Parked ${formatUntil(new Date(parked.at))} • on this phone`}</T>
       </View>
       {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of where you parked" />}
       {error && <ErrorText>{error}</ErrorText>}
@@ -420,8 +420,8 @@ const s = StyleSheet.create({
   cancelLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   linkRow: { flexDirection: 'row', gap: space(3) },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1) },
-  wheelRow: { alignItems: 'center' },
-  wheel: { width: 96, height: ROW * 3 },
+  wheelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.5), marginVertical: -space(1) }, // the faded end rows may overlap the card padding
+  wheel: { width: 56, height: ROW * 3 },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, backgroundColor: colors.sunken },
   hero: { marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
