@@ -13,7 +13,7 @@ import { haptic } from '../haptics.ts';
 import { useCreateSpot, useSession, useSpots, type SpotKind } from '../queries.ts';
 import { formatRule, parsePrice, sortRules, type Rule } from '../rules.ts';
 import { colors, PAINT, radius, rule, space } from '../theme.ts';
-import { Button, Card, Chip, ErrorText, Header, IconButton, Input, PayAppSelect, RuleRow, shared, SpotName, T } from '../ui/index.tsx';
+import { Button, Card, Chip, ErrorText, Footer, Header, IconButton, Input, PayAppSelect, RuleRow, SpotName, T } from '../ui/index.tsx';
 
 const MAX_RULES = 10;
 
@@ -103,7 +103,7 @@ export default function PostScreen() {
         <View style={s.tiles}>
           <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Retake sign photo' : 'Photograph the sign'}
             onPress={() => pickPhoto()} style={s.tile}>
-            {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <T color={colors.textMuted}>Add sign photo</T>}
+            {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <T color={colors.textMuted} style={{ marginBottom: space(4) }}>Sign photo</T>}
             <Pressable accessibilityRole="button" accessibilityLabel="Choose sign photo from gallery" hitSlop={4}
               onPress={() => pickPhoto('library')} style={s.movePin}>
               <T size="sm" bold>Gallery</T>
@@ -121,18 +121,16 @@ export default function PostScreen() {
         </View>
 
         <Card>
-          <T bold>What is it?</T>
           <View style={s.stepper}>
             <Chip label="Kerb" selected={kind === 'kerb'} onPress={() => { setKind('kerb'); setBays((b) => Math.min(50, b)); }} />
             <Chip label="Car park" selected={kind === 'car_park'} onPress={() => { setKind('car_park'); setBays((b) => Math.max(b, 20)); }} />
           </View>
-          <T bold>Name</T>
           <Input value={label} onChangeText={setLabel} maxLength={120} placeholder={kind === 'car_park' ? 'e.g. Box Hill station car park' : 'e.g. Rathdowne St, east side, near Faraday'}
             accessibilityLabel="Spot name" />
           <View style={[s.between, { marginTop: space(1.5) }]}>
             <View style={{ flex: 1 }}>
               <T bold>Spaces, roughly</T>
-              <T size="sm" color={colors.textMuted}>Your best guess. Others can correct it.</T>
+              <T size="sm" color={colors.textMuted}>Others can correct it.</T>
             </View>
             <View style={s.stepper}>
               <IconButton icon="minus" label="Fewer spaces" onPress={() => setBays((b) => Math.max(1, b - step))} />
@@ -182,18 +180,17 @@ export default function PostScreen() {
         </Card>
 
         <Card>
-          <T bold>Paying</T>
           <PayAppSelect value={app} onChange={setApp} />
           <Input value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="Price per hour, e.g. 3.20 (optional)"
             accessibilityLabel="Price in dollars per hour" />
         </Card>
       </ScrollView>
 
-      <View style={[shared.bar, { paddingBottom: insets.bottom + space(1) }]}>
+      <Footer>
         {error && <ErrorText>{error}</ErrorText>}
         <Button label="Post" onPress={post} loading={busy} />
         <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>Others will see this. Copy the sign exactly.</T>
-      </View>
+      </Footer>
     </KeyboardAvoidingView>
   );
 }
@@ -201,7 +198,7 @@ export default function PostScreen() {
 const s = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: space(1), paddingHorizontal: space(2), paddingTop: space(1) },
   tile: {
-    flex: 1, height: 120, borderRadius: radius.card, backgroundColor: colors.sunken, overflow: 'hidden', borderWidth: rule, borderColor: colors.border,
+    flex: 1, height: 96, borderRadius: radius.card, backgroundColor: colors.sunken, overflow: 'hidden', borderWidth: rule, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center',
   },
   movePin: {
