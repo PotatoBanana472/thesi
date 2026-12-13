@@ -69,6 +69,17 @@ function dashes(l: [number, number][]): [number, number][][] {
   const at = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   return Array.from({ length: n }, (_, i) => [at(i * (DASH_M + GAP_M) * f), at((i * (DASH_M + GAP_M) + DASH_M) * f)]);
 }
+/** A spot's kerb as casing + paint polylines; the selected copy is 2 dp wider and gets its own ids (the part before '#' is still the pin id). */
+function kerbLines(p: Pin, dashed: boolean, selected: boolean) {
+  const w = KERB_DP + (selected ? 2 : 0), s = selected ? 's' : '';
+  return p.lines!.flatMap((l, i) => (dashed ? dashes(l) : [l]).flatMap((d, j) => {
+    const coordinates = d.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
+    return [
+      { id: `${p.id}#${i}.${j}c${s}`, coordinates, color: colors.casing, width: px(w + 2 * CASING_DP) },
+      { id: `${p.id}#${i}.${j}${s}`, coordinates, color: p.kerb, width: px(w) },
+    ];
+  }));
+}
 // Paint owns the colour channel: Google's green tram stops and shop icons read as extra pins, so hide them.
 const DECLUTTER = [
   { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
@@ -154,20 +165,20 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     // Labels go first so a dot never hides one.
     return declutter([...show.filter((p) => p.label), ...show.filter((p) => !p.label)], zoomNow);
   }, [allPins, zoomNow, street, labelView]);
-  // Selected last so it paints on top; each line is a dark casing under the paint, so white reads on the light map.
+  // Each line is a dark casing under the paint, so white reads on the light map.
+  // Base kerbs depend only on geometry, paint and zoom (the 60 s tick and pin taps leave them alone); the selected
+  // kerb is a wider copy drawn last on top. Appending it keeps every base line at its index, so Google's
+  // positional list doesn't redraw the rest. Dashing stays off-camera-move: zoomNow only changes once a pan settles.
   const dashed = zoomNow >= DASH_ZOOM;
-  const polylines = useMemo(() => {
+  const baseKey = street ? `${dashed}|` + allPins.filter((p) => p.lines).map((p) => `${p.id}:${p.kerb}:${p.lines!.flat(2).join(',')}`).sort().join(';') : '';
+  const base = useMemo(() => {
     if (!street) return [];
-    const lined = allPins.filter((p) => p.lines).sort((a, b) => Number(!!a.selected) - Number(!!b.selected));
-    return lined.flatMap((p) => p.lines!.flatMap((l, i) => (dashed ? dashes(l) : [l]).flatMap((d, j) => {
-      const coordinates = d.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
-      const w = KERB_DP + (p.selected ? 2 : 0);
-      return [
-        { id: `${p.id}#${i}.${j}c`, coordinates, color: colors.casing, width: px(w + 2 * CASING_DP) },
-        { id: `${p.id}#${i}.${j}`, coordinates, color: p.kerb, width: px(w) },
-      ];
-    })));
-  }, [allPins, street, dashed]);
+    const lined = allPins.filter((p) => p.lines).sort((a, b) => (a.kerb < b.kerb ? -1 : a.kerb > b.kerb ? 1 : a.id < b.id ? -1 : 1));
+    return lined.flatMap((p) => kerbLines(p, dashed, false));
+  }, [baseKey]); // eslint-disable-line react-hooks/exhaustive-deps -- baseKey covers what base reads from allPins/street/dashed
+  const sel = street ? allPins.find((p) => p.selected && p.lines) : undefined;
+  const selKey = sel ? `${sel.id}:${sel.kerb}:${dashed}` : '';
+  const polylines = useMemo(() => (sel ? base.concat(kerbLines(sel, dashed, true)) : base), [base, selKey]); // eslint-disable-line react-hooks/exhaustive-deps -- selKey tracks sel
 
   // Google markers can't show text or colour, so each pin becomes a plate image (loaded once per colour + label).
   const [shown, setShown] = useState(() => new globalThis.Map<string, ImageRef>()); // per pin id: kept while a new label loads
