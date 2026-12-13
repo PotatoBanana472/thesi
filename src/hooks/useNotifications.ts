@@ -48,7 +48,7 @@ export async function notificationStatus(): Promise<'granted' | 'ask' | 'blocked
 
 // How many minutes before the stay ends the reminder fires; kept on the phone.
 const LEAD_KEY = 'reminderLeadMin';
-export const LEADS = [5, 10, 15, 30];
+export const LEADS = [5, 10, 15, 20, 30, 45, 60];
 export const reminderLead = () => { const n = Number(localStorage.getItem(LEAD_KEY)); return LEADS.includes(n) ? n : 10; };
 export const setReminderLead = (min: number) => localStorage.setItem(LEAD_KEY, String(min));
 

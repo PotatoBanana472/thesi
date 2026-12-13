@@ -1,8 +1,9 @@
 // Parked view: stay countdown, Add 30 min, Still parked? reminder, where the car is (device only), I've left.
 import 'expo-sqlite/localStorage/install';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, Linking, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
+import { SymbolView } from 'expo-symbols';
 import { router, useLocalSearchParams } from 'expo-router';
 import { checkInUntil, errorText, openDirections, openPayApp, takePhoto, useCheckOutFlow, useExtendFlow } from '../features/actions.ts';
 import { distanceM, walkMin } from '../geo.ts';
@@ -14,8 +15,9 @@ import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Card, Chip, ErrorText, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
+import { Button, Card, ErrorText, ICONS, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT } from '../hooks/motion.ts';
+import { haptic } from '../haptics.ts';
 
 export default function ParkedScreen() {
   const now = useNow();
@@ -274,19 +276,53 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
       <View style={s.rowBetween}>
         <View style={{ flex: 1 }}>
           <T bold>Still parked? reminder</T>
-          <T size="sm" color={colors.textMuted}>{!at ? 'Too late for a reminder' : on ? `We'll remind you at ${formatUntil(at, now)}, ${lead} min before.` : blocked ? 'Off: notifications are blocked for Thesi.' : `Off. Turn on for a nudge at ${formatUntil(at, now)}.`}</T>
+          <T size="sm" color={colors.textMuted}>{!at ? 'Too late for a reminder' : on ? `At ${formatUntil(at, now)}` : blocked ? 'Off: notifications are blocked for Thesi.' : `Off. Turn on for a nudge at ${formatUntil(at, now)}.`}</T>
         </View>
         <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Still parked? reminder"
           trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
       </View>
-      {!!at && (
-        <View style={s.leads} accessibilityLabel="Remind me before the end">
-          {LEADS.map((m) => <Chip key={m} label={`${m}m`} selected={m === lead} onPress={() => pick(m)} style={s.lead} />)}
-        </View>
-      )}
+      {on && !!at && <LeadWheel value={lead} onPick={pick} />}
       {error && <ErrorText>{error}</ErrorText>}
       {blocked && !on && !!at && <Button kind="secondary" label="Open Settings" onPress={() => Linking.openSettings()} />}
     </Card>
+  );
+}
+
+const ROW = 32; // wheel row height; three rows show, the middle one is the pick
+
+/** Scroll-snap dial like a timer app's: the centred value is the pick, neighbours fade. Saves when the scroll settles. */
+function LeadWheel({ value, onPick }: { value: number; onPick: (m: number) => void }) {
+  const ref = useRef<ScrollViewInstance>(null);
+  const [idx, setIdx] = useState(Math.max(0, LEADS.indexOf(value)));
+  const at = (y: number) => Math.min(LEADS.length - 1, Math.max(0, Math.round(y / ROW)));
+  const settle = (y: number) => { const i = at(y); setIdx(i); if (LEADS[i] !== value) onPick(LEADS[i]); };
+  const step = (d: number) => {
+    const i = Math.min(LEADS.length - 1, Math.max(0, idx + d));
+    ref.current?.scrollTo({ y: i * ROW, animated: true }); setIdx(i); haptic.select(); onPick(LEADS[i]);
+  };
+  return (
+    <View style={s.wheelRow} accessible accessibilityRole="adjustable" accessibilityLabel="Remind me before the end"
+      accessibilityValue={{ text: `${LEADS[idx]} minutes before` }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}>
+      <View style={s.wheel}>
+        <View pointerEvents="none" style={s.wheelBand} />
+        <ScrollView ref={ref} nestedScrollEnabled showsVerticalScrollIndicator={false} snapToInterval={ROW} decelerationRate="fast"
+          contentOffset={{ x: 0, y: idx * ROW }} scrollEventThrottle={16}
+          onScroll={(e) => { const i = at(e.nativeEvent.contentOffset.y); if (i !== idx) { setIdx(i); haptic.select(); } }}
+          onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.y)}
+          onScrollEndDrag={(e) => { const y = e.nativeEvent.contentOffset.y; if (!e.nativeEvent.velocity?.y) settle(y); }}
+          contentContainerStyle={{ paddingVertical: ROW }}>
+          {LEADS.map((m, i) => (
+            <View key={m} style={s.wheelItem}>
+              <T size={i === idx ? 'lg' : 'sm'} heavy={i === idx} bold color={i === idx ? colors.text : colors.textMuted}
+                style={{ opacity: i === idx ? 1 : Math.abs(i - idx) === 1 ? 0.5 : 0.2 }}>{String(m)}</T>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+      <T bold color={colors.textMuted}>min before</T>
+    </View>
   );
 }
 
@@ -307,18 +343,22 @@ function CarCard({ parked }: { parked: Parked }) {
 
   return (
     <Card>
-      <T bold>Your car</T>
+      <View>
+        <T bold>Your car</T>
+        <T size="sm" color={colors.textMuted}>{`${mins ? `${mins} min walk • ` : ''}Parked ${formatUntil(new Date(parked.at))}`}</T>
+      </View>
       {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of where you parked" />}
-      <T size="sm" color={colors.textMuted}>{`Saved on this phone only • ${formatUntil(new Date(parked.at))}${mins ? ` • ${mins} min walk` : ''}`}</T>
       {error && <ErrorText>{error}</ErrorText>}
       <View style={s.linkRow}>
-        {[[parked.photo ? 'Retake photo' : 'Add photo', photo], ['Walk back', () => openDirections(parked, 'walk')]].map(([label, fn]) => (
-          <Pressable key={label as string} accessibilityRole="button" accessibilityLabel={label as string} onPress={fn as () => void}
+        {([[parked.photo ? 'Retake photo' : 'Add photo', 'camera', photo], ['Walk back', 'walk', () => openDirections(parked, 'walk')]] as const).map(([label, icon, fn]) => (
+          <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={fn}
             style={({ pressed }) => [s.link, pressed && { opacity: 0.6 }]}>
-            <T bold color={colors.accentInk}>{label as string}</T>
+            <SymbolView name={ICONS[icon]} size={20} tintColor={colors.accentInk} />
+            <T bold color={colors.accentInk}>{label}</T>
           </Pressable>
         ))}
       </View>
+      <T size="sm" color={colors.textMuted}>Saved on this phone only.</T>
     </Card>
   );
 }
@@ -328,9 +368,11 @@ const ACT_KEY = 'lastNotificationAct';
 const s = StyleSheet.create({
   // Car-card actions: plain text links, so I've left > Add 30 min > these.
   linkRow: { flexDirection: 'row', gap: space(3) },
-  link: { minHeight: 44, justifyContent: 'center' },
-  leads: { flexDirection: 'row', gap: space(1) },
-  lead: { flex: 1, minHeight: 44 },
+  link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  wheelRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
+  wheel: { width: 88, height: ROW * 3 },
+  wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
+  wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, backgroundColor: colors.sunken },
   hero: { marginHorizontal: space(2), paddingVertical: space(2.5), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(1) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
   ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(1) },

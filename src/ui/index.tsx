@@ -227,6 +227,8 @@ export const ICONS = {
   coins: sym('dollarsign.circle', 'monetization_on'),
   card: sym('creditcard', 'credit_card'),
   train: sym('tram.fill', 'train'),
+  camera: sym('camera', 'photo_camera'),
+  walk: sym('figure.walk', 'directions_walk'),
   street: sym('signpost.right', 'signpost'),
 };
 
