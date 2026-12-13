@@ -355,7 +355,8 @@ export default function MapScreen() {
       {/* The whole row moves (not just the buttons): Android drops taps outside a parent's bounds. */}
       {/* Stays up in list view too (Post is the only way in); the sheet covers it while a spot is selected. */}
       {/* Never swap `lift` for a static 0: with the native driver Android keeps the old offset (Post floated mid-list). */}
-      <Animated.View style={[s.bottom, { transform: [{ translateY: lift }] }]} pointerEvents="box-none">
+      {/* Hidden (not unmounted, see above) while the filter panel is open: one thing on screen at a time. */}
+      <Animated.View style={[s.bottom, { transform: [{ translateY: lift }], opacity: panelShown ? 0 : 1 }]} pointerEvents={panelShown ? 'none' : 'box-none'}>
         {!legendSeen && !spot && !listOpen && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           <View style={s.side} />
@@ -463,7 +464,7 @@ const s = StyleSheet.create({
   panelFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
   fading: { gap: space(1), alignItems: 'flex-start' },
   panel: {
-    alignSelf: 'stretch', gap: space(1.5), backgroundColor: colors.float, padding: space(2), borderRadius: radius.card,
+    alignSelf: 'stretch', gap: space(1), backgroundColor: colors.float, padding: space(1.5), borderRadius: radius.card,
   },
   clear: { width: 44, height: 44, backgroundColor: colors.float, borderRadius: radius.pill },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
