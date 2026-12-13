@@ -49,6 +49,8 @@ export function freeState(s: Card, canPark: boolean, now: Date): Free {
     const report = { at: new Date(s.fullness.at), n: s.fullness.n ?? 1 }
     return { tone: r.tone, label, count: null, capacity, soonAt, report }
   }
+  // A car park's logged stays say little about how full it is (most drivers never log): unknown until someone reports.
+  if (s.kind === 'car_park') return { tone: 'free', label: '? full', count: null, capacity, soonAt: null }
   const count = Math.max(0, capacity - s.occupied)
   if (count > 0) return { tone: 'free', label: `~${count} free`, count, capacity, soonAt }
   if (soonAt) return { tone: 'soon', label: soonAt > now ? `Free ${formatUntil(soonAt, now)}` : 'Free soon', count, capacity, soonAt }

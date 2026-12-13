@@ -14,7 +14,7 @@ test('freeState: counts, full, freeing soon, car-park reports, can\'t park', () 
   assert.equal(freeState({ ...kerb, occupied: 6, next_free_at: '2026-12-11T02:45:00Z' }, true, now).label, 'Free soon')
   const park = { ...kerb, kind: 'car_park' as const, fullness: { level: 2, at: '2026-12-11T02:00:00Z' } }
   assert.deepEqual([freeState(park, true, now).tone, freeState(park, true, now).label], ['soon', 'Nearly full'])
-  assert.equal(freeState({ ...park, fullness: null }, true, now).label, '~3 free') // no report: stay count
+  assert.equal(freeState({ ...park, fullness: null }, true, now).label, '? full') // no report: unknown, not a guess from stays
   assert.equal(freeState(kerb, false, now).tone, 'no')
   const reported = freeState({ ...kerb, fullness: { level: 3, at: '2026-12-11T02:55:00Z', n: 2 } }, true, now)
   assert.deepEqual([reported.tone, reported.label, reported.count, reported.report?.n], ['full', 'Full', null, 2]) // kerb report beats the stay count
