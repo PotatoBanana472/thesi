@@ -196,13 +196,25 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
   const [stay] = useState(() => duration(until, now));
   const [pop] = useState(() => new Animated.Value(0));
   const [gone, setGone] = useState(false);
+  const photo = useParked()?.photo;
+  const [ask] = useState(!photo); // no photo yet: ask for one, and hold the card long enough to tap it (2.6 s is not)
+  const [error, setError] = useState<string | null>(null);
+  const snap = async () => {
+    setError(null);
+    try {
+      const uri = await takePhoto();
+      if (uri) await setParkedPhoto(uri);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
   useEffect(() => {
     let alive = true;
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (!alive) return;
       const show = reduce ? Animated.timing(pop, { toValue: 1, duration: 0, useNativeDriver: true })
         : Animated.spring(pop, { toValue: 1, friction: 7, tension: 120, useNativeDriver: true });
-      Animated.sequence([show, Animated.delay(2600), Animated.timing(pop, { toValue: 0, duration: 180, easing: EASE_OUT, useNativeDriver: true })])
+      Animated.sequence([show, Animated.delay(ask ? 7000 : 2600), Animated.timing(pop, { toValue: 0, duration: 180, easing: EASE_OUT, useNativeDriver: true })])
         .start(({ finished }) => {
           if (!finished || !alive) return;
           if (!reduce) LayoutAnimation.easeInEaseOut(); // slide the page up instead of snapping 260 px
@@ -210,13 +222,21 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
         });
     });
     return () => { alive = false; };
-  }, [pop]);
+  }, [pop, ask]);
   if (gone) return null;
   return (
     <Animated.View accessibilityRole="alert" accessibilityLiveRegion="polite"
       style={[s.party, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
       <T size="lg" bold color={colors.onHighlight} style={{ textAlign: 'center' }}>{`Parked! Enjoy your ${stay}.`}</T>
       {at && <T size="sm" bold color={colors.onHighlight} style={{ textAlign: 'center' }}>{`We'll nudge you at ${formatUntil(at, now)}`}</T>}
+      {ask && !photo && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Add a photo so you can find your car" onPress={snap}
+          style={({ pressed }) => [s.snap, pressed && { opacity: 0.6 }]}>
+          <SymbolView name={ICONS.camera} size={20} tintColor={colors.onHighlight} />
+          <T bold color={colors.onHighlight}>Add a photo so you can find it</T>
+        </Pressable>
+      )}
+      {!!error && <T size="sm" bold color={colors.onHighlight} style={{ textAlign: 'center' }}>{error}</T>}
     </Animated.View>
   );
 }
@@ -483,6 +503,7 @@ const s = StyleSheet.create({
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, backgroundColor: colors.sunken },
   hero: { flexGrow: 1, justifyContent: 'center', marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
+  snap: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(1) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
   ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(0.5) },
   ring: { position: 'absolute', top: 0, left: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: STROKE },
