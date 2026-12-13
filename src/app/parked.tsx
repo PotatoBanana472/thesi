@@ -301,8 +301,8 @@ function CarCard({ parked }: { parked: Parked }) {
       <T size="sm" color={colors.textMuted}>{`Saved on this phone only • ${formatUntil(new Date(parked.at))}${mins ? ` • ${mins} min walk` : ''}`}</T>
       {error && <ErrorText>{error}</ErrorText>}
       <View style={s.wrapRow}>
-        <Button kind="secondary" label={parked.photo ? 'Retake photo' : 'Add photo'} onPress={photo} style={s.wrapBtn} />
-        <Button label="Walk back" style={s.wrapBtn}
+        <Button kind="secondary" small label={parked.photo ? 'Retake photo' : 'Add photo'} onPress={photo} style={[s.wrapBtn, s.quiet]} />
+        <Button kind="secondary" small label="Walk back" style={[s.wrapBtn, s.quiet]}
           onPress={() => openDirections(parked, 'walk')} />
       </View>
     </Card>
@@ -312,6 +312,8 @@ function CarCard({ parked }: { parked: Parked }) {
 const ACT_KEY = 'lastNotificationAct';
 
 const s = StyleSheet.create({
+  // Car-card actions: smaller, muted outline, so the single yellow I've left stays the one primary on screen.
+  quiet: { borderColor: colors.textMuted },
   hero: { marginHorizontal: space(2), paddingVertical: space(2.5), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(1) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
   ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(1) },
