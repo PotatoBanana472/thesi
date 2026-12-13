@@ -94,10 +94,15 @@ export default function ParkedScreen() {
                 notes={stayNotes(active.spot.rules, new Date(active.ci.started_at), active.until, now, regionAt(active.spot))} />
               {fresh && <Celebrate until={active.until} now={now} />}
               {metered && !over && <PayCard app={active.spot.pay_app} zone={active.spot.pay_zone} from={v.canPark && !v.metered ? v.meterFrom : null} now={now} />}
-              {!over && <Reminder until={active.until} label={active.spot.label} now={now} />}
             </>
           )}
-          {parked && <CarCard parked={parked} />}
+          {((active && !over) || parked) && (
+            <Card>
+              {active && !over && <Reminder until={active.until} label={active.spot.label} now={now} />}
+              {active && !over && parked && <View style={s.divider} />}
+              {parked && <CarCard parked={parked} />}
+            </Card>
+          )}
           {active && !done ? (
             <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
               {(checkOut.error || extendError) && <ErrorText>{checkOut.error ?? extendError}</ErrorText>}
@@ -275,7 +280,7 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
   }
 
   return (
-    <Card style={{ paddingVertical: space(0.75) }}>
+    <View style={{ gap: space(1) }}>
       <View style={s.rowBetween}>
         <View style={{ flex: 1 }}>
           <T bold>Still parked?</T>
@@ -287,7 +292,7 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
       </View>
       {error && <ErrorText>{error}</ErrorText>}
       {blocked && !on && !!at && <Button kind="secondary" label="Open Settings" onPress={() => Linking.openSettings()} />}
-    </Card>
+    </View>
   );
 }
 
@@ -345,7 +350,7 @@ function CarCard({ parked }: { parked: Parked }) {
   }
 
   return (
-    <Card>
+    <View style={{ gap: space(1) }}>
       <View>
         <T bold>Your car</T>
         <T size="sm" color={colors.textMuted}>{`${mins ? `${mins} min walk • ` : ''}Parked ${formatUntil(new Date(parked.at))}`}</T>
@@ -362,7 +367,7 @@ function CarCard({ parked }: { parked: Parked }) {
         ))}
       </View>
       <T size="sm" color={colors.textMuted} style={{ marginTop: -space(0.5) }}>Saved on this phone only.</T>
-    </Card>
+    </View>
   );
 }
 
@@ -370,6 +375,7 @@ const ACT_KEY = 'lastNotificationAct';
 
 const s = StyleSheet.create({
   // Car-card actions: plain text links, so I've left > Add 30 min > these.
+  divider: { height: 1, backgroundColor: colors.line },
   linkRow: { flexDirection: 'row', gap: space(3) },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1) },
   wheelRow: { alignItems: 'center' },
