@@ -564,7 +564,7 @@ const s = StyleSheet.create({
   swatch: { minWidth: 112, paddingHorizontal: space(1.5), paddingVertical: space(0.5), backgroundColor: PAINT.ink, borderRadius: radius.pill, borderWidth: 2, borderBottomWidth: 5, alignItems: 'center' },
   toast: { alignSelf: 'stretch', backgroundColor: colors.float, padding: space(1.5), borderRadius: radius.card },
   link: { minHeight: 44, justifyContent: 'center', marginRight: 'auto' },
-  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), backgroundColor: colors.parked },
+  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: space(2) },

@@ -183,7 +183,7 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, 
 ## Do's and Don'ts
 
 **Do**
-- Use the radius tokens in `src/theme.ts`: plates 0, chrome 4/8/12/16, `pill` for genuinely round things (user dot, stay ring).
+- Use the radius tokens in `src/theme.ts`: plates 0, chrome 4/8/12/16, `pill` for genuinely round things (user dot, stay ring) and capsule status pills on the map (the Parked pill).
 - On the spot sheet, the tone (free green, soon yellow, no red) paints a 4 dp stripe on the sheet's top edge and tints the count block.
 - Show counts as "~N" and say they come from logged stays.
 - Check text contrast on the actual fill, light and dark.
