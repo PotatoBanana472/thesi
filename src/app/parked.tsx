@@ -16,7 +16,7 @@ import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Card, ErrorText, ICONS, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
+import { Button, Card, Chip, ErrorText, ICONS, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT } from '../hooks/motion.ts';
 import { haptic } from '../haptics.ts';
 
@@ -43,9 +43,13 @@ export default function ParkedScreen() {
   const signAtStart = active && evaluate(active.spot.rules, new Date(active.ci.started_at), regionAt(active.spot));
   const noMore = !!active && !!signAtStart && extendBy(new Date(active.ci.expires_at), signAtStart.canPark ? signAtStart.until : null, now) === 0;
 
-  const addTime = () => {
+  // Add time offers 15 min / 30 min / 1 h, each capped by the sign (a cap shorter than a choice becomes its own choice).
+  const [adding, setAdding] = useState(false);
+  const addOptions = !active || !signAtStart ? [] : [...new Set([15, 30, 60].map((w) => extendBy(new Date(active.ci.expires_at), signAtStart.canPark ? signAtStart.until : null, now, w)).filter(Boolean))];
+  const addTime = (want = 30) => {
     if (!active) return;
-    extend.run(active.ci, active.spot).then(() => setExtendError(null), (e) => setExtendError(errorText(e)));
+    setAdding(false);
+    extend.run(active.ci, active.spot, want).then(() => setExtendError(null), (e) => setExtendError(errorText(e)));
   };
   // I've left waits 5 s with an Undo, so a slip next to Add 30 min doesn't end the stay. Leaving the screen meanwhile commits it.
   const [leaving, setLeaving] = useState(false);
@@ -114,10 +118,17 @@ export default function ParkedScreen() {
                   <Button kind="secondary" label="Undo" disabled={checkOut.busy} onPress={() => setLeaving(false)} />
                 </View>
               ) : (
+                <>
+                {adding && (
+                  <View style={s.leads} accessibilityLabel="Add how much time">
+                    {addOptions.map((m) => <Chip key={m} label={m % 60 === 0 ? `${m / 60} h` : `${m} min`} onPress={() => addTime(m)} style={s.addChip} />)}
+                  </View>
+                )}
                 <View style={s.wrapRow}>
-                  <Button kind="secondary" label="Add 30 min" loading={extend.busy} disabled={noMore} onPress={addTime} style={s.wrapBtn} />
+                  <Button kind="secondary" label={adding ? 'Close' : 'Add time'} loading={extend.busy} disabled={noMore} onPress={() => setAdding((a) => !a)} style={s.wrapBtn} />
                   <Button label="I've left" onPress={leave} style={s.wrapBtn} />
                 </View>
+                </>
               )}
               {noMore && !leaving && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>The sign allows no more time.</T>}
               <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>
@@ -378,6 +389,8 @@ const ACT_KEY = 'lastNotificationAct';
 const s = StyleSheet.create({
   // Car-card actions: plain text links, so I've left > Add 30 min > these.
   divider: { height: 1, backgroundColor: colors.line },
+  leads: { flexDirection: 'row', gap: space(1) },
+  addChip: { flex: 1, minHeight: 48 },
   linkRow: { flexDirection: 'row', gap: space(3) },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1) },
   wheelRow: { alignItems: 'center' },
