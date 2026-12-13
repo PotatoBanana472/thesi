@@ -263,13 +263,16 @@ export function duration(until: Date, now: Date = new Date()): string {
   return mins >= 60 ? `${Math.floor(mins / 60)}h${mins % 60 ? String(mins % 60).padStart(2, '0') : ''}` : `${mins}m`
 }
 
+/** "2-hour limit", "30-min limit": the sign's "2P" in words. */
+const limitText = (r: Rule) => (r.max_stay_min! % 60 === 0 ? `${r.max_stay_min! / 60}-hour limit` : `${r.max_stay_min}-min limit`)
+
 /** Hero copy: head "Until 15:40" / "No stopping", sub "1h52 • 2P limit" / "Until 18:30". */
 export function verdictText(v: Verdict, now: Date = new Date()): { head: string; sub: string } {
-  if (!v.canPark) return { head: TYPE_LABEL[v.because], sub: v.until ? `Until ${formatUntil(v.until, now)}` : 'All week' }
+  if (!v.canPark) return { head: TYPE_LABEL[v.because], sub: v.until ? `${TYPE_LABEL[v.because]} until ${formatUntil(v.until, now)}` : `${TYPE_LABEL[v.because]}, all week` }
   const meter = v.meterFrom ? `Meter from ${formatUntil(v.meterFrom, now)}` : ''
   if (!v.until) return { head: v.metered ? 'Meter, no time limit' : 'No time limit', sub: meter || 'Nothing on the sign for a week' }
   const r = v.limitedBy
-  const why = !r ? '' : BLOCKING.includes(r.type) ? `${TYPE_LABEL[r.type]} from ${formatUntil(v.until, now)}` : `${stayLabel(r)} limit`
+  const why = !r ? '' : BLOCKING.includes(r.type) ? `${TYPE_LABEL[r.type]} from ${formatUntil(v.until, now)}` : limitText(r)
   return { head: `Until ${formatUntil(v.until, now)}`, sub: [duration(v.until, now), meter, why].filter(Boolean).join(' • ') }
 }
 

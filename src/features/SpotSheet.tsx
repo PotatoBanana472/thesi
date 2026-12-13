@@ -48,7 +48,6 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   if (spot.id !== sheetSpot) { setSheetSpot(spot.id); setAsking(false); }
   const f = freeState(spot, verdict.canPark, now);
   const stays = staysFor(verdict, now);
-  const rule = verdictRule(verdict, spot.rules, now, regionAt(spot));
   const price = meterPrice(spot, now);
   const meta = [
     spot.kind === 'car_park' ? 'Car park' : 'Kerb',
@@ -59,6 +58,9 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
 
   return (
     <View style={[shared.sheet, { paddingBottom: bottom + space(2), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
+      {/* The answer first: park or not, and until when. Street and count come after. */}
+      <VerdictRow spot={spot} verdict={verdict} now={now} />
+
       <View style={s.name}>
         <Pressable accessibilityRole="button" accessibilityHint="Opens the signs and details for this spot" onPress={onRules}
           style={({ pressed }) => [s.nameTap, pressedStyle(pressed)]}>
@@ -78,17 +80,8 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
       {/* keyed: a new pin must not inherit the last spot's "Thanks" or error */}
       {verdict.canPark && near && <HereNow key={spot.id} spot={spot} locate={locate} />}
 
-      <View style={s.signLine}>
-        <SignGlyph rule={rule} />
-        <View style={{ flex: 1 }}>
-          <T size="lg" bold color={verdictInk(verdict.canPark).ink}>{verdictHead(verdict, now)}</T>
-          <T size="sm" color={colors.textMuted}>{verdictText(verdict, now).sub}</T>
-          {/* When a driver last said it's right. The full sign text is one tap away (the name row opens it); the glyph shows its gist. */}
-          {spot.last_confirmed_at && (
-            <T size="sm" color={colors.textMuted}>{confirmedLabel(new Date(spot.last_confirmed_at), now)}</T>
-          )}
-        </View>
-      </View>
+      {/* When a driver last said it's right. The full sign text is one tap away (the name row opens it). */}
+      {spot.last_confirmed_at && <T size="sm" color={colors.textMuted}>{confirmedLabel(new Date(spot.last_confirmed_at), now)}</T>}
 
       {error && <ErrorText>{error}</ErrorText>}
       {asking ? (
@@ -143,7 +136,7 @@ export function StayPicker({ stays, now, onPick, onCancel }: { stays: number[]; 
 export function FreeCount({ f, verdict, now }: { f: Free; verdict: Verdict; now: Date }) {
   const ink = toneInk(f);
   const big = f.tone === 'no' ? null : f.count !== null && f.count > 0 ? `~${f.count}` : null;
-  const word = f.tone === 'no' ? verdictHead(verdict, now) : big ? 'free' : f.label;
+  const word = f.tone === 'no' ? verdictText(verdict, now).head : big ? 'free' : f.label;
   const taken = f.count === null ? null : f.capacity - f.count;
   return (
     <View style={[s.countBlock, { backgroundColor: toneTint(f) }]} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : word}>
@@ -176,14 +169,15 @@ export function FreeCount({ f, verdict, now }: { f: Free; verdict: Verdict; now:
 
 /** Sign glyph + tinted verdict plate: the top of the spot screen. */
 export function VerdictRow({ spot, verdict, now }: { spot: SpotCard; verdict: Verdict; now: Date }) {
+  const unknown = spot.rules.length === 0; // nothing on file: neutral, never a green "park here"
   const { sub } = verdictText(verdict, now);
-  const tone = verdictInk(verdict.canPark);
+  const tone = unknown ? { bg: colors.sunken, edge: colors.line, ink: colors.text, muted: colors.textMuted } : verdictInk(verdict.canPark);
   return (
     <View style={s.top}>
       <SignGlyph rule={verdictRule(verdict, spot.rules, now, regionAt(spot))} />
       <View style={[s.verdict, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
-        <T size="lg" bold color={tone.ink}>{verdictHead(verdict, now)}</T>
-        <T color={tone.muted}>{sub}</T>
+        <T size="lg" bold color={tone.ink}>{unknown ? 'No sign on file' : verdictHead(verdict, now)}</T>
+        <T color={tone.muted}>{unknown ? "We don't have the sign for this spot. Check it yourself." : sub}</T>
       </View>
     </View>
   );
@@ -196,7 +190,6 @@ const s = StyleSheet.create({
   stays: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(1), rowGap: space(0.5) },
   name: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
   nameTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
-  signLine: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), borderTopWidth: rule, borderTopColor: colors.line, paddingTop: space(1.5) },
   countBlock: { gap: space(1), borderRadius: radius.control, padding: space(1.5) },
   countRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(1), flexWrap: 'wrap' },
   count: { fontSize: font.count, lineHeight: font.count, letterSpacing: -2.5 },

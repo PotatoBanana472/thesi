@@ -191,8 +191,11 @@ export const fineprint = (canPark: boolean, source: string) =>
   `${canPark ? 'Reminder 10 min before you must move • ' : ''}${source}, may be out of date. Check the sign.`;
 
 /** Verdict headline on the sheet and spot detail; lists keep the short verdictText head. */
-export const verdictHead = (v: Verdict, now: Date) =>
-  v.canPark && v.until ? `Park until ${formatUntil(v.until, now)}` : verdictText(v, now).head;
+export const verdictHead = (v: Verdict, now: Date) => {
+  if (!v.canPark) return "Don't park here";
+  const go = v.metered ? 'Pay to park' : 'Park here';
+  return v.until ? `${go} until ${formatUntil(v.until, now)}` : `${go}, no time limit`;
+};
 
 /** Verdict card drawn as a sign plate: white with a green edge when you can park, red when you can't (red = can't park). */
 export const verdictInk = (canPark: boolean) => canPark
