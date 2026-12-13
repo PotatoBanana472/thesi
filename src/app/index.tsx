@@ -352,9 +352,9 @@ export default function MapScreen() {
                 placeholder="HH:MM"
                 placeholderTextColor={colors.textMuted}
                 keyboardType="number-pad"
-                maxLength={5}
+                maxLength={typed === null ? undefined : 5}
                 selectTextOnFocus
-                accessibilityLabel="Arrival time, 24 hour"
+                accessibilityLabel="Arrival time"
                 style={[s.input, s.time, arrive && { color: colors.accentInk }]}
               />
               <IconButton icon="plus" label="15 minutes later" onPress={() => setArrive(stepArrival(arrive, now, 1))} />
