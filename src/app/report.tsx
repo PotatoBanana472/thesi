@@ -1,6 +1,7 @@
 // Report a spot (and optionally block whoever posted it).
-import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Animated, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
+import { useSwapFade } from '../hooks/motion.ts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { errorText } from '../features/actions.ts';
 import { useBlock, useReport, type ReportReason } from '../queries.ts';
@@ -28,15 +29,19 @@ export default function ReportScreen() {
     ]);
   }
 
+  // The form closes the keyboard and the sent state eases in: the swap was a hard cut with the keyboard dropping under it.
+  const sentFade = useSwapFade(report.isSuccess, 0);
+  useEffect(() => { if (report.isSuccess) Keyboard.dismiss(); }, [report.isSuccess]);
+
   if (report.isSuccess) {
     return (
-      <View style={{ flex: 1 }}>
+      <Animated.View style={{ flex: 1, opacity: sentFade }}>
         <Header onBack={() => router.back()} close title="Report" />
         <View style={{ flex: 1, padding: space(2) }}>
           <T>{"Thanks. We'll review it."}</T>
         </View>
         <Footer><Button label="Done" onPress={() => router.back()} /></Footer>
-      </View>
+      </Animated.View>
     );
   }
 

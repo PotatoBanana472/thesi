@@ -1,7 +1,8 @@
 // Bottom sheet for the selected pin: roughly how many spaces are free, when more free up, the sign, and Log my park.
 // VerdictRow is shared with the spot screen.
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { useSwapFade } from '../hooks/motion.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { notificationStatus } from '../hooks/useNotifications.ts';
@@ -44,6 +45,7 @@ const stayLabel = (m: number, now: Date) =>
 export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn, onClose, checkingIn, error }: Props) {
   const bottom = useSafeAreaInsets().bottom;
   const [asking, setAsking] = useState(false);
+  const swap = useSwapFade(spot.id, 0.6);  // a new pin swaps the text in place: ease it in, no hard cut
   const [sheetSpot, setSheetSpot] = useState(spot.id); // a new pin closes the stay picker
   if (spot.id !== sheetSpot) { setSheetSpot(spot.id); setAsking(false); }
   const f = freeState(spot, verdict.canPark, now);
@@ -59,7 +61,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const near = here !== null && distanceM(here, spot) < 200; // only someone at the kerb can say it's full
 
   return (
-    <View style={[shared.sheet, { paddingBottom: bottom + space(2), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
+    <Animated.View style={[shared.sheet, { opacity: swap, paddingBottom: bottom + space(2), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
       {/* The answer first: park or not, and until when. Street and count come after. */}
       <VerdictRow spot={spot} verdict={verdict} now={now} />
 
@@ -96,7 +98,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
       )}
       {/* Fix path ("Wrong?") and the reminder note live on the detail screen, one tap away via the name. */}
       <Disclaimer text={`${spotSource(spot)}. Counts are estimates. Check the sign.`} />
-    </View>
+    </Animated.View>
   );
 }
 

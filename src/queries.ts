@@ -124,9 +124,12 @@ export function useStreetSearch(q: string, near: { lat: number; lng: number }) {
 }
 
 export function useSpot(id: number) {
+  const client = useQueryClient();
   return useQuery({
     queryKey: ['spot', id],
     enabled: id > 0,
+    // Opened from the map or a list: show that card at once (no spinner, no pop-in); the fetch refines it.
+    placeholderData: () => client.getQueriesData<SpotCard[]>({ queryKey: ['spots'] }).flatMap(([, d]) => d ?? []).find((sp) => sp.id === id),
     queryFn: async () => SpotCardSchema.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id }))),
   });
 }

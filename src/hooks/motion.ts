@@ -1,5 +1,5 @@
 // Shared motion: reduced-motion setting and enter/exit presence. RN Animated + native driver (no Reanimated: that needs a rebuild).
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing } from 'react-native';
 
 /** Strong ease-out: starts fast, so the UI answers at once. Used for enter and exit. */
@@ -29,4 +29,19 @@ export function usePresence(show: boolean, inMs = 200, outMs = 150) {
     return () => a.stop();
   }, [show, v, inMs, outMs]);
   return { v, mounted };
+}
+
+/** Opacity that dips to `from` and eases back to 1 whenever `key` changes (not on mount): content swapped in place reads as one change, not a hard cut. */
+export function useSwapFade(key: unknown, from = 0.3, ms = 180) {
+  const reduce = useReducedMotion();
+  const [v] = useState(() => new Animated.Value(1));
+  const last = useRef(key);
+  useLayoutEffect(() => { // before paint: no frame of the new content at full opacity
+    if (last.current === key) return;
+    last.current = key;
+    if (reduce) return;
+    v.setValue(from);
+    Animated.timing(v, { toValue: 1, duration: ms, easing: EASE_OUT, useNativeDriver: true }).start();
+  }, [key, reduce, v, from, ms]);
+  return v;
 }
