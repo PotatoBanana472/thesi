@@ -9,7 +9,7 @@ import { colors, radius, space, themePref } from '../theme.ts';
 import { isClock24 } from '../rules.ts';
 
 import { SymbolView } from 'expo-symbols';
-import { Button, Card, Chip, ErrorText, Disclaimer, Header, ICONS, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
+import { Button, Card, Chip, ErrorText, Disclaimer, Footer, Header, ICONS, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
 
 // Public app address (not personal).
 const FEEDBACK_EMAIL = 'thesi.parking.app@gmail.com';
@@ -73,8 +73,8 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Header onBack={() => router.back()} title="Menu" />
-      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
-        <Card>
+      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(1) }}>
+        <Card style={{ gap: 0 }}>
           <Row label="Where I parked" onPress={() => router.push('/parked')} />
           <Row label="Saved spots" onPress={() => router.push('/saved')} />
           <Row label="Send feedback" onPress={() => Linking.openURL(FEEDBACK_URL).catch(() => setError(`Couldn't open your email app. Write to ${FEEDBACK_EMAIL}.`))} />
@@ -82,46 +82,51 @@ export default function SettingsScreen() {
           <Row label="Privacy policy" onPress={() => Linking.openURL(new URL('privacy/', process.env.EXPO_PUBLIC_SHARE_BASE_URL).href).catch(() => setError("Couldn't open the privacy policy."))} />
         </Card>
         <Card>
-          <T bold>Appearance</T>
-          <View style={{ flexDirection: 'row', gap: space(1) }}>
+          <View style={s.pref}>
+            <T bold style={s.prefLabel}>Theme</T>
             {APPEARANCE.map((o) => <Chip key={o.label} label={o.label} selected={o.value === themePref} onPress={() => setAppearance(o.value)} />)}
           </View>
-          <T bold>Time</T>
-          <View style={{ flexDirection: 'row', gap: space(1) }}>
+          <View style={s.pref}>
+            <T bold style={s.prefLabel}>Clock</T>
             <Chip label="12-hour" selected={!clock24} onPress={() => setClock(false)} />
             <Chip label="24-hour" selected={clock24} onPress={() => setClock(true)} />
           </View>
         </Card>
-        <Card>
-          {session ? (
-            <>
-              {stats && (
-                <T bold>{stats.reports === 0 ? 'No reports yet. Tap a street to say how full it is.'
-                  : `Your reports: ${stats.reports} · ${stats.confirmed} confirmed by other drivers`}</T>
-              )}
-              <T size="sm" color={colors.textMuted}>{`Signed in${session.user.email ? ` as ${session.user.email}` : ''}`}</T>
-              <Button kind="secondary" label="Sign out" loading={busy} onPress={() => run(signOut)} />
-              <Button kind="secondary" label="Delete account" disabled={busy} onPress={confirmDelete} />
-            </>
-          ) : (
-            <>
-              <T size="sm" color={colors.textMuted}>Park, set reminders and browse without an account. Sign in to post, vote and save.</T>
-              <Button label="Sign in" onPress={() => router.push('/sign-in')} />
-            </>
-          )}
-          {error && <ErrorText>{error}</ErrorText>}
-        </Card>
         <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
-          <Disclaimer text="No account needed to look or park. No fees, no ads." />
           <Disclaimer text="Spots come from council open data and other drivers. They may be wrong or out of date. Always check the sign." />
           <Disclaimer text={OPEN_DATA_CREDIT} />
         </View>
       </ScrollView>
+      <Footer>
+        {session ? (
+          <>
+            {stats && (
+              <T bold>{stats.reports === 0 ? 'No reports yet. Tap a street to say how full it is.'
+                : `Your reports: ${stats.reports} · ${stats.confirmed} confirmed by other drivers`}</T>
+            )}
+            <T size="sm" color={colors.textMuted}>{`Signed in${session.user.email ? ` as ${session.user.email}` : ''}`}</T>
+            {error && <ErrorText>{error}</ErrorText>}
+            <View style={s.btns}>
+              <Button kind="secondary" label="Sign out" loading={busy} onPress={() => run(signOut)} style={{ flex: 1 }} />
+              <Button kind="secondary" label="Delete account" disabled={busy} onPress={confirmDelete} style={{ flex: 1 }} />
+            </View>
+          </>
+        ) : (
+          <>
+            <T size="sm" color={colors.textMuted}>Park, set reminders and browse without an account. Sign in to post, vote and save.</T>
+            {error && <ErrorText>{error}</ErrorText>}
+            <Button label="Sign in" onPress={() => router.push('/sign-in')} />
+          </>
+        )}
+      </Footer>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   // Inset tint with soft corners: a full-bleed square looked like a glitch.
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
+  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
+  pref: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  prefLabel: { width: space(8) },
+  btns: { flexDirection: 'row', gap: space(1) },
 });

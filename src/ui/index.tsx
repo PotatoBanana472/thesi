@@ -291,6 +291,12 @@ export function Header({ onBack, close, title, right }: { onBack: () => void; cl
   );
 }
 
+/** Pinned bottom block for a screen's actions: primary last, 8 dp gaps, clear of the gesture bar. `row` puts buttons side by side (give each `style={{ flex: 1 }}`). */
+export function Footer({ children, row }: { children: ReactNode; row?: boolean }) {
+  const bottom = useSafeAreaInsets().bottom;
+  return <View style={[{ paddingHorizontal: space(2), paddingTop: space(1), paddingBottom: Math.max(space(2), bottom + space(1)), gap: space(1) }, row && { flexDirection: 'row' }]}>{children}</View>;
+}
+
 /** Inline error. Neutral ink, not red: red means can't park. Announced by screen readers. */
 export function ErrorText({ children }: { children: ReactNode }) {
   return (
