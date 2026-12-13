@@ -216,6 +216,10 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     if (!icon) return [];
     return [{ id: p.id, coordinates: toCoords(p), icon, anchor: { x: 0.5, y: 0.5 } }];
   }), [pins, shown]);
+  // Same for Apple: annotations carry the pin text ("1h52") on its colour; plain markers can't.
+  const annotations = useMemo(() => pins.map((p) => ({
+    id: p.id, coordinates: toCoords(p), text: p.label.toUpperCase(), textColor: p.text, backgroundColor: p.plate,
+  })), [pins]);
 
   // Any pin opens its sheet at once and pans to the middle of the map, above the sheet (as Google Maps does);
   // a stacked pin also zooms in one level so the spots behind it split apart.
@@ -281,13 +285,11 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         ref={apple}
         style={[{ flex: 1 }, style]}
         cameraPosition={camera}
-        // Annotations carry the pin text ("1h52") on its colour; plain markers can't.
-        annotations={pins.map((p) => ({
-          id: p.id, coordinates: toCoords(p), text: p.label.toUpperCase(), textColor: p.text, backgroundColor: p.plate,
-        }))}
+        annotations={annotations}
         onAnnotationClick={(a) => pinPress(a.id)}
         polylines={polylines}
-        onPolylineClick={(l) => pinPress(l.id)}        onCameraMove={onCameraMove}
+        onPolylineClick={(l) => pinPress(l.id)}
+        onCameraMove={onCameraMove}
         onMapClick={onMapClick}
         properties={{ isMyLocationEnabled: myLocation }}
         uiSettings={{ myLocationButtonEnabled: false, togglePitchEnabled: false, compassEnabled: false }}

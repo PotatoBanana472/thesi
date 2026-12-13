@@ -214,6 +214,7 @@ export default function MapScreen() {
     setQuery(p.title);
     setSearchError(null);
     Keyboard.dismiss();
+    setTouched(true);
     map.current?.moveTo({ lat: p.lat, lng: p.lng });
   }
 
@@ -225,10 +226,27 @@ export default function MapScreen() {
     try {
       const [hit] = await Location.geocodeAsync(`${q}, Melbourne VIC`);
       if (!hit) { setSearchError(`No match for "${q}".`); return; }
+      setTouched(true);
       map.current?.moveTo({ lat: hit.latitude, lng: hit.longitude });
     } catch {
       setSearchError("Couldn't search. Check your connection.");
     }
+  }
+
+  // First location fix: centre on the driver once, unless they've already moved the map or searched.
+  // Only near Melbourne (the one launch city): elsewhere an empty map would read as "no parking here".
+  const [touched, setTouched] = useState(false);
+  const centred = useRef(false);
+  useEffect(() => {
+    if (!coords || centred.current) return;
+    centred.current = true;
+    if (!touched && distanceM(MELBOURNE, coords) < 50_000) map.current?.moveTo(coords, 16);
+  }, [coords, touched]);
+
+  function onRegion(b: Bbox, c: LatLng) {
+    setBbox(b);
+    setCenter(c);
+    if (distanceM(MELBOURNE, c) > 50) setTouched(true); // moved off the launch view
   }
 
   async function onLocate() {
@@ -247,7 +265,7 @@ export default function MapScreen() {
         ref={map}
         pins={pins}
         showUser={!!coords}
-        onRegion={(b, c) => { setBbox(b); setCenter(c); }}
+        onRegion={onRegion}
         onMoving={onMoving}
         onPinPress={(id) => { haptic.select(); setFilterOpen(false); setSelected(Number(id)); }}
         onPress={() => { setFilterOpen(false); setSelected(null); }}
