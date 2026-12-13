@@ -11,7 +11,7 @@ import { cancelMoveCarReminder, hasMoveCarReminder, scheduleMoveCarReminder } fr
 import { useNow } from '../hooks/useNow.ts';
 import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.ts';
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
-import { duration, evaluate, formatUntil, regionAt, reminderAt } from '../rules.ts';
+import { duration, evaluate, formatUntil, regionAt, reminderAt, isPayApp, METER_PAY } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Card, ErrorText, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT } from '../hooks/motion.ts';
@@ -205,6 +205,12 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
 /** Metered now (or soon): Thesi doesn't take payment, so point to the apps that do.
  *  A bay takes one or the other and our data doesn't say which, so the copy points to the sign. App icons from their Play listings. */
 function PayCard({ app, zone, from, now }: { app: string | null; zone: string | null; from: Date | null; now: Date }) {
+  if (app && !isPayApp(app)) return (
+    <Card>
+      <T bold>Pay at the meter</T>
+      <T size="sm" color={colors.textMuted}>{from ? `Pay from ${formatUntil(from, now)}. ` : ''}{`Drivers say it takes ${METER_PAY[app as keyof typeof METER_PAY]}.`}</T>
+    </Card>
+  );
   if (app) return ( // council data or a driver says which app: one button straight to it (EasyPark opens at the zone)
     <Card>
       <T size="sm" color={colors.textMuted}>{from ? `Pay from ${formatUntil(from, now)}. ` : ''}{zone ? `Council meters here use ${app}, zone ${zone}. Thesi isn't affiliated with it.` : "Drivers say this spot uses this app. Thesi isn't affiliated with it."}</T>

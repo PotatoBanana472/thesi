@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { confirmedLabel, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stepArrival, verdictRule, verdictText, type Rule } from './rules.ts'
+import { confirmedLabel, isPayApp, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stepArrival, verdictRule, verdictText, type Rule } from './rules.ts'
 
 test('nextAt: typed time is its next occurrence; bad input is null', () => {
   const now = new Date(2026, 11, 12, 23, 0)
@@ -251,4 +251,12 @@ test('verdict glyph + ends label: free until a loading zone shows no red sign, a
   const t8 = AEDT('2026-11-30T08:00')
   assert.equal(verdictRule(evaluate([lz], t8), [lz], t8)?.type, 'loading')
   assert.equal(evaluate([lz], t8, 'VIC', ['loading']).canPark, true) // the Loading zones filter
+})
+
+test('isPayApp: apps open, meter-only values and empty do not', () => {
+  assert.equal(isPayApp('EasyPark'), true)
+  assert.equal(isPayApp('Coins'), false)
+  assert.equal(isPayApp('Card'), false)
+  assert.equal(isPayApp(null), false)
+  assert.equal(isPayApp(''), false)
 })

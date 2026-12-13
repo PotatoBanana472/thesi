@@ -111,6 +111,8 @@ export function Button({ label, icon, onPress, kind = 'primary', small, loading,
 const PAY = {
   EasyPark: { icon: require('../../assets/pay/easypark.jpg'), bg: '#FF7EAE', ink: '#57004E' },
   PayStay: { icon: require('../../assets/pay/paystay.png'), bg: '#00B03F', ink: '#FFFFFF' },
+  CellOPark: { icon: require('../../assets/pay/cellopark.png'), bg: '#FFE500', ink: '#3A0A00' },
+  PayByPhone: { icon: require('../../assets/pay/paybyphone.png'), bg: '#3FC523', ink: '#0B2600' },
 } as const;
 
 /** "Pay with EasyPark" in EasyPark's pink with its logo; unknown apps get the plain primary button. */
@@ -215,6 +217,8 @@ export const ICONS = {
   truck: sym('truck.box', 'local_shipping'),
   accessible: sym('figure.roll', 'accessible'),
   chevron: sym('chevron.right', 'chevron_right'),
+  coins: sym('dollarsign.circle', 'monetization_on'),
+  card: sym('creditcard', 'credit_card'),
 };
 
 /** 44 pt square tap target with a platform icon. */
@@ -302,15 +306,17 @@ export function Chip({ label, icon, selected, onPress, color = colors.text, floa
 
 /** One-of-many picker that stays one row until tapped: label, current value, then the options inline. Replaces a wall of chips. */
 export function Select<V extends string | number | null>({ label, value, options, onChange }: {
-  label: string; value: V; options: { value: V; label: string }[]; onChange: (v: V) => void;
+  label: string; value: V; options: { value: V; label: string; icon?: ReactNode }[]; onChange: (v: V) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const current = options.find((o) => o.value === value)?.label ?? '';
+  const picked = options.find((o) => o.value === value);
+  const current = picked?.label ?? '';
   return (
     <View>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)} style={({ pressed }) => [s.select, pressed && { backgroundColor: colors.accentTint }]}>
         <T bold style={{ flex: 1 }}>{label}</T>
+        {picked?.icon}
         <T color={colors.accentInk} bold>{current}</T>
         <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }} />
       </Pressable>
@@ -318,6 +324,7 @@ export function Select<V extends string | number | null>({ label, value, options
         <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityState={{ checked: o.value === value }}
           onPress={() => { haptic.select(); onChange(o.value); setOpen(false); }}
           style={({ pressed }) => [s.option, (pressed || o.value === value) && { backgroundColor: colors.accentTint }]}>
+          {o.icon}
           <T bold={o.value === value}>{o.label}</T>
         </Pressable>
       ))}</Appear>
@@ -327,8 +334,13 @@ export function Select<V extends string | number | null>({ label, value, options
 
 /** How the meter is paid: '' = coins or card at the meter, else an app name. */
 export function PayAppSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return <Select label="Pay with" value={value} onChange={onChange}
-    options={[{ value: '', label: 'Coins or card' }, ...PAY_APPS.map((a) => ({ value: a as string, label: a }))]} />;
+  const glyph = (...k: ('coins' | 'card')[]) => <View style={s.payGlyphs}>{k.map((i) => <SymbolView key={i} name={ICONS[i]} size={22} tintColor={colors.text} />)}</View>;
+  return <Select label="Pay with" value={value} onChange={onChange} options={[
+    { value: '', label: 'Coins or card', icon: glyph('coins', 'card') },
+    { value: 'Coins', label: 'Coins only', icon: glyph('coins') },
+    { value: 'Card', label: 'Card only', icon: glyph('card') },
+    ...PAY_APPS.map((a) => ({ value: a as string, label: a, icon: <Image source={PAY[a].icon} style={s.payIcon} accessible={false} /> })),
+  ]} />;
 }
 
 /** Loading spinner, error with retry, or empty message. Render children only when none apply. */
@@ -356,7 +368,8 @@ const s = StyleSheet.create({
   chip: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip, borderWidth: rule, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', gap: space(0.75), alignItems: 'center', justifyContent: 'center' },
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge, borderRadius: radius.chip },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
-  option: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.control },
+  payGlyphs: { flexDirection: 'row', gap: space(0.5), minWidth: 28 },
+  option: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), borderRadius: radius.control },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
   button: { minHeight: 56, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   small: { minHeight: 44 },
