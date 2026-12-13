@@ -1,20 +1,20 @@
 // Parked view: stay countdown, Add 30 min, Still parked? reminder, where the car is (device only), I've left.
 import 'expo-sqlite/localStorage/install';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, Linking, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { checkInUntil, errorText, openDirections, openPayApp, takePhoto, useCheckOutFlow, useExtendFlow } from '../features/actions.ts';
 import { distanceM, walkMin } from '../geo.ts';
 import { useLocation } from '../hooks/useLocation.ts';
-import { cancelMoveCarReminder, hasMoveCarReminder, notificationStatus, scheduleMoveCarReminder } from '../hooks/useNotifications.ts';
+import { cancelMoveCarReminder, hasMoveCarReminder, LEADS, notificationStatus, reminderLead, scheduleMoveCarReminder, setReminderLead } from '../hooks/useNotifications.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.ts';
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Card, ErrorText, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
+import { Button, Card, Chip, ErrorText, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT } from '../hooks/motion.ts';
 
 export default function ParkedScreen() {
@@ -135,7 +135,7 @@ function LeaveCount() {
 }
 
 function Celebrate({ until, now }: { until: Date; now: Date }) {
-  const [at] = useState(() => hasMoveCarReminder() ? reminderAt(until, now) : null); // only claim a nudge that was really scheduled
+  const [at] = useState(() => hasMoveCarReminder() ? reminderAt(until, now, reminderLead()) : null); // only claim a nudge that was really scheduled
   const [stay] = useState(() => duration(until, now));
   const [pop] = useState(() => new Animated.Value(0));
   const [gone, setGone] = useState(false);
@@ -247,7 +247,8 @@ function PayCard({ app, zone, from, now }: { app: string | null; zone: string | 
 function Reminder({ until, label, now }: { until: Date; label: string; now: Date }) {
   const [on, setOn] = useState(hasMoveCarReminder);
   const [error, setError] = useState<string | null>(null);
-  const at = reminderAt(until, now);
+  const [lead, setLead] = useState(reminderLead);
+  const at = reminderAt(until, now, lead);
   const [blocked, setBlocked] = useState(false);
   useEffect(() => { notificationStatus().then((st) => setBlocked(st === 'blocked'), () => {}); }, [on, error]);
 
@@ -263,16 +264,26 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
     }
   }
 
+  async function pick(min: number) {
+    setLead(min); setReminderLead(min); // the lead is saved even while the reminder is off
+    if (on) await scheduleMoveCarReminder(until, label, min).catch((e) => setError(errorText(e)));
+  }
+
   return (
     <Card>
       <View style={s.rowBetween}>
         <View style={{ flex: 1 }}>
           <T bold>Still parked? reminder</T>
-          <T size="sm" color={colors.textMuted}>{!at ? 'Too late for a reminder' : on ? `We'll remind you at ${formatUntil(at, now)}, 10 min before.` : blocked ? 'Off: notifications are blocked for Thesi.' : `Off. Turn on for a nudge at ${formatUntil(at, now)}.`}</T>
+          <T size="sm" color={colors.textMuted}>{!at ? 'Too late for a reminder' : on ? `We'll remind you at ${formatUntil(at, now)}, ${lead} min before.` : blocked ? 'Off: notifications are blocked for Thesi.' : `Off. Turn on for a nudge at ${formatUntil(at, now)}.`}</T>
         </View>
         <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Still parked? reminder"
           trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
       </View>
+      {!!at && (
+        <View style={s.leads} accessibilityLabel="Remind me before the end">
+          {LEADS.map((m) => <Chip key={m} label={`${m}m`} selected={m === lead} onPress={() => pick(m)} style={s.lead} />)}
+        </View>
+      )}
       {error && <ErrorText>{error}</ErrorText>}
       {blocked && !on && !!at && <Button kind="secondary" label="Open Settings" onPress={() => Linking.openSettings()} />}
     </Card>
@@ -300,10 +311,13 @@ function CarCard({ parked }: { parked: Parked }) {
       {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of where you parked" />}
       <T size="sm" color={colors.textMuted}>{`Saved on this phone only • ${formatUntil(new Date(parked.at))}${mins ? ` • ${mins} min walk` : ''}`}</T>
       {error && <ErrorText>{error}</ErrorText>}
-      <View style={s.wrapRow}>
-        <Button kind="secondary" small label={parked.photo ? 'Retake photo' : 'Add photo'} onPress={photo} style={[s.wrapBtn, s.quiet]} />
-        <Button kind="secondary" small label="Walk back" style={[s.wrapBtn, s.quiet]}
-          onPress={() => openDirections(parked, 'walk')} />
+      <View style={s.linkRow}>
+        {[[parked.photo ? 'Retake photo' : 'Add photo', photo], ['Walk back', () => openDirections(parked, 'walk')]].map(([label, fn]) => (
+          <Pressable key={label as string} accessibilityRole="button" accessibilityLabel={label as string} onPress={fn as () => void}
+            style={({ pressed }) => [s.link, pressed && { opacity: 0.6 }]}>
+            <T bold color={colors.accentInk}>{label as string}</T>
+          </Pressable>
+        ))}
       </View>
     </Card>
   );
@@ -312,8 +326,11 @@ function CarCard({ parked }: { parked: Parked }) {
 const ACT_KEY = 'lastNotificationAct';
 
 const s = StyleSheet.create({
-  // Car-card actions: smaller, muted outline, so the single yellow I've left stays the one primary on screen.
-  quiet: { borderColor: colors.textMuted },
+  // Car-card actions: plain text links, so I've left > Add 30 min > these.
+  linkRow: { flexDirection: 'row', gap: space(3) },
+  link: { minHeight: 44, justifyContent: 'center' },
+  leads: { flexDirection: 'row', gap: space(1) },
+  lead: { flex: 1, minHeight: 44 },
   hero: { marginHorizontal: space(2), paddingVertical: space(2.5), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(1) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
   ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(1) },
@@ -321,7 +338,8 @@ const s = StyleSheet.create({
   half: { position: 'absolute', top: 0, width: RING / 2, height: RING, overflow: 'hidden' },
   spin: { position: 'absolute', top: 0, width: RING, height: RING },
   center: { alignSelf: 'stretch', textAlign: 'center' },
-  ringText: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  ringText: { position: 'absolute', top: 0, paddingTop: space(2.5), // balances the 'left' line so the clock sits at the ring's centre
+     left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   // Two buttons side by side; at large font scale they stack full width instead of clipping.
   undo: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), padding: space(1.5), backgroundColor: colors.float },
