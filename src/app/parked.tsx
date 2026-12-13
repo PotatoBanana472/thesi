@@ -15,7 +15,7 @@ import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.t
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY } from '../rules.ts';
-import { colors, radius, space } from '../theme.ts';
+import { colors, radius, RED_ON_ASPHALT, space } from '../theme.ts';
 import { Button, Card, ErrorText, ICONS, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT, useReducedMotion } from '../hooks/motion.ts';
 import { haptic } from '../haptics.ts';
@@ -265,9 +265,9 @@ function Countdown({ label, start, end, now, notes, note }: { label: string; sta
   const left = over ? 0 : total > 0 ? Math.min(1, Math.max(0, (end.getTime() - t) / total)) : 0;
   const deg = left * 360;
   const field = over ? colors.pinNo : colors.hero;
-  const muted = over ? colors.onHero : colors.onHeroMuted;
+  const muted = over ? colors.onAccent : colors.onHeroMuted; // ink on the red field: 4.8:1 (white was 3.2:1)
   const soon = !over && end.getTime() - t <= LAST;
-  const stroke = over ? colors.onHero : soon ? colors.pinNoInk : end.getTime() - t <= 30 * 60_000 ? colors.highlight : colors.pinLong; // green, yellow in the last 30 min, red in the last 10
+  const stroke = over ? colors.onAccent : soon ? RED_ON_ASPHALT : end.getTime() - t <= 30 * 60_000 ? colors.highlight : colors.pinLong; // green, yellow in the last 30 min, red in the last 10
   const half = (side: 'right' | 'left', rot: number) => (
     <View style={[s.half, { left: side === 'right' ? RING / 2 : 0 }]}>
       <View style={[s.spin, { left: side === 'right' ? -RING / 2 : 0, transform: [{ rotate: `${rot}deg` }] }]}>
@@ -284,11 +284,11 @@ function Countdown({ label, start, end, now, notes, note }: { label: string; sta
       <View accessible style={s.ringBox} accessibilityRole="progressbar"
         accessibilityLabel={over ? `Overdue by ${spoken(t - end.getTime())}, move your car now` : `${spoken(end.getTime() - t)} left, until ${formatUntil(end, at)}`}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(left * 100) }}>
-        <View style={[s.ring, { borderColor: over ? 'rgba(255,255,255,0.28)' : colors.heroTrack }]} />
+        <View style={[s.ring, { borderColor: over ? 'rgba(27,28,30,0.25)' : colors.heroTrack }]} />
         {half('right', Math.min(deg, 180))}
         {half('left', Math.max(0, deg - 180))}
         <View style={s.ringText}>
-          <T size="xl" heavy color={colors.onHero} maxScale={1.2} numberOfLines={1} fit style={s.center}>{over ? `+${Math.floor((t - end.getTime()) / 60_000)} min` : remaining(end.getTime() - t)}</T>
+          <T size="xl" heavy color={over ? colors.onAccent : colors.onHero} maxScale={1.2} numberOfLines={1} fit style={s.center}>{over ? `+${Math.floor((t - end.getTime()) / 60_000)} min` : remaining(end.getTime() - t)}</T>
           <T size="sm" bold color={muted} numberOfLines={1} fit style={s.center}>{over ? `was due ${formatUntil(end, at)}` : `until ${formatUntil(end, at)}`}</T>
         </View>
       </View>
@@ -502,7 +502,7 @@ const s = StyleSheet.create({
   wheel: { width: 56, height: ROW * 3, overflow: 'hidden' },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, backgroundColor: colors.sunken },
-  hero: { flexGrow: 1, justifyContent: 'center', marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
+  hero: { justifyContent: 'center', marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
   snap: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(1) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
   ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(0.5) },

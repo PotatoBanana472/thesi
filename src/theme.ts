@@ -3,6 +3,7 @@
 // All three fills take ink text (>= 4.8:1); white on the muted red would be 3.8:1.
 // Dark = asphalt (bluestone-cool); light = concrete daylight, same paint. rounded plates and chrome (radius below), 2 dp painted rules, no shadows.
 export const PAINT = { white: '#F4F3EE', yellow: '#E3BC4E', green: '#5FA97E', red: '#D06A5F', ink: '#1B1C1E' };
+export const RED_ON_ASPHALT = '#F2766B'; // red as text or a ring on the dark hero/map plates: 5.3:1
 
 const dark = {
   bg: '#24272B', // asphalt, bluestone-cool
@@ -41,8 +42,8 @@ const dark = {
   pinNoInk: '#F29A90',
 
   signPermit: '#5FC98B',
-  signNo: '#F2766B',
-  signDisabled: '#6E9FE0',
+  signNo: '#F78F85',
+  signDisabled: '#85B2EC',
 
   userDot: PAINT.white,
 
@@ -59,7 +60,7 @@ const light: typeof dark = {
   surface: '#FBFAF6',
   sunken: '#E8E5DD',
   line: '#D6D3CA',
-  border: '#8B8F93', // 3.2:1 on surface: control edges
+  border: '#7A7F84', // 3.9:1 on surface, 3.6:1 on bg: control edges
   text: PAINT.ink,
   textMuted: '#4D5156', // 7.0:1 on surface
   onAccent: PAINT.ink,
@@ -149,5 +150,5 @@ export const rule = 2; // painted line width
  *  `fill` + `text` are the tone as a solid block (selected pin, sheet count bar). */
 export function paint(tone: 'free' | 'soon' | 'full' | 'no'): { fill: string; text: string; ink: string } {
   const fill = { free: PAINT.green, soon: PAINT.yellow, full: PAINT.white, no: PAINT.red }[tone];
-  return { fill, text: PAINT.ink, ink: tone === 'no' ? '#F2766B' : fill }; // red text on asphalt: 5.6:1
+  return { fill, text: PAINT.ink, ink: tone === 'no' ? RED_ON_ASPHALT : fill }; // red text on asphalt: 5.3:1
 }

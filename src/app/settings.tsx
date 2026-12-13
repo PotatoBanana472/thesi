@@ -96,6 +96,12 @@ export default function SettingsScreen() {
           <Disclaimer text="Spots come from council open data and other drivers. They may be wrong or out of date. Always check the sign." />
           <Disclaimer text={OPEN_DATA_CREDIT} />
         </View>
+        {session && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Delete account" disabled={busy} onPress={confirmDelete}
+            style={({ pressed }) => [s.danger, { opacity: busy ? 0.4 : pressed ? 0.6 : 1 }]}>
+            <T bold color={colors.signNo}>Delete account</T>
+          </Pressable>
+        )}
       </ScrollView>
       <Footer>
         {session ? (
@@ -106,10 +112,7 @@ export default function SettingsScreen() {
             )}
             <T size="sm" color={colors.textMuted}>{`Signed in${session.user.email ? ` as ${session.user.email}` : ''}`}</T>
             {error && <ErrorText>{error}</ErrorText>}
-            <View style={s.btns}>
-              <Button kind="secondary" label="Sign out" loading={busy} onPress={() => run(signOut)} style={{ flex: 1 }} />
-              <Button kind="secondary" label="Delete account" disabled={busy} onPress={confirmDelete} style={{ flex: 1 }} />
-            </View>
+            <Button kind="secondary" label="Sign out" loading={busy} onPress={() => run(signOut)} />
           </>
         ) : (
           <>
@@ -128,5 +131,5 @@ const s = StyleSheet.create({
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   pref: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   prefLabel: { width: space(8) },
-  btns: { flexDirection: 'row', gap: space(1) },
+  danger: { minHeight: 48, marginTop: space(3), alignItems: 'center', justifyContent: 'center' }, // far from Sign out, away from the thumb's rest zone
 });
