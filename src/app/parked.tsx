@@ -14,7 +14,7 @@ import { useNow } from '../hooks/useNow.ts';
 import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.ts';
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { extendBy } from '../free.ts';
-import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY } from '../rules.ts';
+import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY, formatPrice, meterPrice } from '../rules.ts';
 import { colors, radius, RED_ON_ASPHALT, space } from '../theme.ts';
 import { Button, Card, ErrorText, ICONS, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT, useReducedMotion } from '../hooks/motion.ts';
@@ -130,7 +130,7 @@ export default function ParkedScreen() {
             <Card>
               {active && !over && <Reminder until={active.until} label={active.spot.label} now={now} />}
               {active && !over && parked && !adding && <View style={s.divider} />}
-              {parked && !adding && <CarCard parked={parked} />}{/* room for the Add time stepper */}
+              {parked && !adding && <CarCard parked={parked} meter={metered && active ? { cents: meterPrice(active.spot, now)?.cents ?? null, app: active.spot.pay_app, zone: active.spot.pay_zone } : null} />}{/* room for the Add time stepper */}
             </Card>
           )}
           {active && !done ? (
@@ -451,7 +451,21 @@ function Wheel({ values, value, onPick, unit, label }: { values: number[]; value
   );
 }
 
-function CarCard({ parked }: { parked: Parked }) {
+/** Rate and how to pay, so a driver who just parked sees it; the app name opens the app. Nothing when there's neither. */
+function MeterLine({ cents, app, zone }: { cents: number | null; app: string | null; zone: string | null }) {
+  const pay = !app ? null : isPayApp(app) ? `Pay with ${app}` : `Meter takes ${METER_PAY[app as keyof typeof METER_PAY]}`;
+  const text = [cents !== null && `${formatPrice(cents)} now`, pay].filter(Boolean).join(' • ');
+  if (!text) return null;
+  if (!app || !isPayApp(app)) return <T size="sm" color={colors.textMuted} style={s.center}>{text}</T>;
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={text} onPress={() => openPayApp(app, zone)}
+      style={({ pressed }) => [s.link, { justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+      <T color={colors.accentInk}>{text}</T>
+    </Pressable>
+  );
+}
+
+function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | null; app: string | null; zone: string | null } | null }) {
   const { coords } = useLocation();
   const [error, setError] = useState<string | null>(null);
   const mins = coords ? walkMin(distanceM(coords, parked)) : null;
@@ -476,6 +490,7 @@ function CarCard({ parked }: { parked: Parked }) {
         </View>
       </View>
       {error && <ErrorText>{error}</ErrorText>}
+      {meter && <MeterLine {...meter} />}
       <View style={s.linkRow}>
         {([[parked.photo ? 'Retake photo' : 'Add photo', 'camera', photo], ['Walk back', 'walk', () => openDirections(parked, 'walk')]] as const).map(([label, icon, fn]) => (
           <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={fn}
