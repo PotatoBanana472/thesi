@@ -28,6 +28,7 @@
     "plugins": [
       "expo-router",
       "expo-maps",
+      "expo-system-ui",
       "expo-image",
       "expo-sqlite",
       "expo-apple-authentication",
