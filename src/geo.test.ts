@@ -1,6 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, splitLabel, walkMin } from './geo.ts'
+import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, matchPlaces, splitLabel, walkMin } from './geo.ts'
+
+test('matchPlaces: word-start match, nearest first, 2+ chars', () => {
+  const p = [
+    { name: 'Richmond', lat: -37.824, lng: 144.990 },
+    { name: 'North Richmond', lat: -37.810, lng: 144.992 },
+    { name: 'Southern Cross', lat: -37.818, lng: 144.952 },
+  ]
+  const from = { lat: -37.81, lng: 144.99 }
+  assert.deepEqual(matchPlaces('rich', p, from).map((x) => x.name), ['North Richmond', 'Richmond'])
+  assert.deepEqual(matchPlaces('CROSS', p, from).map((x) => x.name), ['Southern Cross'])
+  assert.deepEqual(matchPlaces('ich', p, from), []) // mid-word
+  assert.deepEqual(matchPlaces('r', p, from), [])
+})
 
 test('splitLabel: street as title, cross-streets below; other labels untouched', () => {
   assert.deepEqual(splitLabel('Elizabeth Street between Little Bourke Street and Lonsdale Street'),

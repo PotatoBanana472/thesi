@@ -47,6 +47,16 @@ export function splitLabel(label: string): { title: string; sub: string | null }
   return m ? { title: shortStreet(m[1]), sub: `${shortStreet(m[2])} – ${shortStreet(m[3])}` } : { title: label, sub: null }
 }
 
+/** Places whose name has a word starting with `q` (case-insensitive), nearest to `from` first. Under 2 chars: none. */
+export function matchPlaces<T extends LatLng & { name: string }>(q: string, places: T[], from: LatLng, max = 3): T[] {
+  const t = q.trim().toLowerCase()
+  if (t.length < 2) return []
+  return places
+    .filter((p) => (' ' + p.name.toLowerCase()).includes(' ' + t))
+    .sort((a, b) => distanceM(from, a) - distanceM(from, b))
+    .slice(0, max)
+}
+
 export const PILL_H = 30 // 26 plate + 4 painted kerb
 export const pillWidth = (label: string) => Math.round(24 + label.length * 8.5) // uppercase stencil, 13 sp black
 /** Unlabelled pin (zoomed out) = coloured dot, this many dp across. */

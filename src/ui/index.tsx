@@ -219,6 +219,8 @@ export const ICONS = {
   chevron: sym('chevron.right', 'chevron_right'),
   coins: sym('dollarsign.circle', 'monetization_on'),
   card: sym('creditcard', 'credit_card'),
+  train: sym('tram.fill', 'train'),
+  street: sym('signpost.right', 'signpost'),
 };
 
 /** 44 pt square tap target with a platform icon. */

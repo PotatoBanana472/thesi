@@ -96,6 +96,22 @@ export function useSpots(bbox: Bbox | null) {
   });
 }
 
+const StreetSchema = z.object({ street: z.string(), lat: z.number(), lng: z.number() });
+export type StreetHit = z.infer<typeof StreetSchema>;
+
+/** Streets with spots whose name has a word starting with `q` (fetched 250 ms after the last keystroke); `near` ranks the closest first. */
+export function useStreetSearch(q: string, near: { lat: number; lng: number }) {
+  const [term, setTerm] = useState('');
+  useEffect(() => { const t = setTimeout(() => setTerm(q.trim().toLowerCase()), 250); return () => clearTimeout(t); }, [q]);
+  return useQuery({
+    queryKey: ['streets', term], // ponytail: centre left out of the key, so results rank by where the map was on the first fetch
+    enabled: term.length >= 2,
+    placeholderData: (prev) => prev, // no flicker between keystrokes
+    staleTime: 5 * 60_000,
+    queryFn: async () => z.array(StreetSchema).parse(must(await supabase.rpc('search_streets', { q: term, p_lat: near.lat, p_lng: near.lng }))),
+  });
+}
+
 export function useSpot(id: number) {
   return useQuery({
     queryKey: ['spot', id],

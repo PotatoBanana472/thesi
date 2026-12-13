@@ -171,7 +171,7 @@ await as(B, `select public.report_price($1, null, 'PayStay')`, [meterId])
 assert.equal((await as(B, `select public.get_spot($1) c`, [meterId]))[0].c.pay_app, 'PayStay')
 await as(B, `select public.report_price($1, null, '')`, [meterId])
 const cleared = (await as(B, `select public.get_spot($1) c`, [meterId]))[0].c
-assert.equal(cleared.pay_app, null)
+assert.equal(cleared.pay_app, 'EasyPark') // cleared: City of Melbourne meters fall back to EasyPark (0016)
 assert.equal(cleared.price_cents_per_hour, 320, 'app-only report keeps the price')
 
 // stays, capacity, car-park fullness (0009)
@@ -214,5 +214,12 @@ await as(B, `select public.report_fullness($1, 1::smallint, $2, $3)`, [park, LYG
 await as(C, `select public.report_fullness($1, 3::smallint, $2, $3)`, [park, LYGON.lat, LYGON.lng])
 assert.equal((await cardOf(park)).fullness.level, 3)
 await fails(as(B, `select public.report_fullness($1, 4::smallint, $2, $3)`, [park, LYGON.lat, LYGON.lng]), /check constraint/)
+
+// Search-as-you-type: word-start match, one row per street, wildcards are literal, 1 char gives nothing.
+const streets = async (q) => (await as(B, `select street from public.search_streets($1, $2, $3)`, [q, LYGON.lat, LYGON.lng])).map((r) => r.street)
+assert.deepEqual((await streets('lyg')).sort(), ['Lygon St west', 'Lygon Street'])
+assert.deepEqual(await streets('STREET'), ['Lygon Street'])
+assert.deepEqual(await streets('%'), [])
+assert.deepEqual(await streets('l'), [])
 
 console.log('all database checks passed')

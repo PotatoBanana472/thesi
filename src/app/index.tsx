@@ -1,16 +1,17 @@
 // Map home: search, kerbs painted by how free they are (from logged stays), sheet for the selected spot.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, BackHandler, FlatList, PanResponder, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, BackHandler, FlatList, Keyboard, PanResponder, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { checkInUntil, useCheckInFlow, useRequireAuth } from '../features/actions.ts';
 import { Map, MELBOURNE, type LatLng, type MapHandle, type Pin } from '../features/Map.tsx';
-import { bboxOf, distanceM } from '../geo.ts';
+import { bboxOf, distanceM, matchPlaces } from '../geo.ts';
+import stationRows from '../stations.json';
 import { SpotSheet } from '../features/SpotSheet.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
-import { readSavedSpots, saveSpots, useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
+import { readSavedSpots, saveSpots, useMyCheckIn, useSession, useSpot, useSpots, useStreetSearch, type Bbox, type SpotCard } from '../queries.ts';
 import { confirmedLabel, duration, evaluate, formatUntil, nextAt, pinLabel, regionAt, stepArrival, typedTime, type Verdict } from '../rules.ts';
 import { freeState, longEnough, type Free, type Tone } from '../free.ts';
 import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
@@ -32,6 +33,8 @@ const NEEDS = [1, 2, 3, 4].map((h) => ({ label: `${h} h`, min: h * 60 }));
 const BAYS = { disabled: 'Accessible bays', loading: 'Loading zones' } as const;
 /** Declutter order after the selected pin: free spots never hide under full or no-park ones. */
 const RANK: Record<Tone, number> = { free: 1, soon: 2, full: 3, no: 4 };
+/** Train stations in Greater Melbourne and SE Queensland (OpenStreetMap, ODbL), [name, lat, lng]. */
+const STATIONS = (stationRows as [string, number, number][]).map(([name, lat, lng]) => ({ name, lat, lng }));
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -46,6 +49,7 @@ export default function MapScreen() {
   const [listOpen, setListOpen] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const [need, setNeed] = useState<number | null>(null); // minutes; null = show all
   const [noMeter, setNoMeter] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
@@ -191,6 +195,19 @@ export default function MapScreen() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const streets = useStreetSearch(query, center);
+  const suggestions = [
+    ...matchPlaces(query, STATIONS, center).map((p) => ({ key: `s:${p.name}`, icon: 'train' as const, title: `${p.name} Station`, lat: p.lat, lng: p.lng })),
+    ...(query.trim().length >= 2 ? streets.data ?? [] : []).map((x) => ({ key: `r:${x.street}`, icon: 'street' as const, title: x.street, lat: x.lat, lng: x.lng })),
+  ];
+
+  function pick(p: Suggestion) {
+    setQuery(p.title);
+    setSearchError(null);
+    Keyboard.dismiss();
+    map.current?.moveTo({ lat: p.lat, lng: p.lng });
+  }
+
   async function search() {
     const q = query.trim();
     setSearchError(null);
@@ -255,6 +272,8 @@ export default function MapScreen() {
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={search}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             placeholder="Search"
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
@@ -276,6 +295,7 @@ export default function MapScreen() {
           </Pressable>
         ) : <IconButton icon="account" label="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')} style={[shared.edge, s.fab]} />}
         </View>
+        {searchFocused && <Suggestions items={suggestions} onPick={pick} />}
         {/* Grows out of the filter button (top right); exits faster than it enters. */}
         <Appear show={panelShown} presence={panel} scale={0.97} y={-4} style={[shared.edge, s.panel, { transformOrigin: 'top right' }]}>
             <T size="sm" bold>Arriving</T>
@@ -402,6 +422,24 @@ export default function MapScreen() {
   );
 }
 
+type Suggestion = { key: string; icon: 'train' | 'street'; title: string; lat: number; lng: number };
+
+/** Stations, then streets with spots, under the search bar while it has focus. */
+function Suggestions({ items, onPick }: { items: Suggestion[]; onPick: (p: Suggestion) => void }) {
+  if (!items.length) return null;
+  return (
+    <View style={[shared.edge, s.panel, s.suggest]} accessibilityRole="list">
+      {items.map((p) => (
+        <Pressable key={p.key} accessibilityRole="button" onPress={() => onPick(p)}
+          style={({ pressed }) => [s.suggestRow, pressedStyle(pressed)]}>
+          <SymbolView name={ICONS[p.icon]} size={20} tintColor={colors.textMuted} />
+          <T numberOfLines={1} style={{ flex: 1 }}>{p.title}</T>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 const LEGEND_KEY = 'legendSeen';
 const LEGEND: { tone: Tone; sample: string; text: string }[] = [
   { tone: 'free', sample: '~3 FREE', text: 'Spaces free now' },
@@ -471,6 +509,8 @@ const s = StyleSheet.create({
   panel: {
     alignSelf: 'stretch', gap: space(1), backgroundColor: colors.float, padding: space(1.5), borderRadius: radius.card,
   },
+  suggest: { gap: 0, paddingVertical: space(0.5) },
+  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), minHeight: 48, paddingHorizontal: space(0.5) },
   clear: { width: 44, height: 44, backgroundColor: colors.float, borderRadius: radius.pill },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   keyRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(2), rowGap: space(1), paddingHorizontal: space(2) },
