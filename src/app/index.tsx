@@ -1,5 +1,5 @@
 // Map home: search, kerbs painted by how free they are (from logged stays), sheet for the selected spot.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, BackHandler, FlatList, Keyboard, PanResponder, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import * as Location from 'expo-location';
@@ -58,8 +58,10 @@ export default function MapScreen() {
   // "Arriving": the sign is read at that time. Device clock (AU users' phones are on local time). null = now.
   const [arrive, setArrive] = useState<Date | null>(null);
   const [typed, setTyped] = useState<string | null>(null); // the time field while editing
-  const at = arrive ?? now;
-  const atKey = at.getTime();
+  // Map work (rules for every spot, pins, kerb lines) reads deferred filters: a chip tap paints the chip first, and
+  // quick taps in a row skip the in-between map redraws.
+  const f = useDeferredValue(useMemo(() => ({ need, noMeter, freeOnly, carParks, bay, arrive }), [need, noMeter, freeOnly, carParks, bay, arrive]));
+  const fAtKey = (f.arrive ?? now).getTime();
   const [filterOpen, setFilterOpen] = useState(false);
   const filterLabel = [arrive && `Arrive ${formatUntil(arrive, now)}`, need !== null && `Need ${need / 60} h`, noMeter && 'No meter', freeOnly && 'Free spaces', carParks && 'Car parks', bay && BAYS[bay]].filter(Boolean).join(' • ');
 
@@ -110,24 +112,24 @@ export default function MapScreen() {
   // Arriving later: stay counts say nothing about then, so pins read the sign only (green = can park, label = its limit).
   // short = parkable but under `need` (yellow "Only 1h20"); keep = passes the free/bay filters; ok = passes every filter.
   const states = useMemo(() => {
-    const t = new Date(atKey), later = arrive !== null;
+    const t = new Date(fAtKey), later = f.arrive !== null;
     const m = new globalThis.Map<number, { v: Verdict; f: Free; short: boolean; keep: boolean; ok: boolean }>();
     for (const sp of data ?? []) {
-      const v = evaluate(sp.rules, t, regionAt(sp), bay ? [bay] : []);
-      const f: Free = later ? { tone: v.canPark ? 'free' : 'no', label: pinLabel(v, t), count: null, capacity: sp.approx_bays, soonAt: null } : freeState(sp, v.canPark, now);
-      const meterOk = !noMeter || (v.canPark && !v.metered);
-      const long = longEnough(minutesLeft(v, t), need);
-      const keep = (!freeOnly || f.tone === 'free') && (!carParks || sp.kind === 'car_park') && (!bay || sp.rules.some((r) => r.type === bay));
-      m.set(sp.id, { v, f, short: v.canPark && !long, keep, ok: long && meterOk && keep });
+      const v = evaluate(sp.rules, t, regionAt(sp), f.bay ? [f.bay] : []);
+      const fr: Free = later ? { tone: v.canPark ? 'free' : 'no', label: pinLabel(v, t), count: null, capacity: sp.approx_bays, soonAt: null } : freeState(sp, v.canPark, now);
+      const meterOk = !f.noMeter || (v.canPark && !v.metered);
+      const long = longEnough(minutesLeft(v, t), f.need);
+      const keep = (!f.freeOnly || fr.tone === 'free') && (!f.carParks || sp.kind === 'car_park') && (!f.bay || sp.rules.some((r) => r.type === f.bay));
+      m.set(sp.id, { v, f: fr, short: v.canPark && !long, keep, ok: long && meterOk && keep });
     }
     return m;
-  }, [data, now, atKey, arrive, need, noMeter, freeOnly, carParks, bay]);
+  }, [data, now, fAtKey, f]);
 
   // Filters hide spots, except too-short ones (yellow) and the selected one (its sheet keeps a pin under it).
   const shown = useMemo(() => (data ?? []).filter((sp) => {
     const st = states.get(sp.id)!;
-    return sp.id === selected || st.ok || (st.short && st.keep && (!noMeter || !st.v.canPark || !st.v.metered));
-  }), [data, states, selected, noMeter]);
+    return sp.id === selected || st.ok || (st.short && st.keep && (!f.noMeter || !st.v.canPark || !st.v.metered));
+  }), [data, states, selected, f.noMeter]);
 
   // Unselected: a dark plate with the paint as kerb and stencil. Selected: the plate fills with the paint.
   const pins: Pin[] = useMemo(() => {
@@ -138,12 +140,12 @@ export default function MapScreen() {
       const sel = sp.id === selected;
       return {
         id: String(sp.id), lat: sp.lat, lng: sp.lng,
-        label: short && v.canPark && v.until ? `Only ${duration(v.until, at)}` : f.tone === 'no' ? pinLabel(v, at) : f.label,
+        label: short && v.canPark && v.until ? `Only ${duration(v.until, new Date(fAtKey))}` : f.tone === 'no' ? pinLabel(v, new Date(fAtKey)) : f.label,
         plate: sel ? p.fill : PAINT.ink, text: sel ? p.text : p.ink, kerb: p.fill,
         lines: sp.kerb, selected: sel, rank: rank(sp),
       };
     });
-  }, [shown, states, selected, atKey]); // eslint-disable-line react-hooks/exhaustive-deps -- `at` changes identity every render; atKey tracks it
+  }, [shown, states, selected, fAtKey]);
 
   // Same spots as the pins (too-short ones left out), nearest the map centre first: the screen-reader path to every spot.
   const nearby = useMemo(() => shown.filter((sp) => states.get(sp.id)!.ok || sp.id === selected)
