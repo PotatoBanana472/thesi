@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { colors, space } from '../theme.ts';
 import { Card, Header, T } from '../ui/index.tsx';
 
-// Beta testers who sent feedback. Add names here.
+// Beta testers who sent feedback AND wrote a name on the email's Credits line (opt-in). Add only those names.
 const FOUNDING_TESTERS: string[] = [];
 
 export default function CreditsScreen() {
@@ -14,7 +14,7 @@ export default function CreditsScreen() {
         <Card>
           <T bold>Founding testers</T>
           {FOUNDING_TESTERS.length === 0
-            ? <T size="sm" color={colors.textMuted}>Send feedback from the Menu to get your name here.</T>
+            ? <T size="sm" color={colors.textMuted}>{"Send feedback from the Menu and add your name on the Credits line if you'd like it here. It's optional."}</T>
             : FOUNDING_TESTERS.map((n) => <T key={n}>{n}</T>)}
         </Card>
       </ScrollView>

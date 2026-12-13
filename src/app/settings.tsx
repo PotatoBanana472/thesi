@@ -13,7 +13,8 @@ import { Button, Card, Chip, ErrorText, Disclaimer, Header, ICONS, OPEN_DATA_CRE
 
 // Public app address (not personal).
 const FEEDBACK_EMAIL = 'thesi.parking.app@gmail.com';
-const FEEDBACK_URL = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Thesi beta feedback')}`;
+// Credits are opt-in: only a name written on this line gets listed.
+const FEEDBACK_URL = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Thesi beta feedback')}&body=${encodeURIComponent('\n\n\nName for Credits (optional, leave blank to stay off the list): ')}`;
 
 function Row({ label, onPress }: { label: string; onPress: () => void }) {
   return (
