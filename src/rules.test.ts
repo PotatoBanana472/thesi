@@ -222,9 +222,15 @@ const CLEARWAY_STREET = [
 test('verdictText: limit, next block, blocked, no limit', () => {
   const at = (s: string) => { const now = AEDT(s); return verdictText(evaluate(CLEARWAY_STREET, now), now) }
   assert.deepEqual(at('2026-11-30T13:48'), { head: 'Until 15:48', sub: '2h • 2-hour limit' })
-  assert.deepEqual(at('2026-11-30T15:00'), { head: 'Until 16:30', sub: '1h30 • Clearway from 16:30' })
-  assert.deepEqual(at('2026-11-30T17:00'), { head: 'Clearway', sub: 'Clearway until 18:30' })
+  assert.deepEqual(at('2026-11-30T15:00'), { head: 'Until 16:30', sub: '1h30 • Clearway from 16:30: towed' })
+  assert.deepEqual(at('2026-11-30T17:00'), { head: 'Clearway', sub: 'Clearway until 18:30. You can be towed.' })
   assert.equal(verdictText(evaluate([], AEDT('2026-11-30T17:00'))).head, 'No time limit')
+})
+
+test('verdictText: only clearways say towed', () => {
+  const ns = [rule({ type: 'no_stopping', start_time: '07:00', end_time: '09:00', max_stay_min: null })]
+  const now = AEDT('2026-11-30T08:00')
+  assert.equal(verdictText(evaluate(ns, now), now).sub, 'No stopping until 09:00')
 })
 
 test('moveBy: sign limit at check-in, capped by auto check-out', () => {
