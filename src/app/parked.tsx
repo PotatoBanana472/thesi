@@ -283,7 +283,7 @@ function PayCard({ app, zone, from, now }: { app: string | null; zone: string | 
   );
   if (app) return ( // council data or a driver says which app: one button straight to it (EasyPark opens at the zone)
     <Card>
-      <T size="sm" color={colors.textMuted}>{from ? `Pay from ${formatUntil(from, now)}. ` : ''}{zone ? `Council meters here use ${app}, zone ${zone}. Thesi isn't affiliated with it.` : "Drivers say this spot uses this app. Thesi isn't affiliated with it."}</T>
+      <T size="sm" color={colors.textMuted}>{from ? `Pay from ${formatUntil(from, now)}. ` : ''}{zone ? `Council meters here use ${app}, Zone ${zone}. Thesi isn't affiliated with it.` : "Drivers say this spot uses this app. Thesi isn't affiliated with it."}</T>
       <PayButton app={app} label={`Pay with ${app}`} onPress={() => openPayApp(app, zone)} />
     </Card>
   );

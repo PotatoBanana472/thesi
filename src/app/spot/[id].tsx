@@ -238,7 +238,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
       </View>
       {com && draft === null && <T size="sm" color={colors.textMuted}>Meters take card or phone wallet. Stops under 15 min are free with EasyPark.</T>}
       {spot.pay_app && !isPayApp(spot.pay_app) && draft === null && <T size="sm" color={colors.textMuted}>{`Meter takes ${METER_PAY[spot.pay_app as keyof typeof METER_PAY]}.`}</T>}
-      {isPayApp(spot.pay_app) && draft === null && <PayButton app={spot.pay_app} label={`Pay with ${spot.pay_app}${spot.pay_zone ? ` • zone ${spot.pay_zone}` : ''}`} onPress={() => openPayApp(spot.pay_app!, spot.pay_zone)} />}
+      {isPayApp(spot.pay_app) && draft === null && <PayButton app={spot.pay_app} label={`Pay with ${spot.pay_app}${spot.pay_zone ? ` • Zone ${spot.pay_zone}` : ''}`} onPress={() => openPayApp(spot.pay_app!, spot.pay_zone)} />}
       {draft !== null && (
         <>
           <Input value={draft} onChangeText={setDraft} keyboardType="decimal-pad" autoFocus
