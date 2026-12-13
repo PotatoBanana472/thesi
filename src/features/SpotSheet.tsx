@@ -9,7 +9,7 @@ import { agoLabel, freeState, reportChoices, stayOptions, type Free } from '../f
 import type { SpotCard } from '../queries.ts';
 import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
-import { Button, Chip, Disclaimer, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
+import { Button, Chip, Disclaimer, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, spotSource, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
 import { openDirections, useRequireAuth, useSendFullness } from './actions.ts';
 
@@ -100,7 +100,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
         </View>
       )}
       {/* Fix path ("Wrong?") and the reminder note live on the detail screen, one tap away via the name. */}
-      <Disclaimer text={`${spot.official ? 'City data' : 'Posted by drivers'}. Check the sign.`} />
+      <Disclaimer text={`${spotSource(spot)}. Check the sign.`} />
     </View>
   );
 }

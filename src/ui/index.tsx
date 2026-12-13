@@ -184,8 +184,11 @@ export function RuleRow({ rule, active, note }: { rule: Rule; active?: boolean; 
 export const DISCLAIMER = 'Posted by users. May be wrong or out of date. Always check the sign.';
 // CC BY 4.0 attribution for imported spots (scripts/import-com.ts).
 export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0), Brisbane City Council data (CC BY 4.0) and OpenStreetMap data (© OpenStreetMap contributors, ODbL).';
-export const fineprint = (canPark: boolean, official: boolean) =>
-  `${canPark ? 'Reminder 10 min before you must move • ' : ''}${official ? 'City data' : 'Posted by drivers'}, may be out of date. Check the sign.`;
+/** Where a spot came from: imported car parks are OpenStreetMap park-and-rides (scripts/import-pnr.ts), other imports are council data. */
+export const spotSource = (sp: { official: boolean; kind: string }) =>
+  !sp.official ? 'Posted by drivers' : sp.kind === 'car_park' ? 'OpenStreetMap data' : 'City data';
+export const fineprint = (canPark: boolean, source: string) =>
+  `${canPark ? 'Reminder 10 min before you must move • ' : ''}${source}, may be out of date. Check the sign.`;
 
 /** Verdict headline on the sheet and spot detail; lists keep the short verdictText head. */
 export const verdictHead = (v: Verdict, now: Date) =>
