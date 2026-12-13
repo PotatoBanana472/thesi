@@ -7,7 +7,7 @@ import { SymbolView } from 'expo-symbols';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { agoLabel, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
-import { confirmedLabel, formatPrice, formatUntil, regionAt, verdictRule, verdictText, type Verdict } from '../rules.ts';
+import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
 import { Button, Chip, Disclaimer, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
@@ -49,9 +49,10 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const f = freeState(spot, verdict.canPark, now);
   const stays = staysFor(verdict, now);
   const rule = verdictRule(verdict, spot.rules, now, regionAt(spot));
+  const price = meterPrice(spot, now);
   const meta = [
     spot.kind === 'car_park' ? 'Car park' : 'Kerb',
-    verdict.canPark && verdict.metered && spot.price_cents_per_hour !== null ? formatPrice(spot.price_cents_per_hour) : null,
+    verdict.canPark && verdict.metered && price ? formatPrice(price.cents) : null,
     here && distanceM(here, spot) < 50_000 ? distanceLabel(distanceM(here, spot)) : null, // far away: noise, not help
   ].filter(Boolean).join(' • ');
   const near = here !== null && distanceM(here, spot) < 200; // only someone at the kerb can say it's full

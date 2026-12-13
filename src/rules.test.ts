@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { confirmedLabel, isPayApp, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stepArrival, verdictRule, verdictText, type Rule } from './rules.ts'
+import { comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stepArrival, verdictRule, verdictText, type Rule } from './rules.ts'
 
 test('nextAt: typed time is its next occurrence; bad input is null', () => {
   const now = new Date(2026, 11, 12, 23, 0)
@@ -235,6 +235,18 @@ test('parsePrice / formatPrice: dollars in, cents stored, capped at $20/h', () =
     [300, 320, 320, 50, 2000, null, null, null, null, null])
   assert.equal(formatPrice(320), '$3.20/h')
   assert.equal(confirmedLabel(AEDT('2026-11-30T09:12'), AEDT('2026-11-30T13:48'), 'Reported'), 'Reported today 09:12')
+})
+
+test('comRate / meterPrice: CoM peak until 7pm (4pm Southbank), driver report wins only in the same band', () => {
+  const bourke = { lat: -37.8143, lng: 144.9590 }, carlton = { lat: -37.8025, lng: 144.9565 }, southbank = { lat: -37.8288, lng: 144.9687 }
+  assert.deepEqual([bourke, carlton].map((p) => comRate(p, AEDT('2026-12-14T18:59')).cents), [730, 420]) // Monday
+  assert.deepEqual([bourke, carlton].map((p) => comRate(p, AEDT('2026-12-14T19:00')).cents), [420, 210])
+  assert.equal(comRate(bourke, AEDT('2026-12-12T12:00')).cents, 420) // Saturday
+  assert.equal(comRate(southbank, AEDT('2026-12-14T16:30')).peak, false)
+  const spot = { ...bourke, pay_zone: '7770', price_cents_per_hour: 800, price_reported_at: AEDT('2026-12-14T10:00').toISOString() }
+  assert.equal(meterPrice(spot, AEDT('2026-12-15T11:00'))?.cents, 800) // peak report, peak now
+  assert.equal(meterPrice(spot, AEDT('2026-12-15T20:00'))?.cents, 420) // off-peak: council rate
+  assert.equal(meterPrice({ ...spot, pay_zone: null }, AEDT('2026-12-15T20:00'))?.cents, 800) // not CoM: report only
 })
 
 test('verdict glyph + ends label: free until a loading zone shows no red sign, and no 2P before 2P starts', () => {

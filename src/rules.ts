@@ -274,6 +274,50 @@ export const METER_PAY = { Coins: 'coins only', Card: 'card only' } as const;
 export const isPayApp = (v: string | null): v is string => !!v && !(v in METER_PAY);
 export const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}/h`
 
+type LatLng = { lat: number; lng: number }
+const inPoly = ({ lat, lng }: LatLng, poly: [number, number][]) => {
+  let inside = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ay, ax] = poly[i], [by, bx] = poly[j]
+    if (ay > lat !== by > lat && lng < ((bx - ax) * (lat - ay)) / (by - ay) + ax) inside = !inside
+  }
+  return inside
+}
+// City of Melbourne meter fees (melbourne.vic.gov.au/kerbside-parking-and-fees, read 2026-12-13), cents/h.
+// Central city = Hoddle Grid plus north to Dudley/William/Victoria St, south of the river to Clarendon St/City Rd/
+// Southbank Blvd/St Kilda Rd, west to Siddeley St. Vertices sit ~40 m outside the boundary streets so they count as inside.
+// ponytail: hand-traced from the council's segment data; edge streets may land on the wrong side, drivers fix via Update.
+const COM_CENTRAL: [number, number][] = [
+  [-37.8099, 144.9494], [-37.8081, 144.9541], [-37.8058, 144.9533], [-37.8053, 144.9545], [-37.8057, 144.9600],
+  [-37.8063, 144.9640], [-37.8070, 144.9700], [-37.8074, 144.9719], [-37.8152, 144.9755], [-37.8200, 144.9708],
+  [-37.8237, 144.9712], [-37.8247, 144.9670], [-37.8231, 144.9640], [-37.8251, 144.9616], [-37.8276, 144.9587],
+  [-37.8282, 144.9570], [-37.8235, 144.9563], [-37.8238, 144.9505], [-37.8212, 144.9505], [-37.8210, 144.9542],
+  [-37.8136, 144.9510],
+]
+// Southbank (river, St Kilda Rd, Dorcas St, Clarendon St/West Gate Fwy): off-peak starts at 4pm, not 7pm.
+const SOUTHBANK: [number, number][] = [[-37.8228, 144.9555], [-37.8196, 144.9700], [-37.8195, 144.9725], [-37.8320, 144.9730], [-37.8325, 144.9600], [-37.8285, 144.9555]]
+const COM_RATES = { central: { peak: 730, off: 420 }, outside: { peak: 420, off: 210 } }
+
+/** Council meter rate at a City of Melbourne spot: peak weekdays until 7pm (4pm in Southbank), off-peak after and on weekends. */
+export function comRate(at: LatLng, now: Date) {
+  const rates = COM_RATES[inPoly(at, COM_CENTRAL) ? 'central' : 'outside']
+  const offFrom = inPoly(at, SOUTHBANK) ? 16 : 19
+  const w = wallOf(now.getTime(), REGIONS.VIC.tz)
+  const peak = isoDow(w) <= 5 && w.h < offFrom
+  return { cents: peak ? rates.peak : rates.off, peak, rates, offFrom }
+}
+
+type Priced = LatLng & { pay_zone: string | null; price_cents_per_hour: number | null; price_reported_at: string | null }
+/** Meter price now. CoM spots (pay_zone set) use the council rate, unless a driver reported a price in the same
+ *  peak/off-peak band: that report wins. Other spots show the driver report or nothing. */
+export function meterPrice(s: Priced, now: Date = new Date()) {
+  const reported = s.price_cents_per_hour
+  if (!s.pay_zone) return reported === null ? null : { cents: reported, reported: true, com: null }
+  const com = comRate(s, now)
+  const same = reported !== null && s.price_reported_at !== null && comRate(s, new Date(s.price_reported_at)).peak === com.peak
+  return { cents: same ? reported : com.cents, reported: same, com }
+}
+
 /** "3", "3.2", "$3.20" -> cents; null if not a price or over $20/h (the DB cap). */
 export function parsePrice(text: string): number | null {
   const m = text.trim().replace(/^\$/, '').match(/^(\d{1,2})(?:\.(\d{1,2}))?$/)

@@ -10,7 +10,7 @@ import { freeState, reportChoices } from '../../free.ts';
 import { useLocation } from '../../hooks/useLocation.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
-import { confirmedLabel, endsLabel, evaluate, formatPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
+import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
 import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, PayAppSelect, PayButton, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
 
@@ -195,21 +195,26 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
   const [draft, setDraft] = useState<string | null>(null); // null = not editing
   const [app, setApp] = useState(spot.pay_app ?? '');
   const cents = draft === null ? null : parsePrice(draft);
-  const price = spot.price_cents_per_hour;
+  const p = meterPrice(spot, now);
+  const price = p?.cents ?? null;
   const appChanged = app !== (spot.pay_app ?? '');
+  const com = p?.com;
+  const offAt = com?.offFrom === 16 ? '4pm' : '7pm';
   return (
     <Card>
       <View style={s.cardHead}>
         <View style={{ flex: 1 }}>
-          <T bold>{price === null ? 'Meter price' : `${formatPrice(price)} • reported by drivers`}</T>
+          <T bold>{price === null ? 'Meter price' : `${formatPrice(price)}${com ? (com.peak ? ' peak' : ' off-peak') : ''} • ${p!.reported ? 'reported by drivers' : 'council rate'}`}</T>
           <T size="sm" color={colors.textMuted}>
-            {spot.price_reported_at ? confirmedLabel(new Date(spot.price_reported_at), now, 'Reported') : 'No price reported yet'}
+            {com ? (com.peak ? `${formatPrice(com.rates.off)} after ${offAt} and weekends` : `${formatPrice(com.rates.peak)} weekdays until ${offAt}`)
+              : spot.price_reported_at ? confirmedLabel(new Date(spot.price_reported_at), now, 'Reported') : 'No price reported yet'}
           </T>
         </View>
         {draft === null && (
           <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth('fix')) setDraft(''); }} />
         )}
       </View>
+      {com && draft === null && <T size="sm" color={colors.textMuted}>Meters take card or phone wallet. Stops under 15 min are free with EasyPark.</T>}
       {spot.pay_app && !isPayApp(spot.pay_app) && draft === null && <T size="sm" color={colors.textMuted}>{`Meter takes ${METER_PAY[spot.pay_app as keyof typeof METER_PAY]}.`}</T>}
       {isPayApp(spot.pay_app) && draft === null && <PayButton app={spot.pay_app} label={`Pay with ${spot.pay_app}${spot.pay_zone ? ` • zone ${spot.pay_zone}` : ''}`} onPress={() => openPayApp(spot.pay_app!, spot.pay_zone)} />}
       {draft !== null && (
