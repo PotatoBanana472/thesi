@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -14,6 +15,8 @@ import { setupNotifications, useNotificationTaps } from '../hooks/useNotificatio
 import { colors, scheme } from '../theme.ts';
 
 setupNotifications();
+// Keep the native splash up until fonts are in (no blank frame while the layout returns null). Not awaited, per the docs.
+SplashScreen.preventAutoHideAsync();
 // Back from the background = window focus: stale queries refetch, and refetchInterval pauses while backgrounded.
 // ponytail: no onlineManager (needs expo-network or netinfo); add it with one of those if offline refetch matters.
 focusManager.setEventListener((setFocused) => {
@@ -29,7 +32,9 @@ export default function RootLayout() {
   useAuthLink();
   // Keys must match theme.ts `family`. On a load error, render anyway with the system font.
   const [loaded, fontError] = useFonts({ PublicSans_500Medium, PublicSans_700Bold, PublicSans_800ExtraBold, OverpassMono_600SemiBold });
-  if (!loaded && !fontError) return null;
+  const ready = loaded || !!fontError;
+  useEffect(() => { if (ready) SplashScreen.hide(); }, [ready]);
+  if (!ready) return null;
   return (
     <QueryClientProvider client={client}>
       <SessionProvider>
