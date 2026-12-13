@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorText, takePhoto, uploadSignPhoto } from '../features/actions.ts';
 import { Map, MELBOURNE, type LatLng } from '../features/Map.tsx';
 import { NEW_RULE, RuleEditor } from '../features/RuleEditor.tsx';
@@ -18,7 +17,6 @@ import { Button, Card, Chip, ErrorText, Footer, Header, IconButton, Input, PayAp
 const MAX_RULES = 10;
 
 export default function PostScreen() {
-  const insets = useSafeAreaInsets();
   const { userId } = useSession();
   const { locate, error: locError } = useLocation();
   const create = useCreateSpot();
@@ -62,9 +60,9 @@ export default function PostScreen() {
       <View style={{ flex: 1 }}>
         <Header onBack={() => setMapOpen(false)} title="Tap where the spot is" />
         <Map center={pin} zoom={guessed ? 15 : 18} pins={pins} showUser={!guessed} onPress={placePin} />
-        <View style={{ padding: space(2), paddingBottom: insets.bottom + space(2) }}>
+        <Footer>
           <Button label="Done" onPress={() => setMapOpen(false)} />
-        </View>
+        </Footer>
       </View>
     );
   }
