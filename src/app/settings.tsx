@@ -104,7 +104,7 @@ export default function SettingsScreen() {
             </>
           ) : (
             <>
-              <T size="sm" color={colors.textMuted}>Browse without an account. Sign in to post, check in, vote and save.</T>
+              <T size="sm" color={colors.textMuted}>Park, set reminders and browse without an account. Sign in to post, vote and save.</T>
               <Button label="Sign in" onPress={() => router.push('/sign-in')} />
             </>
           )}

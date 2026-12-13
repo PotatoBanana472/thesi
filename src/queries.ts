@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { RuleSchema, type Rule } from './rules.ts';
+import 'expo-sqlite/localStorage/install';
+import { activeGuestStay, extendGuestStay, newGuestStay } from './guestStay.ts';
 import { must, supabase } from './supabase.ts';
 
 export const SpotCardSchema = z.object({
@@ -129,11 +131,16 @@ export function useSpot(id: number) {
   });
 }
 
+// Signed-out drivers park locally: the stay lives on this phone and the server never hears of it.
+const GUEST_KEY = 'guestStay';
+const guestStay = () => activeGuestStay(localStorage.getItem(GUEST_KEY), new Date());
+const saveGuestStay = (s: CheckIn | null) => (s ? localStorage.setItem(GUEST_KEY, JSON.stringify(s)) : localStorage.removeItem(GUEST_KEY));
+
 export function useMyCheckIn(userId: string | null) {
   return useQuery({
     queryKey: ['checkin', userId],
-    enabled: !!userId,
     queryFn: async () => {
+      if (!userId) return guestStay();
       const data = must(await supabase.from('check_ins')
         .select('id, spot_id, started_at, expires_at, ended_at')
         .is('ended_at', null).gt('expires_at', new Date().toISOString())
@@ -191,20 +198,27 @@ export function useSavedSpots(userId: string | null) {
 
 export function useCheckIn() {
   const qc = useQueryClient();
+  const { userId } = useSession();
   return useMutation({
-    mutationFn: async (v: { spotId: number; lat: number; lng: number; minutes: number }) =>
-      CheckInSchema.parse(must(await supabase.rpc('check_in', {
+    mutationFn: async (v: { spotId: number; lat: number; lng: number; minutes: number }) => {
+      if (!userId) { const g = newGuestStay(v.spotId, v.minutes, new Date()); saveGuestStay(g); return g; }
+      return CheckInSchema.parse(must(await supabase.rpc('check_in', {
         p_spot_id: v.spotId, p_lat: v.lat, p_lng: v.lng, p_minutes: v.minutes,
-      }))),
+      })));
+    },
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
   });
 }
 
 export function useExtendStay() {
   const qc = useQueryClient();
+  const { userId } = useSession();
   return useMutation({
-    mutationFn: async (minutes: number) =>
-      CheckInSchema.parse(must(await supabase.rpc('extend_stay', { p_minutes: minutes }))),
+    mutationFn: async (minutes: number) => {
+      const g = guestStay();
+      if (!userId && g) { const next = extendGuestStay(g, minutes); saveGuestStay(next); return next; }
+      return CheckInSchema.parse(must(await supabase.rpc('extend_stay', { p_minutes: minutes })));
+    },
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
   });
 }
@@ -229,8 +243,9 @@ export function useReportFullness(spotId: number) {
 
 export function useCheckOut() {
   const qc = useQueryClient();
+  const { userId } = useSession();
   return useMutation({
-    mutationFn: async () => { must(await supabase.rpc('check_out')); },
+    mutationFn: async () => { if (userId) must(await supabase.rpc('check_out')); else saveGuestStay(null); },
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
   });
 }

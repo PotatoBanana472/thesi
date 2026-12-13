@@ -56,7 +56,6 @@ export default function SpotScreen() {
 
   async function onCheckIn(minutes: number) {
     setAsking(false);
-    if (!requireAuth('park')) return;
     if (await checkIn.run(sp!, minutes)) router.push('/parked?new=1');
   }
 
@@ -114,7 +113,7 @@ export default function SpotScreen() {
               onPress={() => { if (requireAuth('save')) toggleSave.mutate({ spotId: sp.id, saved }); }} />
             <Button kind="secondary" label="Directions" onPress={() => openDirections(sp, 'drive')} style={{ flexGrow: 1 }} />
             <Button label={here ? 'Your car' : 'Log my park'} style={{ flexGrow: 1.4 }}
-              loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else if (requireAuth('park')) setAsking(true); }} />
+              loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else setAsking(true); }} />
           </View>
         )}
         {!here && <Disclaimer text={fineprint(v.canPark, spotSource(sp))} />}

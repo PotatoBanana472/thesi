@@ -257,7 +257,7 @@ export default function MapScreen() {
   }
 
   async function onCheckIn(minutes: number) {
-    if (!spot || !requireAuth('park')) return;
+    if (!spot) return;
     if (await checkIn.run(spot, minutes)) router.push('/parked?new=1');
   }
 

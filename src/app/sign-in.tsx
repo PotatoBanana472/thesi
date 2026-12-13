@@ -14,7 +14,6 @@ const GOOGLE_G = `data:image/svg+xml;base64,${btoa('<svg xmlns="http://www.w3.or
 
 // Named after what the driver was doing, so signing in finishes that action instead of reading as a gate.
 const WHY: Record<SignInWhy, string> = {
-  park: "Sign in to log your park. Thesi keeps your timer and nudges you before your time's up.",
   save: 'Sign in to save this spot. Your saved spots follow you to any phone.',
   post: 'Sign in to post this spot, so other drivers can find it.',
   fix: 'Sign in to update this spot for the next driver.',
@@ -46,7 +45,7 @@ export default function SignInScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Header onBack={() => router.back()} close title="Sign in" />
       <View style={{ padding: space(2), gap: space(2) }}>
-        <T color={why && WHY[why] ? colors.text : colors.textMuted}>{(why && WHY[why]) ?? 'Sign in or create an account to post spots, check in, vote and save.'}</T>
+        <T color={why && WHY[why] ? colors.text : colors.textMuted}>{(why && WHY[why]) ?? 'Sign in or create an account to post spots, vote and save. Parking timers work without one.'}</T>
         {/* Apple on Android (signInWithProvider('apple')) waits for the Supabase Apple provider. */}
         {Platform.OS === 'ios' && (
           <AppleAuthentication.AppleAuthenticationButton

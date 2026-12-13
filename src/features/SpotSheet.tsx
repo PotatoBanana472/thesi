@@ -12,7 +12,7 @@ import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, verdict
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
 import { Button, Chip, Disclaimer, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, spotSource, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
-import { openDirections, useRequireAuth, useSendFullness } from './actions.ts';
+import { openDirections, useSendFullness } from './actions.ts';
 
 type Props = {
   spot: SpotCard;
@@ -43,7 +43,6 @@ const stayLabel = (m: number, now: Date) =>
 
 export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn, onClose, checkingIn, error }: Props) {
   const bottom = useSafeAreaInsets().bottom;
-  const requireAuth = useRequireAuth(); // sign in before the stay picker, or the choice is lost on the way
   const [asking, setAsking] = useState(false);
   const [sheetSpot, setSheetSpot] = useState(spot.id); // a new pin closes the stay picker
   if (spot.id !== sheetSpot) { setSheetSpot(spot.id); setAsking(false); }
@@ -90,7 +89,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
       ) : (
         <View style={s.actions}>
           <Button kind="secondary" label="Directions" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }} />
-          <Button label="Log my park" onPress={() => { if (requireAuth('park')) setAsking(true); }} loading={checkingIn} disabled={!stays.length} style={{ flex: 1 }} />
+          <Button label="Log my park" onPress={() => { setAsking(true); }} loading={checkingIn} disabled={!stays.length} style={{ flex: 1 }} />
         </View>
       )}
       {/* Fix path ("Wrong?") and the reminder note live on the detail screen, one tap away via the name. */}
