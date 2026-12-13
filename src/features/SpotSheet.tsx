@@ -129,9 +129,11 @@ export function StayPicker({ stays, now, onPick, onCancel }: { stays: number[]; 
     <View style={{ gap: space(1) }}>
       <T bold>How long are you staying?</T>
       <View style={s.stays}>
-        {stays.map((m) => <Chip key={m} label={stayLabel(m, now)} onPress={() => onPick(m)} />)}
-        <Chip label="Cancel" color={colors.textMuted} onPress={onCancel} />
+        {stays.map((m) => <Chip key={m} label={stayLabel(m, now)} onPress={() => onPick(m)} style={s.stay} />)}
       </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onCancel} style={s.cancel}>
+        <T size="sm" bold color={colors.textMuted}>Cancel</T>
+      </Pressable>
       {ask && <T size="sm" color={colors.textMuted}>Next, your phone will ask to allow notifications, so we can remind you before you must move.</T>}
     </View>
   );
@@ -192,6 +194,8 @@ const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   verdict: { flex: 1, borderRadius: radius.plate, borderWidth: rule, paddingVertical: space(1), paddingHorizontal: space(1.5) },
   actions: { flexDirection: 'row', gap: space(1) },
+  stay: { flex: 1, minHeight: 48, paddingHorizontal: space(0.5) },
+  cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   stays: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(1), rowGap: space(0.5) },
   name: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
   nameTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
