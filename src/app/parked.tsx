@@ -298,14 +298,14 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
   );
 }
 
-const ROW = 28; // wheel row height; three rows show, the middle one is the pick
+const ROW = 44; // wheel row height; three rows show, the middle one is the pick
 
 /** Scroll-snap dial like a timer app's: the centred value is the pick, neighbours fade. Saves when the scroll settles. */
 function LeadWheel({ value, onPick }: { value: number; onPick: (m: number) => void }) {
   const ref = useRef<ScrollViewInstance>(null);
   const [idx, setIdx] = useState(Math.max(0, LEADS.indexOf(value)));
   const at = (y: number) => Math.min(LEADS.length - 1, Math.max(0, Math.round(y / ROW)));
-  const settle = (y: number) => { const i = at(y); setIdx(i); if (LEADS[i] !== value) onPick(LEADS[i]); };
+  const settle = (y: number) => { const i = at(y); setIdx(i); if (LEADS[i] !== value) { haptic.select(); onPick(LEADS[i]); } }; // tick + save once the wheel stops
   const step = (d: number) => {
     const i = Math.min(LEADS.length - 1, Math.max(0, idx + d));
     ref.current?.scrollTo({ y: i * ROW, animated: true }); setIdx(i); haptic.select(); onPick(LEADS[i]);
@@ -317,17 +317,17 @@ function LeadWheel({ value, onPick }: { value: number; onPick: (m: number) => vo
       onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}>
       <View style={s.wheel}>
         <View pointerEvents="none" style={s.wheelBand} />
-        <ScrollView ref={ref} nestedScrollEnabled showsVerticalScrollIndicator={false} snapToInterval={ROW} decelerationRate="fast"
+        <ScrollView ref={ref} nestedScrollEnabled showsVerticalScrollIndicator={false} snapToInterval={ROW} decelerationRate="normal"
           contentOffset={{ x: 0, y: idx * ROW }} scrollEventThrottle={16}
-          onScroll={(e) => { const i = at(e.nativeEvent.contentOffset.y); if (i !== idx) { setIdx(i); haptic.select(); } }}
+          onScroll={(e) => setIdx(at(e.nativeEvent.contentOffset.y))}
           onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.y)}
           onScrollEndDrag={(e) => { const y = e.nativeEvent.contentOffset.y; if (!e.nativeEvent.velocity?.y) settle(y); }}
           contentContainerStyle={{ paddingVertical: ROW }}>
           {LEADS.map((m, i) => (
-            <View key={m} style={s.wheelItem}>
+            <Pressable key={m} style={s.wheelItem} accessible={false} onPress={() => { if (i === idx) return; ref.current?.scrollTo({ y: i * ROW, animated: true }); setIdx(i); haptic.select(); onPick(m); }}>
               <T size={i === idx ? 'lg' : 'sm'} heavy={i === idx} bold color={i === idx ? colors.text : colors.textMuted}
                 style={{ opacity: i === idx ? 1 : Math.abs(i - idx) === 1 ? 0.5 : 0.2 }}>{String(m)}</T>
-            </View>
+            </Pressable>
           ))}
         </ScrollView>
       </View>
@@ -381,7 +381,7 @@ const s = StyleSheet.create({
   linkRow: { flexDirection: 'row', gap: space(3) },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1) },
   wheelRow: { alignItems: 'center' },
-  wheel: { width: 64, height: ROW * 3 },
+  wheel: { width: 96, height: ROW * 3 },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, backgroundColor: colors.sunken },
   hero: { marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
