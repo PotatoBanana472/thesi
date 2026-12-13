@@ -67,14 +67,22 @@ function wallOf(t: number, tz?: string): Wall & { s: number } {
   return { y: p.year, m: p.month, d: p.day, h: p.hour, min: p.minute, s: p.second }
 }
 
-/** UTC ms for a wall-clock time in `tz`. Two passes settle the DST offset. */
+/** UTC ms for a wall-clock time in `tz`. Two passes settle the DST offset.
+ *  Cached: every spot asks for the same few wall times ("Mon 08:00"), and formatToParts is slow on Hermes
+ *  (300 spots took ~3 s on a dev build). */
+const wallCache = new Map<string, number>()
 function fromWall({ y, m, d, h, min }: Wall, tz: string): number {
   const asUtc = Date.UTC(y, m - 1, d, h, min)
-  let t = asUtc
+  const key = `${tz}|${asUtc}`
+  let t = wallCache.get(key)
+  if (t !== undefined) return t
+  if (wallCache.size > 5000) wallCache.clear() // a week of distinct sign times is a few hundred
+  t = asUtc
   for (let i = 0; i < 2; i++) {
     const w = wallOf(t, tz)
     t = asUtc - (Date.UTC(w.y, w.m - 1, w.d, w.h, w.min, w.s) - t)
   }
+  wallCache.set(key, t)
   return t
 }
 
@@ -93,10 +101,13 @@ type Window = { rule: Rule; start: number; end: number }
 
 const LOOKAHEAD_DAYS = 8
 
+let lastToday: { t: number; tz: string; w: Wall } = { t: NaN, tz: '', w: { y: 0, m: 0, d: 0, h: 0, min: 0 } }
 /** All windows touching [from, from + LOOKAHEAD_DAYS], as UTC ms. */
 function windows(rules: Rule[], from: number, region: Region): Window[] {
   const { tz, holidays } = REGIONS[region]
-  const today = wallOf(from, tz)
+  // Every spot in one pass asks for the same `from`: keep the last answer.
+  if (lastToday.t !== from || lastToday.tz !== tz) lastToday = { t: from, tz, w: wallOf(from, tz) }
+  const today = lastToday.w
   const out: Window[] = []
   for (const rule of rules) {
     const [sh, sm] = hm(rule.start_time)
