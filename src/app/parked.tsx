@@ -101,7 +101,7 @@ export default function ParkedScreen() {
               {(checkOut.error || extendError) && <ErrorText>{checkOut.error ?? extendError}</ErrorText>}
               {leaving ? (
                 <View style={[s.undo, shared.edge]} accessibilityLiveRegion="polite">
-                  <T bold style={{ flex: 1 }}>{checkOut.busy ? 'Ending your stay…' : 'Ending your stay in 5 s'}</T>
+                  <T bold style={{ flex: 1 }}>{checkOut.busy ? 'Ending your stay…' : <LeaveCount />}</T>
                   <Button kind="secondary" label="Undo" disabled={checkOut.busy} onPress={() => setLeaving(false)} />
                 </View>
               ) : (
@@ -127,6 +127,13 @@ export default function ParkedScreen() {
 }
 
 /** Sunflower card that pops in after check-in, then folds away. Reduce Motion: shows without the pop. */
+/** The Undo bar's 5 s countdown: ticks each second, only while the bar shows (it mounts with the bar, so mount time = tap time). */
+function LeaveCount() {
+  const [from] = useState(Date.now);
+  const now = useNow(1000);
+  return `Ending your stay in ${Math.max(1, Math.ceil((from + 5000 - now.getTime()) / 1000))} s`;
+}
+
 function Celebrate({ until, now }: { until: Date; now: Date }) {
   const [at] = useState(() => hasMoveCarReminder() ? reminderAt(until, now) : null); // only claim a nudge that was really scheduled
   const [stay] = useState(() => duration(until, now));
