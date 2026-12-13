@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { router, useLocalSearchParams } from 'expo-router';
 import { checkInUntil, errorText, openDirections, openPayApp, takePhoto, useCheckOutFlow, useExtendFlow } from '../features/actions.ts';
-import { distanceM, walkMin } from '../geo.ts';
+import { distanceM, splitLabel, walkMin } from '../geo.ts';
 import { useLocation } from '../hooks/useLocation.ts';
 import { cancelMoveCarReminder, hasMoveCarReminder, LEADS, notificationStatus, reminderLead, scheduleMoveCarReminder, setReminderLead } from '../hooks/useNotifications.ts';
 import { useNow } from '../hooks/useNow.ts';
@@ -166,17 +166,24 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
   );
 }
 
-// ~30% of screen height so Check out stays near the fold on small phones; 240 cap on big ones.
-const RING = Math.min(240, Math.round(Dimensions.get('window').height * 0.3)), STROKE = Math.round(RING / 15);
-const clock = (ms: number) => {
+// ~21% of screen height so the cards and buttons below fit without scrolling; 170 cap on big ones.
+const RING = Math.min(170, Math.round(Dimensions.get('window').height * 0.21)), STROKE = Math.round(RING / 15);
+const LAST = 10 * 60_000; // seconds only show (and tick) in the last 10 min
+/** "1 h 54 min" (whole minutes, rounded down), "8:42" in the last 10 min. */
+const remaining = (ms: number) => {
   const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
-  return `${h}:${String(m).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  if (ms <= LAST) return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
+};
+const spoken = (ms: number) => {
+  const m = Math.floor(ms / 60_000), h = Math.floor(m / 60), r = m % 60;
+  return [h && `${h} hour${h > 1 ? 's' : ''}`, (r || !h) && `${r} minute${r === 1 ? '' : 's'}`].filter(Boolean).join(' ');
 };
 
 /** Hero: the verdict in display type on a solid green field, with a sunflower time-left ring under it, drawn clockwise
  *  from 12 o'clock. Plain Views: two clipped half-rings, no SVG dependency. Past the end the field turns red and counts up. */
 function Countdown({ label, start, end, now, notes }: { label: string; start: Date; end: Date; now: Date; notes: string[] }) {
-  const tick = useNow(1000); // seconds only matter here; the rest of the screen keeps the 30 s tick
+  const tick = useNow(end.getTime() - now.getTime() <= LAST + 30_000 ? 1000 : 15_000); // per-second only in the last 10 min
   const t = Math.max(now.getTime(), tick.getTime());
   const over = t >= end.getTime();
   const total = end.getTime() - start.getTime();
@@ -184,7 +191,8 @@ function Countdown({ label, start, end, now, notes }: { label: string; start: Da
   const deg = left * 360;
   const field = over ? colors.pinNo : colors.hero;
   const muted = over ? colors.onHero : colors.onHeroMuted;
-  const stroke = over ? colors.onHero : colors.highlight;
+  const soon = !over && end.getTime() - t <= LAST;
+  const stroke = over ? colors.onHero : soon ? colors.pinNoInk : colors.highlight; // yellow, red in the last 10 min
   const half = (side: 'right' | 'left', rot: number) => (
     <View style={[s.half, { left: side === 'right' ? RING / 2 : 0 }]}>
       <View style={[s.spin, { left: side === 'right' ? -RING / 2 : 0, transform: [{ rotate: `${rot}deg` }] }]}>
@@ -197,21 +205,16 @@ function Countdown({ label, start, end, now, notes }: { label: string; start: Da
   const at = new Date(t);
   return (
     <View style={[shared.edge, s.hero, { backgroundColor: field }]}>
-      <T size="sm" bold color={muted} numberOfLines={2} style={s.center}>{over ? `Time's up • ${label}` : `Parked • ${label}`}</T>
-      <View accessible accessibilityRole="header" accessibilityLiveRegion="assertive" style={{ alignItems: 'center' }}>
-        <T size="lg" bold color={colors.onHero} style={s.center}>{over ? `Was due ${formatUntil(end, at)}` : 'Staying until'}</T>
-        <T size="xxl" heavy color={colors.onHero} maxScale={1.3} numberOfLines={1} fit style={s.center}>{over ? 'Move now' : formatUntil(end, at)}</T>
-        {notes.map((n) => <T key={n} size="sm" bold color={muted} style={s.center}>{n}</T>)}
-      </View>
+      <T size="sm" bold color={muted} numberOfLines={1} style={s.center}>{`${over ? "Time's up" : 'Parked'} • ${splitLabel(label).title}`}</T>
       <View accessible style={s.ringBox} accessibilityRole="progressbar"
-        accessibilityLabel={over ? `Overdue by ${duration(at, end)}, move your car now` : `${duration(end, at)} left, move by ${formatUntil(end, at)}`}
+        accessibilityLabel={over ? `Overdue by ${spoken(t - end.getTime())}, move your car now` : `${spoken(end.getTime() - t)} left, until ${formatUntil(end, at)}`}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(left * 100) }}>
         <View style={[s.ring, { borderColor: over ? 'rgba(255,255,255,0.28)' : colors.heroTrack }]} />
         {half('right', Math.min(deg, 180))}
         {half('left', Math.max(0, deg - 180))}
         <View style={s.ringText}>
-          <T size="xl" heavy color={colors.onHero} maxScale={1.2}>{clock(Math.abs(end.getTime() - t))}</T>
-          <T size="sm" bold color={muted} style={s.center}>{over ? 'overdue' : 'left'}</T>
+          <T size="xl" heavy color={colors.onHero} maxScale={1.2} numberOfLines={1} fit style={s.center}>{over ? `+${Math.floor((t - end.getTime()) / 60_000)} min` : remaining(end.getTime() - t)}</T>
+          <T size="sm" bold color={muted} numberOfLines={1} fit style={s.center}>{over ? `was due ${formatUntil(end, at)}` : `until ${formatUntil(end, at)}`}</T>
         </View>
       </View>
     </View>
@@ -275,13 +278,13 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
     <Card>
       <View style={s.rowBetween}>
         <View style={{ flex: 1 }}>
-          <T bold>Still parked? reminder</T>
+          <T bold>Still parked?</T>
           <T size="sm" color={colors.textMuted}>{!at ? 'Too late for a reminder' : on ? `At ${formatUntil(at, now)}` : blocked ? 'Off: notifications are blocked for Thesi.' : `Off. Turn on for a nudge at ${formatUntil(at, now)}.`}</T>
         </View>
+        {on && !!at && <LeadWheel value={lead} onPick={pick} />}
         <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Still parked? reminder"
           trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
       </View>
-      {on && !!at && <LeadWheel value={lead} onPick={pick} />}
       {error && <ErrorText>{error}</ErrorText>}
       {blocked && !on && !!at && <Button kind="secondary" label="Open Settings" onPress={() => Linking.openSettings()} />}
     </Card>
@@ -321,7 +324,7 @@ function LeadWheel({ value, onPick }: { value: number; onPick: (m: number) => vo
           ))}
         </ScrollView>
       </View>
-      <T bold color={colors.textMuted}>min before</T>
+      <T size="sm" bold color={colors.textMuted}>{'mins\nbefore'}</T>
     </View>
   );
 }
@@ -369,18 +372,18 @@ const s = StyleSheet.create({
   // Car-card actions: plain text links, so I've left > Add 30 min > these.
   linkRow: { flexDirection: 'row', gap: space(3) },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1) },
-  wheelRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
-  wheel: { width: 88, height: ROW * 3 },
+  wheelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.75) },
+  wheel: { width: 48, height: ROW * 3 },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, backgroundColor: colors.sunken },
-  hero: { marginHorizontal: space(2), paddingVertical: space(2.5), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(1) },
+  hero: { marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
-  ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(1) },
+  ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(0.5) },
   ring: { position: 'absolute', top: 0, left: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: STROKE },
   half: { position: 'absolute', top: 0, width: RING / 2, height: RING, overflow: 'hidden' },
   spin: { position: 'absolute', top: 0, width: RING, height: RING },
   center: { alignSelf: 'stretch', textAlign: 'center' },
-  ringText: { position: 'absolute', top: 0, paddingTop: space(2.5), // balances the 'left' line so the clock sits at the ring's centre
+  ringText: { position: 'absolute', top: 0, paddingTop: space(2.25), paddingHorizontal: STROKE * 2.4, // paddingTop balances the second line so the big value sits at the ring's centre
      left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   // Two buttons side by side; at large font scale they stack full width instead of clipping.

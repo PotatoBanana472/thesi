@@ -189,7 +189,7 @@ export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0
 export const spotSource = (sp: { official: boolean; kind: string }) =>
   !sp.official ? 'Posted by drivers' : sp.kind === 'car_park' ? 'OpenStreetMap data' : 'City data';
 export const fineprint = (canPark: boolean, source: string, lead = 10) =>
-  `${canPark ? `Reminder ${lead} min before you must move • ` : ''}${source}, may be out of date. Check the sign.`;
+  `${canPark ? `Reminder ${lead} mins before you must move • ` : ''}${source}, may be out of date. Check the sign.`;
 
 /** Verdict headline on the sheet and spot detail; lists keep the short verdictText head. */
 export const verdictHead = (v: Verdict, now: Date) => {
