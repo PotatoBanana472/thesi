@@ -146,7 +146,7 @@ export default function ParkedScreen() {
                         <Stepper sign="−" label="Less time" disabled={addPick <= addLow} onStep={() => nudge(-1)} />
                         <View style={{ flex: 1, alignItems: 'center' }}>
                           <Tick value={addPick}><T bold size="xl" style={s.center}>{`+${addPick} min`}</T></Tick>
-                          <T size="sm" color={colors.textMuted}>{`New end ${formatUntil(addEnd!, now)}`}</T>
+                          <T size="sm" color={colors.textMuted}>{`Until ${formatUntil(addEnd!, now)}`}</T>
                         </View>
                         <Stepper sign="+" label="More time" disabled={addPick >= addCap} onStep={() => nudge(1)} />
                       </View>
@@ -426,13 +426,17 @@ function Wheel({ values, value, onPick, unit, label }: { values: number[]; value
                 opacity: pos.interpolate({ inputRange: [i - 2, i - 1, i, i + 1, i + 2], outputRange: [0.1, 0.45, 1, 0.45, 0.1], extrapolate: 'clamp' }),
                 transform: [{ scale: pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0.7, 1, 0.7], extrapolate: 'clamp' }) }],
               }}>
+                <T size="lg" color={colors.textMuted}>{String(m)}</T>
+              </Animated.View>
+              <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center',
+                opacity: pos.interpolate({ inputRange: [i - 0.6, i, i + 0.6], outputRange: [0, 1, 0], extrapolate: 'clamp' }) }]}>
                 <T size="lg" heavy>{String(m)}</T>
               </Animated.View>
             </Pressable>
           ))}
         </Animated.View>
       </View>
-      {unit === 'mins' && <T size="sm" bold color={colors.textMuted} numberOfLines={1}>mins before</T>}
+      {unit === 'mins' && <T size="sm" color={colors.textMuted} numberOfLines={1}>mins before</T>}
     </View>
   );
 }
@@ -467,7 +471,7 @@ function CarCard({ parked }: { parked: Parked }) {
           <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={fn}
             style={({ pressed }) => [s.link, pressed && { opacity: 0.6 }]}>
             <SymbolView name={ICONS[icon]} size={20} tintColor={colors.accentInk} />
-            <T bold color={colors.accentInk}>{label}</T>
+            <T color={colors.accentInk}>{label}</T>
           </Pressable>
         ))}
       </View>
