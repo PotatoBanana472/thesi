@@ -1,6 +1,6 @@
 // Parked view: stay countdown, Add 30 min, Still parked? reminder, where the car is (device only), I've left.
 import 'expo-sqlite/localStorage/install';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
@@ -17,7 +17,7 @@ import { extendBy } from '../free.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Card, ErrorText, ICONS, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
-import { EASE_OUT } from '../hooks/motion.ts';
+import { EASE_OUT, useReducedMotion } from '../hooks/motion.ts';
 import { haptic } from '../haptics.ts';
 
 export default function ParkedScreen() {
@@ -47,12 +47,18 @@ export default function ParkedScreen() {
   const [adding, setAdding] = useState(false);
   const [addMin, setAddMin] = useState(30);
   const [foot] = useState(() => new Animated.Value(1)); // footer contents: fade/slide out, swap, fade/slide in
+  const reduce = useReducedMotion();
+  // Fade out, swap (the height change is animated, so the page above doesn't jump when the scroll range shrinks), then fade in after the swap has rendered.
   const toggleAdding = () => {
+    if (reduce) { setAdding((x) => !x); return; }
     Animated.timing(foot, { toValue: 0, duration: 100, easing: EASE_OUT, useNativeDriver: true }).start(() => {
+      LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
       setAdding((x) => !x);
-      Animated.timing(foot, { toValue: 1, duration: 200, easing: EASE_OUT, useNativeDriver: true }).start();
     });
   };
+  useEffect(() => { // runs once the swap is on screen; fading in from the callback raced the render and flashed the old footer
+    Animated.timing(foot, { toValue: 1, duration: 200, easing: EASE_OUT, useNativeDriver: true }).start();
+  }, [adding, foot]);
   const addCap = !active || !signAtStart ? 0 : extendBy(new Date(active.ci.expires_at), signAtStart.canPark ? signAtStart.until : null, now, 120);
   const addLow = Math.min(5, addCap);
   const addPick = Math.max(addLow, Math.min(addMin, addCap));
@@ -139,14 +145,14 @@ export default function ParkedScreen() {
                       <View style={s.stepRow}>
                         <Stepper sign="−" label="Less time" disabled={addPick <= addLow} onStep={() => nudge(-1)} />
                         <View style={{ flex: 1, alignItems: 'center' }}>
-                          <T bold size="xl" style={s.center}>{`+${addPick} min`}</T>
+                          <Tick value={addPick}><T bold size="xl" style={s.center}>{`+${addPick} min`}</T></Tick>
                           <T size="sm" color={colors.textMuted}>{`New end ${formatUntil(addEnd!, now)}`}</T>
                         </View>
                         <Stepper sign="+" label="More time" disabled={addPick >= addCap} onStep={() => nudge(1)} />
                       </View>
                       <View style={s.wrapRow}>
                         <Button kind="secondary" label="Cancel" disabled={extend.busy} onPress={toggleAdding} style={s.wrapBtn} />
-                        <Button kind="secondary" label={`Add ${addPick} min`} loading={extend.busy} onPress={() => addTime(addPick)} style={s.wrapBtn} />
+                        <Button label={`Add ${addPick} min`} loading={extend.busy} onPress={() => addTime(addPick)} style={s.wrapBtn} />
                       </View>
                     </View>
                   ) : (
@@ -338,19 +344,42 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
 
 const ROW = 44; // wheel row height; three rows show, the middle one is the pick
 
-/** Round +/- button; hold to repeat. */
+/** Round +/- button; hold to repeat. Presses in to 0.9 and springs back. Reduce Motion: no scale. */
 function Stepper({ sign, label, disabled, onStep }: { sign: string; label: string; disabled: boolean; onStep: () => void }) {
   const rep = useRef<ReturnType<typeof setInterval> | null>(null);
   const stop = () => { if (rep.current) clearInterval(rep.current); rep.current = null; };
+  const reduce = useReducedMotion();
+  const [press] = useState(() => new Animated.Value(1));
+  const scaleTo = (to: number) => {
+    if (reduce) return;
+    Animated.spring(press, { toValue: to, damping: to < 1 ? 20 : 12, stiffness: 400, mass: 1, useNativeDriver: true }).start();
+  };
   useEffect(() => stop, []);
   useEffect(() => { if (disabled) stop(); }, [disabled]);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled}
-      onPress={() => { haptic.select(); onStep(); }} onLongPress={() => { stop(); rep.current = setInterval(onStep, 110); }} onPressOut={stop} delayLongPress={350}
-      style={({ pressed }) => [s.step, { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 }]}>
-      <T bold size="xl">{sign}</T>
+      onPressIn={() => scaleTo(0.9)} onPressOut={() => { stop(); scaleTo(1); }}
+      onPress={() => { haptic.select(); onStep(); }} onLongPress={() => { stop(); rep.current = setInterval(onStep, 110); }} delayLongPress={350}>
+      <Animated.View style={[s.step, { opacity: disabled ? 0.4 : 1, transform: [{ scale: press }] }]}>
+        <T bold size="xl">{sign}</T>
+      </Animated.View>
     </Pressable>
   );
+}
+
+/** The +N min figure: a short tick in the direction of the step (up for more, down for less) each time it changes. */
+function Tick({ value, children }: { value: number; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const [y] = useState(() => new Animated.Value(0));
+  const prev = useRef(value);
+  useEffect(() => {
+    const d = value - prev.current;
+    prev.current = value;
+    if (!d || reduce) return;
+    y.setValue(d > 0 ? 6 : -6);
+    Animated.spring(y, { toValue: 0, damping: 14, stiffness: 300, mass: 1, useNativeDriver: true }).start();
+  }, [value, reduce, y]);
+  return <Animated.View style={{ transform: [{ translateY: y }] }}>{children}</Animated.View>;
 }
 
 /** Timer-style dial: drag or fling (decay), then a soft spring onto the nearest value; the centred one is the pick. Saves when it settles. */
@@ -425,11 +454,13 @@ function CarCard({ parked }: { parked: Parked }) {
 
   return (
     <View style={{ gap: space(1) }}>
-      <View>
-        <T bold>Your car</T>
-        <T size="sm" color={colors.textMuted}>{`${mins ? `${mins} min walk • ` : ''}Parked ${formatUntil(new Date(parked.at))} • on this phone`}</T>
+      <View style={s.carRow}>
+        {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of where you parked" />}
+        <View style={{ flex: 1 }}>
+          <T bold>Your car</T>
+          <T size="sm" color={colors.textMuted}>{`${mins ? `${mins} min walk • ` : ''}Parked ${formatUntil(new Date(parked.at))} • on this phone`}</T>
+        </View>
       </View>
-      {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of where you parked" />}
       {error && <ErrorText>{error}</ErrorText>}
       <View style={s.linkRow}>
         {([[parked.photo ? 'Retake photo' : 'Add photo', 'camera', photo], ['Walk back', 'walk', () => openDirections(parked, 'walk')]] as const).map(([label, icon, fn]) => (
@@ -471,5 +502,6 @@ const s = StyleSheet.create({
   undo: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), padding: space(1.5), backgroundColor: colors.float },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   wrapBtn: { flexGrow: 1, flexBasis: 140 },
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.control, backgroundColor: colors.sunken },
+  carRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) }, // a thumbnail beside the text keeps the page from needing a scroll
+  photo: { width: 72, height: 72, borderRadius: radius.control, backgroundColor: colors.sunken },
 });
