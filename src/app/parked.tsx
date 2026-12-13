@@ -5,6 +5,7 @@ import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, Linking, Pres
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { checkInUntil, errorText, openDirections, openPayApp, takePhoto, useCheckOutFlow, useExtendFlow } from '../features/actions.ts';
 import { distanceM, splitLabel, walkMin } from '../geo.ts';
 import { useLocation } from '../hooks/useLocation.ts';
@@ -21,6 +22,7 @@ import { haptic } from '../haptics.ts';
 
 export default function ParkedScreen() {
   const now = useNow();
+  const bottom = useSafeAreaInsets().bottom;
   const { userId } = useSession();
   const ci = useMyCheckIn(userId);
   const spot = useSpot(ci.data?.spot_id ?? 0);
@@ -82,7 +84,7 @@ export default function ParkedScreen() {
       <Header onBack={back} title={active ? undefined : 'Where I parked'} />
       <StateView loading={loading} error={ci.error ?? spot.error} onRetry={() => { ci.refetch(); spot.refetch(); }}
         empty={!active && !parked && !done && "You haven't logged a park. Tap a spot on the map, then Log my park."}>
-        <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, gap: space(2), paddingBottom: Math.max(space(3), bottom + space(1)) }}>
           {done && (
             <View style={[s.undo, shared.edge, { marginHorizontal: space(2), marginTop: space(2) }]} accessibilityLiveRegion="polite">
               <T bold style={{ flex: 1 }}>{done}</T>
@@ -104,7 +106,7 @@ export default function ParkedScreen() {
             </Card>
           )}
           {active && !done ? (
-            <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
+            <View style={{ paddingHorizontal: space(2), gap: space(1), marginTop: 'auto' }}>
               {(checkOut.error || extendError) && <ErrorText>{checkOut.error ?? extendError}</ErrorText>}
               {leaving ? (
                 <View style={[s.undo, shared.edge]} accessibilityLiveRegion="polite">
