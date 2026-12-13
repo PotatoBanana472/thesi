@@ -1,7 +1,7 @@
 // Parked view: stay countdown, Add 30 min, Still parked? reminder, where the car is (device only), I've left.
 import 'expo-sqlite/localStorage/install';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, Linking, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Switch, View } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -46,18 +46,20 @@ export default function ParkedScreen() {
   // Add time: a dial in 5 min steps up to what the sign allows (2 h when it sets no cap; the cap itself is the last stop).
   const [adding, setAdding] = useState(false);
   const [addMin, setAddMin] = useState(30);
-  const scroller = useRef<ScrollViewInstance>(null);
+  const [foot] = useState(() => new Animated.Value(1)); // footer contents: fade/slide out, swap, fade/slide in
   const toggleAdding = () => {
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (!reduce) LayoutAnimation.easeInEaseOut();
-      setAdding((a) => !a);
-      setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 120); // the panel opens below the fold on short screens
+    Animated.timing(foot, { toValue: 0, duration: 100, easing: EASE_OUT, useNativeDriver: true }).start(() => {
+      setAdding((x) => !x);
+      Animated.timing(foot, { toValue: 1, duration: 200, easing: EASE_OUT, useNativeDriver: true }).start();
     });
   };
   const addCap = !active || !signAtStart ? 0 : extendBy(new Date(active.ci.expires_at), signAtStart.canPark ? signAtStart.until : null, now, 120);
-  const addValues = Array.from({ length: Math.floor(addCap / 5) }, (_, i) => (i + 1) * 5);
-  if (addCap % 5) addValues.push(addCap);
-  const addPick = addValues.includes(addMin) ? addMin : addValues[addValues.length - 1] ?? 0;
+  const addLow = Math.min(5, addCap);
+  const addPick = Math.max(addLow, Math.min(addMin, addCap));
+  const nudge = (d: 1 | -1) => setAddMin((m) => {
+    const c = Math.max(addLow, Math.min(m, addCap));
+    return d > 0 ? Math.min(addCap, (Math.floor(c / 5) + 1) * 5) : Math.max(addLow, (Math.ceil(c / 5) - 1) * 5);
+  });
   const addEnd = active ? new Date(Math.max(new Date(active.ci.expires_at).getTime(), now.getTime()) + addPick * 60_000) : null;
   const addTime = (want = 30) => {
     if (!active) return;
@@ -101,7 +103,7 @@ export default function ParkedScreen() {
       <Header onBack={back} title={active ? undefined : 'Where I parked'} />
       <StateView loading={loading} error={ci.error ?? spot.error} onRetry={() => { ci.refetch(); spot.refetch(); }}
         empty={!active && !parked && !done && "You haven't logged a park. Tap a spot on the map, then Log my park."}>
-        <ScrollView ref={scroller} contentContainerStyle={{ flexGrow: 1, gap: space(2), paddingBottom: Math.max(space(3), bottom + space(1)) }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, gap: space(2), paddingBottom: Math.max(space(3), bottom + space(1)) }}>
           {done && (
             <View style={[s.undo, shared.edge, { marginHorizontal: space(2), marginTop: space(2) }]} accessibilityLiveRegion="polite">
               <T bold style={{ flex: 1 }}>{done}</T>
@@ -131,27 +133,29 @@ export default function ParkedScreen() {
                   <Button kind="secondary" label="Undo" disabled={checkOut.busy} onPress={() => setLeaving(false)} />
                 </View>
               ) : (
-                <>
-                {adding && !noMore && addPick > 0 && (
-                  <View style={s.addPanel}>
-                    <Wheel values={addValues} value={addPick} onPick={setAddMin} unit="min" label="Minutes to add" />
-                    <View style={{ flex: 1, gap: space(1) }}>
-                      <View>
-                        <T size="sm" color={colors.textMuted}>New end</T>
-                        <T bold size="lg">{formatUntil(addEnd!, now)}</T>
+                <Animated.View style={{ opacity: foot, transform: [{ translateY: foot.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+                  {adding && !noMore && addPick > 0 ? (
+                    <View style={{ gap: space(1) }}>
+                      <View style={s.stepRow}>
+                        <Stepper sign="−" label="Less time" disabled={addPick <= addLow} onStep={() => nudge(-1)} />
+                        <View style={{ flex: 1, alignItems: 'center' }}>
+                          <T bold size="xl" style={s.center}>{`+${addPick} min`}</T>
+                          <T size="sm" color={colors.textMuted}>{`New end ${formatUntil(addEnd!, now)}`}</T>
+                        </View>
+                        <Stepper sign="+" label="More time" disabled={addPick >= addCap} onStep={() => nudge(1)} />
                       </View>
-                      <Button kind="secondary" label={`Add ${addPick} min`} loading={extend.busy} onPress={() => addTime(addPick)} />
-                      <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={toggleAdding} style={s.cancelLink}>
-                        <T bold color={colors.textMuted}>Cancel</T>
-                      </Pressable>
+                      <View style={s.wrapRow}>
+                        <Button kind="secondary" label="Cancel" disabled={extend.busy} onPress={toggleAdding} style={s.wrapBtn} />
+                        <Button kind="secondary" label={`Add ${addPick} min`} loading={extend.busy} onPress={() => addTime(addPick)} style={s.wrapBtn} />
+                      </View>
                     </View>
-                  </View>
-                )}
-                <View style={s.wrapRow}>
-                  <Button kind="secondary" label="Add time" loading={extend.busy && !adding} disabled={noMore} onPress={toggleAdding} style={s.wrapBtn} />
-                  <Button label="I've left" onPress={leave} style={s.wrapBtn} />
-                </View>
-                </>
+                  ) : (
+                    <View style={s.wrapRow}>
+                      <Button kind="secondary" label="Add time" disabled={noMore} onPress={toggleAdding} style={s.wrapBtn} />
+                      <Button label="I've left" onPress={leave} style={s.wrapBtn} />
+                    </View>
+                  )}
+                </Animated.View>
               )}
               {noMore && !leaving && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>The sign allows no more time.</T>}
               <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>
@@ -318,12 +322,11 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
   return (
     <View style={{ gap: space(1) }}>
       <View style={s.rowBetween}>
-        <View style={{ flexShrink: 1 }}>
+        <View style={{ flex: 1 }}>
           <T bold>Still parked?</T>
           <T size="sm" color={colors.textMuted}>{!at ? 'Too late for a reminder' : on ? `At ${formatUntil(at, now)}` : blocked ? 'Off: notifications are blocked for Thesi.' : `Off. Turn on for a nudge at ${formatUntil(at, now)}.`}</T>
         </View>
         {on && !!at && <Wheel values={LEADS} value={lead} onPick={pick} unit="mins" label="Remind me before the end" />}
-        <View style={{ flex: 1 }} />
         <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Still parked? reminder"
           trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
       </View>
@@ -335,40 +338,70 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
 
 const ROW = 44; // wheel row height; three rows show, the middle one is the pick
 
-/** Timer-style dial: scrolls freely, then eases to the nearest value; the centred one is the pick. Saves when it settles. */
+/** Round +/- button; hold to repeat. */
+function Stepper({ sign, label, disabled, onStep }: { sign: string; label: string; disabled: boolean; onStep: () => void }) {
+  const rep = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stop = () => { if (rep.current) clearInterval(rep.current); rep.current = null; };
+  useEffect(() => stop, []);
+  useEffect(() => { if (disabled) stop(); }, [disabled]);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled}
+      onPress={() => { haptic.select(); onStep(); }} onLongPress={() => { stop(); rep.current = setInterval(onStep, 110); }} onPressOut={stop} delayLongPress={350}
+      style={({ pressed }) => [s.step, { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 }]}>
+      <T bold size="xl">{sign}</T>
+    </Pressable>
+  );
+}
+
+/** Timer-style dial: drag or fling (decay), then a soft spring onto the nearest value; the centred one is the pick. Saves when it settles. */
 function Wheel({ values, value, onPick, unit, label }: { values: number[]; value: number; onPick: (m: number) => void; unit: string; label: string }) {
-  const ref = useRef<ScrollViewInstance>(null);
   const last = Math.max(0, values.length - 1);
   const [idx, setIdx] = useState(Math.min(last, Math.max(0, values.indexOf(value))));
-  const picked = useRef(value); // drag end and momentum end can both fire for one gesture; only the first change counts
-  const at = (y: number) => Math.min(last, Math.max(0, Math.round(y / ROW)));
-  const choose = (i: number) => { setIdx(i); if (values[i] !== picked.current) { picked.current = values[i]; haptic.select(); onPick(values[i]); } };
-  const settle = (y: number) => {
-    const i = at(y);
-    if (Math.abs(y - i * ROW) > 1) ref.current?.scrollTo({ y: i * ROW, animated: true }); // gentle nudge onto the row
-    choose(i);
+  const [pos] = useState(() => new Animated.Value(idx)); // fractional row index under the band
+  const cur = useRef(idx), run = useRef(0), picked = useRef(value), from = useRef(idx);
+  useEffect(() => { const id = pos.addListener(({ value: v }) => { cur.current = v; }); return () => pos.removeListener(id); }, [pos]);
+  const clamp = (i: number) => Math.min(last, Math.max(0, i));
+  const settle = (i: number) => {
+    const id = ++run.current;
+    Animated.spring(pos, { toValue: i, damping: 20, stiffness: 150, mass: 1, useNativeDriver: true }).start(({ finished }) => {
+      if (!finished || id !== run.current) return;
+      setIdx(i);
+      if (values[i] !== picked.current) { picked.current = values[i]; haptic.select(); onPick(values[i]); }
+    });
   };
-  const go = (i: number) => { ref.current?.scrollTo({ y: i * ROW, animated: true }); choose(i); };
+  // eslint-disable-next-line react-hooks/refs -- handlers only read the refs during gestures, not render
+  const pan = useState(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: () => { run.current++; pos.stopAnimation((v) => { from.current = v; cur.current = v; }); },
+    onPanResponderMove: (_, g) => pos.setValue(Math.min(last + 0.4, Math.max(-0.4, from.current - g.dy / ROW))),
+    onPanResponderRelease: (_, g) => {
+      const id = ++run.current;
+      Animated.decay(pos, { velocity: -g.vy / ROW, deceleration: 0.995, useNativeDriver: true }).start(() => { if (id === run.current) settle(clamp(Math.round(cur.current))); });
+    },
+  }))[0];
+  // Stop the fling at the ends so it springs back from there.
+  useEffect(() => { const id = pos.addListener(({ value: v }) => { if (v < 0 || v > last) pos.stopAnimation(); }); return () => pos.removeListener(id); }, [pos, last]);
+  const go = (i: number) => { setIdx(i); settle(i); };
   return (
     <View style={s.wheelRow} accessible accessibilityRole="adjustable" accessibilityLabel={label}
       accessibilityValue={{ text: `${values[idx]} ${unit}` }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => go(Math.min(last, Math.max(0, idx + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}>
-      <View style={s.wheel}>
+      onAccessibilityAction={(e) => go(clamp(idx + (e.nativeEvent.actionName === 'increment' ? 1 : -1)))}>
+      <View style={s.wheel} {...pan.panHandlers}>
         <View pointerEvents="none" style={s.wheelBand} />
-        <ScrollView ref={ref} nestedScrollEnabled showsVerticalScrollIndicator={false} decelerationRate="normal"
-          contentOffset={{ x: 0, y: idx * ROW }} scrollEventThrottle={16}
-          onScroll={(e) => setIdx(at(e.nativeEvent.contentOffset.y))}
-          onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.y)}
-          onScrollEndDrag={(e) => { if (!e.nativeEvent.velocity?.y) settle(e.nativeEvent.contentOffset.y); }}
-          contentContainerStyle={{ paddingVertical: ROW }}>
+        <Animated.View style={{ transform: [{ translateY: pos.interpolate({ inputRange: [0, 1], outputRange: [ROW, 0] }) }] }}>
           {values.map((m, i) => (
             <Pressable key={m} style={s.wheelItem} accessible={false} onPress={() => { if (i !== idx) go(i); }}>
-              <T size={i === idx ? 'lg' : 'sm'} heavy={i === idx} bold color={i === idx ? colors.text : colors.textMuted}
-                style={{ opacity: i === idx ? 1 : Math.abs(i - idx) === 1 ? 0.5 : 0.2 }}>{String(m)}</T>
+              <Animated.View style={{
+                opacity: pos.interpolate({ inputRange: [i - 2, i - 1, i, i + 1, i + 2], outputRange: [0.1, 0.45, 1, 0.45, 0.1], extrapolate: 'clamp' }),
+                transform: [{ scale: pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0.7, 1, 0.7], extrapolate: 'clamp' }) }],
+              }}>
+                <T size="lg" heavy>{String(m)}</T>
+              </Animated.View>
             </Pressable>
           ))}
-        </ScrollView>
+        </Animated.View>
       </View>
       {unit === 'mins' && <T size="sm" bold color={colors.textMuted} numberOfLines={1}>mins before</T>}
     </View>
@@ -416,12 +449,12 @@ const ACT_KEY = 'lastNotificationAct';
 const s = StyleSheet.create({
   // Car-card actions: plain text links, so I've left > Add 30 min > these.
   divider: { height: 1, backgroundColor: colors.line },
-  addPanel: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
-  cancelLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  linkRow: { flexDirection: 'row', gap: space(3) },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  step: { width: 56, height: 56, borderRadius: radius.control, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  linkRow: { flexDirection: 'row', justifyContent: 'center', gap: space(3) },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1) },
   wheelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.5), marginVertical: -space(1) }, // the faded end rows may overlap the card padding
-  wheel: { width: 56, height: ROW * 3 },
+  wheel: { width: 56, height: ROW * 3, overflow: 'hidden' },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, backgroundColor: colors.sunken },
   hero: { marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
