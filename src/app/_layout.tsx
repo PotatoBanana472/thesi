@@ -6,12 +6,19 @@ import { PublicSans_500Medium } from '@expo-google-fonts/public-sans/500Medium';
 import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
 import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
 import { OverpassMono_600SemiBold } from '@expo-google-fonts/overpass-mono/600SemiBold';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AppState, Platform } from 'react-native';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthLink } from '../features/actions.ts';
 import { setupNotifications, useNotificationTaps } from '../hooks/useNotifications.ts';
 import { colors, scheme } from '../theme.ts';
 
 setupNotifications();
+// Back from the background = window focus: stale queries refetch, and refetchInterval pauses while backgrounded.
+// ponytail: no onlineManager (needs expo-network or netinfo); add it with one of those if offline refetch matters.
+focusManager.setEventListener((setFocused) => {
+  const sub = AppState.addEventListener('change', (s) => { if (Platform.OS !== 'web') setFocused(s === 'active'); });
+  return () => sub.remove();
+});
 
 const modal = { presentation: 'modal' } as const;
 

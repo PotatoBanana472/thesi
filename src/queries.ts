@@ -81,10 +81,12 @@ export function useSession() {
 
 // ---------- reads ----------
 
-export function useSpots(bbox: Bbox | null) {
+/** `live`: the map is on screen, so poll every 60 s (React Query skips ticks while the app is backgrounded). */
+export function useSpots(bbox: Bbox | null, live = false) {
   return useQuery({
     queryKey: ['spots', bbox],
     enabled: !!bbox,
+    refetchInterval: live ? 60_000 : false,
     placeholderData: (prev) => prev, // keep old pins while panning
     queryFn: async () => {
       const b = bbox!;

@@ -1,7 +1,7 @@
 // Map home: search, kerbs painted by how free they are (from logged stays), sheet for the selected spot.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, BackHandler, FlatList, Keyboard, PanResponder, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { checkInUntil, useCheckInFlow, useRequireAuth } from '../features/actions.ts';
@@ -78,7 +78,7 @@ export default function MapScreen() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [searchBottom, setSearchBottom] = useState(0);
   const [topH, setTopH] = useState(0); // top bar incl. toast + parked chip; the list starts below it
-  const spots = useSpots(bbox);
+  const spots = useSpots(bbox, useIsFocused());
   // Last good pins stay up when a fetch fails (an empty map reads as "no parking here").
   const [data, setData] = useState(spots.data);
   const [savedAt, setSavedAt] = useState<Date | null>(null); // set while the pins are last session's, opened offline
