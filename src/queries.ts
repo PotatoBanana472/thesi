@@ -1,5 +1,5 @@
 // Data layer: TanStack Query hooks over the Supabase RPCs/tables in supabase/migrations/0001_init.sql.
-import { useEffect, useState } from 'react';
+import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { z } from 'zod';
@@ -68,16 +68,23 @@ const touches = (...keys: string[]) => ({ predicate: (q: { queryKey: readonly un
 
 // ---------- auth ----------
 
-export function useSession() {
+type SessionState = { session: Session | null; userId: string | null; loading: boolean };
+const SessionContext = createContext<SessionState>({ session: null, userId: null, loading: true });
+
+/** One auth listener for the app (root layout); screens read it with useSession(). */
+export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setLoading(false); });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); setLoading(false); });
     return () => data.subscription.unsubscribe();
   }, []);
-  return { session, userId: session?.user.id ?? null, loading };
+  const value = useMemo(() => ({ session, userId: session?.user.id ?? null, loading }), [session, loading]);
+  return createElement(SessionContext.Provider, { value }, children);
 }
+
+export const useSession = () => useContext(SessionContext);
 
 // ---------- reads ----------
 

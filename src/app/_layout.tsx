@@ -9,6 +9,7 @@ import { OverpassMono_600SemiBold } from '@expo-google-fonts/overpass-mono/600Se
 import { AppState, Platform } from 'react-native';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthLink } from '../features/actions.ts';
+import { SessionProvider } from '../queries.ts';
 import { setupNotifications, useNotificationTaps } from '../hooks/useNotifications.ts';
 import { colors, scheme } from '../theme.ts';
 
@@ -31,12 +32,14 @@ export default function RootLayout() {
   if (!loaded && !fontError) return null;
   return (
     <QueryClientProvider client={client}>
+      <SessionProvider>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="post" options={modal} />
         <Stack.Screen name="sign-in" options={modal} />
         <Stack.Screen name="report" options={modal} />
       </Stack>
+      </SessionProvider>
     </QueryClientProvider>
   );
 }

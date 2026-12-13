@@ -77,11 +77,13 @@ export function useSendFullness(spotId: number, locate: () => Promise<{ lat: num
 /** What the driver was doing when sign-in opened: the sign-in screen names it, so signing in reads as finishing that, not a gate. */
 export type SignInWhy = 'park' | 'save' | 'post' | 'fix';
 
-/** Returns a guard: true if signed in, otherwise opens sign-in and returns false. */
+/** Returns a guard: true if signed in, otherwise opens sign-in and returns false. While the stored session is still
+ * loading (the first moments after launch) it returns false without opening sign-in: the user may well be signed in. */
 export function useRequireAuth() {
-  const { userId } = useSession();
+  const { userId, loading } = useSession();
   return (why?: SignInWhy) => {
     if (userId) return true;
+    if (loading) return false;
     router.push({ pathname: '/sign-in', params: why ? { why } : {} });
     return false;
   };
