@@ -192,7 +192,7 @@ function Countdown({ label, start, end, now, notes }: { label: string; start: Da
   const field = over ? colors.pinNo : colors.hero;
   const muted = over ? colors.onHero : colors.onHeroMuted;
   const soon = !over && end.getTime() - t <= LAST;
-  const stroke = over ? colors.onHero : soon ? colors.pinNoInk : colors.highlight; // yellow, red in the last 10 min
+  const stroke = over ? colors.onHero : soon ? colors.pinNoInk : end.getTime() - t <= 30 * 60_000 ? colors.highlight : colors.pinLong; // green, yellow in the last 30 min, red in the last 10
   const half = (side: 'right' | 'left', rot: number) => (
     <View style={[s.half, { left: side === 'right' ? RING / 2 : 0 }]}>
       <View style={[s.spin, { left: side === 'right' ? -RING / 2 : 0, transform: [{ rotate: `${rot}deg` }] }]}>
