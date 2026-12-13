@@ -9,7 +9,26 @@ type Plate = { parkingzone: number; restriction_days: string; time_restrictions_
 type Link = { parkingzone: number; onstreet: string | null; streetfrom: string | null; streetto: string | null; segment_id: number }
 type Sensor = { zone_number: number | null; kerbsideid: number | null; location: { lat: number; lon: number } }
 type Bay = { roadsegmentid: number; kerbsideid: string | null; latitude: number; longitude: number }
-export type Feed = { plates: Plate[]; links: Link[]; sensors: Sensor[]; bays: Bay[] }
+/** Road corridor outline per street segment (seg_id = roadsegmentid): the street's true direction. */
+type Corridor = { seg_id: string | number; geo_shape: { geometry: { type: string; coordinates: number[][][][] } } | null }
+export type Feed = { plates: Plate[]; links: Link[]; sensors: Sensor[]; bays: Bay[]; corridors?: Corridor[] }
+
+/**
+ * Street direction (radians, x east / y north) = the corridor outline's longest edge: a corridor is a long thin
+ * polygon whose long sides are the kerbs. Bays alone tilt the fit when few or bunched; the road outline doesn't.
+ */
+export function corridorAngle(c: Corridor): number | null {
+  const g = c.geo_shape?.geometry
+  if (!g) return null
+  const rings = g.type === 'Polygon' ? [g.coordinates as unknown as number[][][]] : g.coordinates as unknown as number[][][][]
+  const k = Math.cos((rings[0][0][0][1] * Math.PI) / 180) * M_PER_DEG
+  let best = 0, t: number | null = null
+  for (const ring of rings.flat()) for (let i = 1; i < ring.length; i++) {
+    const dx = (ring[i][0] - ring[i - 1][0]) * k, dy = (ring[i][1] - ring[i - 1][1]) * M_PER_DEG
+    if (Math.hypot(dx, dy) > best) { best = Math.hypot(dx, dy); t = Math.atan2(dy, dx) }
+  }
+  return t
+}
 /** Painted kerb: one straight line per kerb, endpoints as [lat, lng]. */
 export type Kerb = [number, number][][]
 export type OfficialSpot = { ref: string; label: string; lat: number; lng: number; approx_bays: number; rules: Rule[]; kerb: Kerb | null; kind?: 'kerb' | 'car_park' }
@@ -60,7 +79,7 @@ const MIN_LINE_M = 10, TWO_KERBS_M = 8, ONE_KERB_M = 4
  * Null when the bays don't make a clear line (too few, too short, or a blob), and the spot keeps its plate.
  * ponytail: straight lines; fine for the CBD grid, follow road-segment geometry if curved streets look wrong.
  */
-export function kerbLines(pts: { lat: number; lng: number }[], axisPts = pts): Kerb | null {
+export function kerbLines(pts: { lat: number; lng: number }[], axisPts = pts, axisAngle: number | null = null): Kerb | null {
   if (pts.length < 2) return null
   const c = centroid(pts), k = Math.cos((c.lat * Math.PI) / 180) * M_PER_DEG
   const toXY = (p: { lat: number; lng: number }) => [(p.lng - c.lng) * k, (p.lat - c.lat) * M_PER_DEG]
@@ -70,7 +89,7 @@ export function kerbLines(pts: { lat: number; lng: number }[], axisPts = pts): K
   const ac = toXY(centroid(axisPts))
   let sxx = 0, syy = 0, sxy = 0
   for (const [x, y] of axisPts.map(toXY)) { sxx += (x - ac[0]) ** 2; syy += (y - ac[1]) ** 2; sxy += (x - ac[0]) * (y - ac[1]) }
-  const t = Math.atan2(2 * sxy, sxx - syy) / 2, ux = Math.cos(t), uy = Math.sin(t)
+  const t = axisAngle ?? Math.atan2(2 * sxy, sxx - syy) / 2, ux = Math.cos(t), uy = Math.sin(t)
   const along = xy.map(([x, y]) => x * ux + y * uy), across = xy.map(([x, y]) => y * ux - x * uy)
   const span = (v: number[]) => Math.max(...v) - Math.min(...v)
   if (span(along) < MIN_LINE_M || span(across) > span(along) / 2) return null
@@ -97,7 +116,7 @@ const group = <T, K>(xs: T[], key: (x: T) => K) => {
 
 /** One spot per (zone, street segment). Zones with any unreadable plate are skipped whole, so no spot shows half its rules. */
 /** Also returns which spot each sensor belongs to (by ref), for live counts (migration 0015). */
-export function transform({ plates, links, sensors, bays }: Feed): { spots: OfficialSpot[]; skipped: string[]; sensorRefs: { kerbsideid: number; ref: string }[] } {
+export function transform({ plates, links, sensors, bays, corridors = [] }: Feed): { spots: OfficialSpot[]; skipped: string[]; sensorRefs: { kerbsideid: number; ref: string }[] } {
   const skipped: string[] = []
   const sensorRefs: { kerbsideid: number; ref: string }[] = []
   const rulesByZone = new Map<number, Rule[]>()
@@ -110,6 +129,7 @@ export function transform({ plates, links, sensors, bays }: Feed): { spots: Offi
 
   const segOfKerb = new Map(bays.filter((b) => b.kerbsideid).map((b) => [Number(b.kerbsideid), b.roadsegmentid]))
   const baysBySeg = group(bays, (b) => b.roadsegmentid)
+  const angleOfSeg = new Map(corridors.map((c) => [Number(c.seg_id), corridorAngle(c)]))
   const sensorsByZone = group(sensors.filter((s) => s.zone_number && s.location), (s) => s.zone_number!)
   const linksByZone = group(links, (l) => l.parkingzone)
   const zonesBySeg = group(links, (l) => l.segment_id)
@@ -137,7 +157,7 @@ export function transform({ plates, links, sensors, bays }: Feed): { spots: Offi
       ...centroid(pts),
       approx_bays: Math.min(50, Math.max(1, bayCount)),
       rules,
-      kerb: kerbLines(pts, segBays.length >= 2 ? segBays.map((b) => ({ lat: b.latitude, lng: b.longitude })) : pts),
+      kerb: kerbLines(pts, segBays.length >= 2 ? segBays.map((b) => ({ lat: b.latitude, lng: b.longitude })) : pts, angleOfSeg.get(l.segment_id) ?? null),
     })
   }
   return { spots, skipped, sensorRefs }
@@ -150,13 +170,14 @@ async function fetchDataset<T>(id: string): Promise<T[]> {
 }
 
 async function main() {
-  const [plates, links, sensors, bays] = await Promise.all([
+  const [plates, links, sensors, bays, corridors] = await Promise.all([
     fetchDataset<Plate>('sign-plates-located-in-each-parking-zone'),
     fetchDataset<Link>('parking-zones-linked-to-street-segments'),
     fetchDataset<Sensor>('on-street-parking-bay-sensors'),
     fetchDataset<Bay>('on-street-parking-bays'),
+    fetchDataset<Corridor>('road-corridors'),
   ])
-  const { spots, skipped, sensorRefs } = transform({ plates, links, sensors, bays })
+  const { spots, skipped, sensorRefs } = transform({ plates, links, sensors, bays, corridors })
   console.log(`${spots.length} spots, ${spots.reduce((n, s) => n + s.rules.length, 0)} rules, ${spots.filter((s) => s.kerb).length} with kerb lines; skipped ${skipped.length}`)
   for (const s of skipped) console.log(`  skipped ${s}`)
   // A broken or half-empty feed would otherwise mark every official spot removed.

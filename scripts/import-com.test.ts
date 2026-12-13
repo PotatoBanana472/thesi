@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { kerbLines, parseDays, parsePlate, transform } from './import-com.ts'
+import { corridorAngle, kerbLines, parseDays, parsePlate, transform } from './import-com.ts'
 
 const plate = (zone: number, code: string, days = 'Mon-Fri', start = '07:00:00', end = '19:00:00') =>
   ({ parkingzone: zone, restriction_days: days, time_restrictions_start: start, time_restrictions_finish: end, restriction_display: code })
@@ -69,4 +69,12 @@ test('kerbLines: one line per kerb, null when no clear line', () => {
   // Two bays wobbling 1 m off a north street: the segment's axis keeps the line running due north.
   const tilted = kerbLines([at(0, 0), at(1, 20)], [0, 40, 80, 120].map((n) => at(0, n)))!
   assert.ok(near(tilted[0][0][1], tilted[0][1][1], E * 0.01), `not north: ${tilted[0]}`)
+  // Bays wobbling 1.5 m, axis from bays alone would tilt; the road outline (a 100 x 10 m corridor running due
+  // north, extra short vertices at one end) keeps the line parallel to the street.
+  const ring = [at(-5, 0), at(5, 0), at(5, 100), at(2, 101), at(-2, 101), at(-5, 100), at(-5, 0)].map((p) => [p.lng, p.lat])
+  const t = corridorAngle({ seg_id: 1, geo_shape: { geometry: { type: 'MultiPolygon', coordinates: [[ring]] } } })!
+  assert.ok(near(Math.abs(Math.cos(t)), 0, 0.001), `axis not north: ${t}`)
+  const bays = [at(0, 0), at(1.5, 15), at(0, 30)]
+  const straight = kerbLines(bays, bays, t)!
+  assert.ok(near(straight[0][0][1], straight[0][1][1], E * 0.01), `not parallel: ${straight[0]}`)
 })
