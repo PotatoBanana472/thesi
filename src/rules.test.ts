@@ -1,7 +1,19 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stepArrival, verdictRule, verdictText, type Rule } from './rules.ts'
+import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stepArrival, verdictRule, verdictText, type Rule } from './rules.ts'
+
+setClock24(true) // most labels below are pinned to 24-hour; '12-hour clock' covers the default
+
+test('12-hour clock (default): 6:30pm, 7am, sign end 24:00 = 12am', () => {
+  setClock24(false)
+  try {
+    assert.equal(formatRule(rule({ start_time: '07:00', end_time: '18:30' })), '2P 7am–6:30pm Mon–Fri')
+    assert.equal(formatRule(rule({ start_time: '00:30', end_time: '24:00' })), '2P 12:30am–12am Mon–Fri')
+    const now = AEDT('2026-11-30T10:00')
+    assert.equal(verdictText(evaluate([rule({})], now), now).head, 'Until 12pm')
+  } finally { setClock24(true) }
+})
 
 test('nextAt: typed time is its next occurrence; bad input is null', () => {
   const now = new Date(2026, 11, 12, 23, 0)

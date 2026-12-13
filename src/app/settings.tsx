@@ -6,6 +6,8 @@ import 'expo-sqlite/localStorage/install';
 import { deleteAccount, errorText, signOut } from '../features/actions.ts';
 import { useMyStats, useSession } from '../queries.ts';
 import { colors, radius, space, themePref } from '../theme.ts';
+import { isClock24 } from '../rules.ts';
+
 import { SymbolView } from 'expo-symbols';
 import { Button, Card, Chip, ErrorText, Disclaimer, Header, ICONS, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
 
@@ -23,6 +25,7 @@ function Row({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const APPEARANCE = [{ label: 'System', value: null }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }] as const;
+const clock24 = isClock24(); // set at launch; choosing reloads the JS
 
 export default function SettingsScreen() {
   const { session, userId } = useSession();
@@ -45,14 +48,24 @@ export default function SettingsScreen() {
     ]);
   }
 
-  // theme.ts reads the choice once at launch, so restart the JS to apply it.
+  // theme.ts and _layout read these once at launch, so restart the JS to apply them (map pins are memoised too).
   async function setAppearance(value: 'light' | 'dark' | null) {
     if (value === themePref) return;
     if (value) localStorage.setItem('theme', value); else localStorage.removeItem('theme');
+    await reload();
+  }
+
+  async function setClock(on: boolean) {
+    if (on === clock24) return;
+    if (on) localStorage.setItem('clock', '24'); else localStorage.removeItem('clock');
+    await reload();
+  }
+
+  async function reload() {
     try {
       if (__DEV__) DevSettings.reload(); else await Updates.reloadAsync();
     } catch {
-      setError('Close and reopen Thesi to apply the new appearance.');
+      setError('Close and reopen Thesi to apply the change.');
     }
   }
 
@@ -71,6 +84,11 @@ export default function SettingsScreen() {
           <T bold>Appearance</T>
           <View style={{ flexDirection: 'row', gap: space(1) }}>
             {APPEARANCE.map((o) => <Chip key={o.label} label={o.label} selected={o.value === themePref} onPress={() => setAppearance(o.value)} />)}
+          </View>
+          <T bold>Time</T>
+          <View style={{ flexDirection: 'row', gap: space(1) }}>
+            <Chip label="12-hour" selected={!clock24} onPress={() => setClock(false)} />
+            <Chip label="24-hour" selected={clock24} onPress={() => setClock(true)} />
           </View>
         </Card>
         <Card>

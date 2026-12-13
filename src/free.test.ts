@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { agoLabel, extendBy, freeState, longEnough, stayOptions } from './free.ts'
+import { setClock24 } from './rules.ts'
+
+setClock24(true) // these tests pin 24-hour; rules.test.ts covers 12-hour
 
 const now = new Date('2026-12-11T03:00:00Z') // 14:00 Melbourne
 const kerb = { kind: 'kerb' as const, approx_bays: 6, occupied: 3, next_free_at: null, fullness: null }

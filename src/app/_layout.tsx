@@ -13,6 +13,10 @@ import { useAuthLink } from '../features/actions.ts';
 import { SessionProvider } from '../queries.ts';
 import { setupNotifications, useNotificationTaps } from '../hooks/useNotifications.ts';
 import { colors, scheme } from '../theme.ts';
+import { setClock24 } from '../rules.ts';
+import 'expo-sqlite/localStorage/install';
+
+setClock24(localStorage.getItem('clock') === '24');
 
 setupNotifications();
 // Keep the native splash up until fonts are in (no blank frame while the layout returns null). Not awaited, per the docs.

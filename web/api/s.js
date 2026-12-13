@@ -15,9 +15,15 @@ function formatDays(days) {
   return contiguous ? `${DAY[d[0]]}–${DAY[d[d.length - 1]]}` : d.map((x) => DAY[x]).join(' ');
 }
 
+// 12-hour, like the app's default: "7am", "6:30pm", sign end "24:00" = 12am.
+function clock(s) {
+  const h = Number(s.slice(0, 2)), m = Number(s.slice(3, 5));
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h % 24 < 12 ? 'am' : 'pm'}`;
+}
+
 export function formatRule(r) {
   const stay = r.max_stay_min === null ? '' : r.max_stay_min % 60 === 0 ? `${r.max_stay_min / 60}P` : `${r.max_stay_min}min`;
-  const time = r.start_time === r.end_time ? 'Anytime' : `${r.start_time.slice(0, 5)}–${r.end_time.slice(0, 5)}`;
+  const time = r.start_time === r.end_time ? 'Anytime' : `${clock(r.start_time)}–${clock(r.end_time)}`;
   return [stay, TYPE_LABEL[r.type], time, formatDays(r.days), r.public_holidays_excepted ? '(not public hols)' : '']
     .filter(Boolean).join(' ');
 }

@@ -193,7 +193,7 @@ export function formatDays(days: number[]): string {
   return contiguous ? `${DAY[d[0]]}–${DAY[d[d.length - 1]]}` : d.map((x) => DAY[x]).join(' ')
 }
 
-const shortTime = (s: string) => s.slice(0, 5)
+const shortTime = (s: string) => clockText(Number(s.slice(0, 2)), Number(s.slice(3, 5)))
 
 /** "2P", "30min", "" for no max stay. */
 export const stayLabel = (r: Rule) =>
@@ -227,13 +227,24 @@ export function formatRule(r: Rule): string {
     .filter(Boolean).join(' ')
 }
 
-const clock = new Intl.DateTimeFormat('en-AU', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-const dayClock = new Intl.DateTimeFormat('en-AU', { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+// Menu > Time: 12-hour unless the driver picks 24-hour (localStorage 'clock' = '24', read at launch in _layout).
+let clock24 = false
+export const setClock24 = (on: boolean) => { clock24 = on }
+export const isClock24 = () => clock24
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-/** "15:40" today, "Mon 10:00" otherwise. */
+/** "6:30pm" / "7am", or "18:30" / "07:00" in 24-hour mode. */
+function clockText(h: number, m: number): string {
+  const mm = String(m).padStart(2, '0')
+  if (clock24) return `${String(h).padStart(2, '0')}:${mm}`
+  return `${h % 12 || 12}${m ? `:${mm}` : ''}${h % 24 < 12 ? 'am' : 'pm'}` // sign end "24:00" -> 12am
+}
+
+/** "3:40pm" today, "Mon 10am" otherwise (device zone). */
 export function formatUntil(d: Date, now: Date = new Date()): string {
   const sameDay = dateKey(wallOf(d.getTime())) === dateKey(wallOf(now.getTime()))
-  return (sameDay ? clock : dayClock).format(d).replace(',', '')
+  const t = clockText(d.getHours(), d.getMinutes())
+  return sameDay ? t : `${WEEKDAY[d.getDay()]} ${t}`
 }
 
 /** Short pin label: "2P" when the full limit applies from now, else park-until "16:30" / "Tue 08:00"; "No stopping", "No limit".
