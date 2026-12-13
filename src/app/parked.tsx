@@ -130,7 +130,7 @@ export default function ParkedScreen() {
             <Card>
               {active && !over && <Reminder until={active.until} label={active.spot.label} now={now} />}
               {active && !over && parked && !adding && <View style={s.divider} />}
-              {parked && !adding && <CarCard parked={parked} meter={metered && active ? { cents: meterPrice(active.spot, now)?.cents ?? null, app: active.spot.pay_app, zone: active.spot.pay_zone } : null} />}{/* room for the Add time stepper */}
+              {parked && !adding && <CarCard parked={parked} meter={metered && active ? { cents: meterPrice(active.spot, v.meterFrom && !v.metered ? v.meterFrom : now)?.cents ?? null, from: v.metered ? null : v.meterFrom ?? null, app: active.spot.pay_app, zone: active.spot.pay_zone } : null} />}{/* room for the Add time stepper */}
             </Card>
           )}
           {active && !done ? (
@@ -452,9 +452,9 @@ function Wheel({ values, value, onPick, unit, label }: { values: number[]; value
 }
 
 /** Rate and how to pay, so a driver who just parked sees it; the app name opens the app. Nothing when there's neither. */
-function MeterLine({ cents, app, zone }: { cents: number | null; app: string | null; zone: string | null }) {
+function MeterLine({ cents, from, app, zone }: { cents: number | null; from: Date | null; app: string | null; zone: string | null }) {
   const pay = !app ? null : isPayApp(app) ? `Pay with ${app}` : `Meter takes ${METER_PAY[app as keyof typeof METER_PAY]}`;
-  const text = [cents !== null && `${formatPrice(cents)} now`, pay].filter(Boolean).join(' • ');
+  const text = [cents !== null && `${formatPrice(cents)} ${from ? `from ${formatUntil(from)}` : 'now'}`, pay].filter(Boolean).join(' • ');
   if (!text) return null;
   if (!app || !isPayApp(app)) return <T size="sm" color={colors.textMuted} style={s.center}>{text}</T>;
   return (
@@ -465,7 +465,7 @@ function MeterLine({ cents, app, zone }: { cents: number | null; app: string | n
   );
 }
 
-function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | null; app: string | null; zone: string | null } | null }) {
+function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | null; from: Date | null; app: string | null; zone: string | null } | null }) {
   const { coords } = useLocation();
   const [error, setError] = useState<string | null>(null);
   const mins = coords ? walkMin(distanceM(coords, parked)) : null;
