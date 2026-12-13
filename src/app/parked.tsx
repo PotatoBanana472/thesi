@@ -21,6 +21,8 @@ import { EASE_OUT, useReducedMotion } from '../hooks/motion.ts';
 import { haptic } from '../haptics.ts';
 
 export default function ParkedScreen() {
+  // Fits one screen; scrolls only if a small phone overflows (a scrolling page steals the dial's drag on Android).
+  const [box, setBox] = useState(0), [content, setContent] = useState(0);
   const now = useNow();
   const bottom = useSafeAreaInsets().bottom;
   const { userId } = useSession();
@@ -109,7 +111,8 @@ export default function ParkedScreen() {
       <Header onBack={back} title={active ? undefined : 'Where I parked'} />
       <StateView loading={loading} error={ci.error ?? spot.error} onRetry={() => { ci.refetch(); spot.refetch(); }}
         empty={!active && !parked && !done && "You haven't logged a park. Tap a spot on the map, then Log my park."}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, gap: space(2), paddingBottom: Math.max(space(3), bottom + space(1)) }}>
+        <ScrollView scrollEnabled={content > box + 1} onLayout={(e) => setBox(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContent(h)}
+          contentContainerStyle={{ flexGrow: 1, gap: space(1.5), paddingBottom: Math.max(space(3), bottom + space(1)) }}>
           {done && (
             <View style={[s.undo, shared.edge, { marginHorizontal: space(2), marginTop: space(2) }]} accessibilityLiveRegion="polite">
               <T bold style={{ flex: 1 }}>{done}</T>
@@ -165,7 +168,7 @@ export default function ParkedScreen() {
               )}
               {noMore && !leaving && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>The sign allows no more time.</T>}
               <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>
-                {"Tap I've left when you drive off, so the next driver sees the space."}
+                {"Tap I've left when you go, so others can park."}
               </T>
             </View>
           ) : parked && (
@@ -218,7 +221,7 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
 }
 
 // ~21% of screen height so the cards and buttons below fit without scrolling; 170 cap on big ones.
-const RING = Math.min(170, Math.round(Dimensions.get('window').height * 0.21)), STROKE = Math.round(RING / 15);
+const RING = Math.min(170, Math.round(Dimensions.get('window').height * 0.17)), STROKE = Math.round(RING / 15);
 const LAST = 10 * 60_000; // seconds only show (and tick) in the last 10 min
 /** "1 h 54 min" (whole minutes, rounded down), "8:42" in the last 10 min. */
 const remaining = (ms: number) => {
