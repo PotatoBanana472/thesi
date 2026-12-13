@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stepArrival, verdictRule, verdictText, type Rule } from './rules.ts'
+import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stayNotes, stepArrival, verdictRule, verdictText, type Rule } from './rules.ts'
 
 setClock24(true) // most labels below are pinned to 24-hour; '12-hour clock' covers the default
 
@@ -231,6 +231,16 @@ test('verdictText: only clearways say towed', () => {
   const ns = [rule({ type: 'no_stopping', start_time: '07:00', end_time: '09:00', max_stay_min: null })]
   const now = AEDT('2026-11-30T08:00')
   assert.equal(verdictText(evaluate(ns, now), now).sub, 'No stopping until 09:00')
+})
+
+test('stayNotes: why the time is what it is, what follows', () => {
+  const at = AEDT('2026-11-30T15:00')
+  const clear = AEDT('2026-11-30T16:30')
+  assert.deepEqual(stayNotes(CLEARWAY_STREET, at, clear, at), ['Clearway starts at 16:30. You can be towed.', 'After 18:30: you can park again.'])
+  const t2 = AEDT('2026-11-30T13:48')
+  assert.deepEqual(stayNotes(CLEARWAY_STREET, t2, AEDT('2026-11-30T15:48'), t2), ["That's the 2-hour limit."])
+  const over = AEDT('2026-11-30T17:00')
+  assert.deepEqual(stayNotes(CLEARWAY_STREET, at, clear, over), ['Clearway is on. You can be towed.'])
 })
 
 test('moveBy: sign limit at check-in, capped by auto check-out', () => {

@@ -279,6 +279,22 @@ export function verdictText(v: Verdict, now: Date = new Date()): { head: string;
   return { head: `Until ${formatUntil(v.until, now)}`, sub: [duration(v.until, now), meter, why].filter(Boolean).join(' • ') }
 }
 
+/** Parked screen, under "Staying until": why the time is what it is, and what follows ("Clearway starts at 4:30pm. You can be towed.",
+ *  "After 6:30pm: you can park again."). Overdue: warns if a clearway is in force now. */
+export function stayNotes(rules: Rule[], start: Date, until: Date, now: Date, region: Region = 'VIC'): string[] {
+  if (now >= until) {
+    const v = evaluate(rules, now, region)
+    return !v.canPark && TOWED.includes(v.because) ? [`${TYPE_LABEL[v.because]} is on. You can be towed.`] : []
+  }
+  const v = evaluate(rules, start, region)
+  const r = v.canPark && v.until && Math.abs(v.until.getTime() - until.getTime()) < 60_000 ? v.limitedBy : null
+  const out: string[] = []
+  if (r) out.push(BLOCKING.includes(r.type) ? `${TYPE_LABEL[r.type]} starts at ${formatUntil(until, now)}.${TOWED.includes(r.type) ? ' You can be towed.' : ''}` : `That's the ${limitText(r)}.`)
+  const after = evaluate(rules, until, region)
+  if (!after.canPark && after.until) out.push(`After ${formatUntil(after.until, now)}: you can park again.`)
+  return out
+}
+
 /** When a checked-in car must move: the sign's limit at check-in time, capped by the 4 h auto check-out. */
 export function moveBy(v: Verdict, expiresAt: Date): Date {
   return v.canPark && v.until && v.until < expiresAt ? v.until : expiresAt

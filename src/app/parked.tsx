@@ -11,7 +11,8 @@ import { cancelMoveCarReminder, hasMoveCarReminder, scheduleMoveCarReminder } fr
 import { useNow } from '../hooks/useNow.ts';
 import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.ts';
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
-import { duration, evaluate, formatUntil, regionAt, reminderAt, isPayApp, METER_PAY } from '../rules.ts';
+import { extendBy } from '../free.ts';
+import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
 import { Button, Card, ErrorText, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT } from '../hooks/motion.ts';
@@ -34,6 +35,9 @@ export default function ParkedScreen() {
   const v = active && evaluate(active.spot.rules, now, regionAt(active.spot));
   const metered = !!v && v.canPark && (v.metered || !!v.meterFrom);
   const over = !!active && now >= active.until;
+  // Same sign reading as the Add 30 min flow (at check-in): disable the button up front instead of failing after the tap.
+  const signAtStart = active && evaluate(active.spot.rules, new Date(active.ci.started_at), regionAt(active.spot));
+  const noMore = !!active && !!signAtStart && extendBy(new Date(active.ci.expires_at), signAtStart.canPark ? signAtStart.until : null, now) === 0;
 
   const addTime = () => {
     if (!active) return;
@@ -84,7 +88,8 @@ export default function ParkedScreen() {
           )}
           {active && (
             <>
-              <Countdown label={active.spot.label} start={new Date(active.ci.started_at)} end={active.until} now={now} />
+              <Countdown label={active.spot.label} start={new Date(active.ci.started_at)} end={active.until} now={now}
+                notes={stayNotes(active.spot.rules, new Date(active.ci.started_at), active.until, now, regionAt(active.spot))} />
               {fresh && <Celebrate until={active.until} now={now} />}
               {metered && !over && <PayCard app={active.spot.pay_app} zone={active.spot.pay_zone} from={v.canPark && !v.metered ? v.meterFrom : null} now={now} />}
               {!over && <Reminder until={active.until} label={active.spot.label} now={now} />}
@@ -101,10 +106,11 @@ export default function ParkedScreen() {
                 </View>
               ) : (
                 <View style={s.wrapRow}>
-                  <Button kind="secondary" label="Add 30 min" loading={extend.busy} onPress={addTime} style={s.wrapBtn} />
+                  <Button kind="secondary" label="Add 30 min" loading={extend.busy} disabled={noMore} onPress={addTime} style={s.wrapBtn} />
                   <Button label="I've left" onPress={leave} style={s.wrapBtn} />
                 </View>
               )}
+              {noMore && !leaving && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>The sign allows no more time.</T>}
               <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>
                 {"Tap I've left when you drive off, so the next driver sees the space."}
               </T>
@@ -160,7 +166,7 @@ const clock = (ms: number) => {
 
 /** Hero: the verdict in display type on a solid green field, with a sunflower time-left ring under it, drawn clockwise
  *  from 12 o'clock. Plain Views: two clipped half-rings, no SVG dependency. Past the end the field turns red and counts up. */
-function Countdown({ label, start, end, now }: { label: string; start: Date; end: Date; now: Date }) {
+function Countdown({ label, start, end, now, notes }: { label: string; start: Date; end: Date; now: Date; notes: string[] }) {
   const tick = useNow(1000); // seconds only matter here; the rest of the screen keeps the 30 s tick
   const t = Math.max(now.getTime(), tick.getTime());
   const over = t >= end.getTime();
@@ -186,6 +192,7 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
       <View accessible accessibilityRole="header" accessibilityLiveRegion="assertive" style={{ alignItems: 'center' }}>
         <T size="lg" bold color={colors.onHero} style={s.center}>{over ? `Was due ${formatUntil(end, at)}` : 'Staying until'}</T>
         <T size="xxl" heavy color={colors.onHero} maxScale={1.3} numberOfLines={1} fit style={s.center}>{over ? 'Move now' : formatUntil(end, at)}</T>
+        {notes.map((n) => <T key={n} size="sm" bold color={muted} style={s.center}>{n}</T>)}
       </View>
       <View accessible style={s.ringBox} accessibilityRole="progressbar"
         accessibilityLabel={over ? `Overdue by ${duration(at, end)}, move your car now` : `${duration(end, at)} left, move by ${formatUntil(end, at)}`}
