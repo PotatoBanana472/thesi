@@ -25,7 +25,8 @@ Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed te
   | 31243a09 | Parked page + photo nudge |
   | 97ca44b7 | flicker pass |
   | 6d8cdb94 | contrast pass (includes 416828b) |
-  | adc8a704 | pin-to-pin sheet (latest; includes 70899e2) |
+  | adc8a704 | pin-to-pin sheet (includes 70899e2) |
+| 14cec6a1 | Your car meter line (latest; 6c2b0f4 + aa3f229) |
 
 ## State
 - `npm test` 65 pass; tsc and lint clean. The working tree is clean, apart from untracked junk.
@@ -41,7 +42,7 @@ Start here: if the user has an active park, do item 1 on the phone. If not, star
 2. Not checked on any device:
    - the Report sent fade
    - the green ring stage (needs a 45 min+ stay)
-3. Parked extras: the meter rate in Your car, and remembering the pay app.
+3. Done (6c2b0f4, aa3f229): Your car shows `$7.30/h now • Pay with X` (tap opens the app), or `from 6pm` before the meter starts. Not seen on the phone yet. If "remember the pay app" meant the last app the user paid with, that's still open.
 4. Open question: the City of Melbourne 2P "pay again" rule.
 
 ## Gotchas
