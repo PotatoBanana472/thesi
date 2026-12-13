@@ -28,11 +28,16 @@ export function setupNotifications() {
   ]).catch(() => {});
 }
 
-async function allowed(): Promise<boolean> {
-  const current = await Notifications.getPermissionsAsync();
-  if (current.granted) return true;
-  if (!current.canAskAgain) return false;
-  return (await Notifications.requestPermissionsAsync()).granted;
+// Reminder and lock-screen timer both ask at park time: share one in-flight check so Android prompts once.
+let asking: Promise<boolean> | null = null;
+function allowed(): Promise<boolean> {
+  asking ??= (async () => {
+    const current = await Notifications.getPermissionsAsync();
+    if (current.granted) return true;
+    if (!current.canAskAgain) return false;
+    return (await Notifications.requestPermissionsAsync()).granted;
+  })().finally(() => { asking = null; });
+  return asking;
 }
 
 /** 'ask' = the system prompt hasn't been shown yet, 'blocked' = off in Settings (the system won't ask again). */
