@@ -174,6 +174,11 @@ export default function MapScreen() {
   const slide = open.interpolate({ inputRange: [0, 1], outputRange: [sheetH, 0], extrapolate: 'clamp' });
   const panelShown = !listOpen && filterOpen;
   const panel = usePresence(panelShown, 150, 120);
+  // The bottom row fades out under the filter panel (never unmounted: see the `lift` note below).
+  const [rowFade] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    Animated.timing(rowFade, { toValue: panelShown ? 0 : 1, duration: panelShown ? 120 : 150, easing: EASE_OUT, useNativeDriver: true }).start();
+  }, [panelShown, rowFade]);
 
   // Toast hides after 5 s or on tap; a new message shows again.
   const toast = searchError ?? locError ?? (spots.error && !savedAt ? "Couldn't load spots. Check your connection." : null);
@@ -356,17 +361,17 @@ export default function MapScreen() {
       {/* Stays up in list view too (Post is the only way in); the sheet covers it while a spot is selected. */}
       {/* Never swap `lift` for a static 0: with the native driver Android keeps the old offset (Post floated mid-list). */}
       {/* Hidden (not unmounted, see above) while the filter panel is open: one thing on screen at a time. */}
-      <Animated.View style={[s.bottom, { transform: [{ translateY: lift }], opacity: panelShown ? 0 : 1 }]} pointerEvents={panelShown ? 'none' : 'box-none'}>
+      <Animated.View style={[s.bottom, { transform: [{ translateY: lift }], opacity: rowFade }]} pointerEvents={panelShown ? 'none' : 'box-none'}>
         {!legendSeen && !spot && !listOpen && <View style={{ marginBottom: space(1) }}><Legend onDismiss={dismissLegend} /></View>}
         <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           <View style={s.side} />
-          {(!spot || listOpen) && (
+          <Appear show={!spot || listOpen} inMs={160} outMs={100}>
             <Pressable accessibilityRole="button" accessibilityLabel="Post a spot" style={({ pressed }) => [shared.edge, s.pill, pressedStyle(pressed)]}
               onPress={() => { if (requireAuth('post')) router.push('/post'); }}>
               <SymbolView name={ICONS.plus} size={22} tintColor={colors.onHighlight} />
               <T bold color={colors.onHighlight}>Post a spot</T>
             </Pressable>
-          )}
+          </Appear>
           <View style={s.side}>
             {(!spot || listOpen) && <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} style={[shared.edge, s.fab]} />}
             {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[shared.edge, s.fab]} />}
