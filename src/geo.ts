@@ -21,7 +21,7 @@ export function distanceM(a: LatLng, b: LatLng): number {
 }
 
 /** "180 m", "1.4 km" */
-export const distanceLabel = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`)
+export const distanceLabel = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : m < 10_000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 1000)} km`)
 
 /** Walking minutes at ~4.8 km/h, at least 1. */
 export const walkMin = (m: number) => Math.max(1, Math.round(m / 80))

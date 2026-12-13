@@ -1,7 +1,26 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { confirmedLabel, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, verdictRule, verdictText, type Rule } from './rules.ts'
+import { confirmedLabel, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stepArrival, verdictRule, verdictText, type Rule } from './rules.ts'
+
+test('nextAt: typed time is its next occurrence; bad input is null', () => {
+  const now = new Date(2026, 11, 12, 23, 0)
+  assert.deepEqual(nextAt('09:00', now), new Date(2026, 11, 13, 9, 0))
+  assert.deepEqual(nextAt('23:30', now), new Date(2026, 11, 12, 23, 30))
+  assert.deepEqual(nextAt('23:00', now), new Date(2026, 11, 13, 23, 0))
+  assert.equal(nextAt('25:00', now), null)
+  assert.equal(nextAt('9', now), null)
+})
+
+test('stepArrival: quarter-hour steps, back past now is Now, capped at 48 h', () => {
+  const now = new Date(2026, 11, 12, 23, 7)
+  const a = stepArrival(null, now, 1)
+  assert.deepEqual(a, new Date(2026, 11, 12, 23, 15))
+  assert.deepEqual(stepArrival(a, now, 1), new Date(2026, 11, 12, 23, 30))
+  assert.equal(stepArrival(a, now, -1), null)
+  const far = new Date(now.getTime() + 47.9 * 3_600_000)
+  assert.equal(stepArrival(far, now, 1), far)
+})
 
 test('sortRules: by first day, then start time', () => {
   const r = (days: number[], start_time: string): Rule =>

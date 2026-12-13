@@ -297,3 +297,22 @@ export function typedTime(v: string): string {
   d = d.slice(0, 4)
   return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d
 }
+
+/** "HH:MM" (from typedTime) -> its next time after now on the device clock: "09:00" at 23:00 is tomorrow 09:00. Null if not a full time. */
+export function nextAt(hhmm: string, now: Date): Date | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm)
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null
+  const d = new Date(now)
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0)
+  if (d <= now) d.setDate(d.getDate() + 1)
+  return d
+}
+
+const QUARTER = 15 * 60_000
+/** Arriving stepper: to the next/previous quarter hour. At or before now -> null ("Now"); never past 48 h ahead. */
+export function stepArrival(at: Date | null, now: Date, dir: 1 | -1): Date | null {
+  const b = (at ?? now).getTime()
+  const t = dir > 0 ? Math.floor(b / QUARTER) * QUARTER + QUARTER : Math.ceil(b / QUARTER) * QUARTER - QUARTER
+  if (t <= now.getTime()) return null
+  return t - now.getTime() > 48 * 3_600_000 ? at : new Date(t)
+}

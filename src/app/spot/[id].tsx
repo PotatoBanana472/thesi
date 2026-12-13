@@ -12,7 +12,7 @@ import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, parsePrice, regionAt } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
-import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, PayAppSelect, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, PayAppSelect, PayButton, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 
@@ -210,7 +210,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
           <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth('fix')) setDraft(''); }} />
         )}
       </View>
-      {spot.pay_app && draft === null && <Button label={`Pay with ${spot.pay_app}${spot.pay_zone ? ` • zone ${spot.pay_zone}` : ''}`} onPress={() => openPayApp(spot.pay_app!, spot.pay_zone)} />}
+      {spot.pay_app && draft === null && <PayButton app={spot.pay_app} label={`Pay with ${spot.pay_app}${spot.pay_zone ? ` • zone ${spot.pay_zone}` : ''}`} onPress={() => openPayApp(spot.pay_app!, spot.pay_zone)} />}
       {draft !== null && (
         <>
           <Input value={draft} onChangeText={setDraft} keyboardType="decimal-pad" autoFocus

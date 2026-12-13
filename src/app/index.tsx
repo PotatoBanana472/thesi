@@ -11,7 +11,7 @@ import { SpotSheet } from '../features/SpotSheet.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { readSavedSpots, saveSpots, useMyCheckIn, useSession, useSpot, useSpots, type Bbox, type SpotCard } from '../queries.ts';
-import { confirmedLabel, duration, evaluate, pinLabel, regionAt, type Verdict } from '../rules.ts';
+import { confirmedLabel, duration, evaluate, formatUntil, nextAt, pinLabel, regionAt, stepArrival, typedTime, type Verdict } from '../rules.ts';
 import { freeState, longEnough, type Free, type Tone } from '../free.ts';
 import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, paint, PAINT, radius, space } from '../theme.ts';
@@ -30,12 +30,6 @@ function minutesLeft(v: Verdict, at: Date): number | null {
 const NEEDS = [1, 2, 3, 4].map((h) => ({ label: `${h} h`, min: h * 60 }));
 // Bays a regular driver can't use: picking one shows only those, as parkable (permit holders, couriers).
 const BAYS = { disabled: 'Accessible bays', loading: 'Loading zones' } as const;
-/** "Arriving": the sign is read at that time. Device clock (AU users' phones are on local time). */
-const ARRIVALS: { label: string; at: (now: Date) => Date }[] = [
-  { label: 'In 1 h', at: (n) => new Date(n.getTime() + 3_600_000) },
-  { label: 'In 3 h', at: (n) => new Date(n.getTime() + 3 * 3_600_000) },
-  { label: 'Tomorrow 9:00', at: (n) => { const d = new Date(n); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; } },
-];
 /** Declutter order after the selected pin: free spots never hide under full or no-park ones. */
 const RANK: Record<Tone, number> = { free: 1, soon: 2, full: 3, no: 4 };
 
@@ -56,11 +50,13 @@ export default function MapScreen() {
   const [noMeter, setNoMeter] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
   const [bay, setBay] = useState<'disabled' | 'loading' | null>(null); // only these bays, parkable for the driver
-  const [arrive, setArrive] = useState<number | null>(null); // index into ARRIVALS; null = now
-  const at = arrive === null ? now : ARRIVALS[arrive].at(now);
+  // "Arriving": the sign is read at that time. Device clock (AU users' phones are on local time). null = now.
+  const [arrive, setArrive] = useState<Date | null>(null);
+  const [typed, setTyped] = useState<string | null>(null); // the time field while editing
+  const at = arrive ?? now;
   const atKey = at.getTime();
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterLabel = [arrive !== null && ARRIVALS[arrive].label, need !== null && `Need ${need / 60} h`, noMeter && 'No meter', freeOnly && 'Free spaces', bay && BAYS[bay]].filter(Boolean).join(' • ');
+  const filterLabel = [arrive && `Arrive ${formatUntil(arrive, now)}`, need !== null && `Need ${need / 60} h`, noMeter && 'No meter', freeOnly && 'Free spaces', bay && BAYS[bay]].filter(Boolean).join(' • ');
 
   // Controls under the search bar fade out while the map pans and come back when it settles.
   const [moving, setMoving] = useState(false);
@@ -225,9 +221,9 @@ export default function MapScreen() {
         onPinPress={(id) => { haptic.select(); setSelected(Number(id)); }}
         onPress={() => setSelected(null)}
         topInset={searchBottom}
-        // Google logo sits above the Post row (56 dp pill), not under it. With the sheet up, pad by the sheet
-        // instead, so the padded centre (where a tapped pin lands) sits above it.
-        bottomInset={sheetUp ? sheetH : insets.bottom + space(2) + 56 + space(1)}
+        // Google logo sits in the bottom-left corner, beside the centred Post pill. With the sheet up, pad by the
+        // sheet instead, so the padded centre (where a tapped pin lands) sits above it and the logo stays visible.
+        bottomInset={sheetUp ? sheetH : insets.bottom + space(1)}
       />
 
       {/* Map ↔ list: a short crossfade, no movement (toggled often). */}
@@ -280,9 +276,21 @@ export default function MapScreen() {
             <T size="sm" bold>Arriving</T>
             <View style={s.needs}>
               <Chip label="Now" selected={arrive === null} onPress={() => setArrive(null)} color={arrive === null ? colors.accentInk : colors.text} />
-              {ARRIVALS.map((a, i) => (
-                <Chip key={a.label} label={a.label} selected={arrive === i} onPress={() => setArrive(i)} color={arrive === i ? colors.accentInk : colors.text} />
-              ))}
+              <IconButton icon="minus" label="15 minutes earlier" color={arrive ? colors.text : colors.textMuted} onPress={() => setArrive(stepArrival(arrive, now, -1))} />
+              <TextInput
+                value={typed ?? (arrive ? formatUntil(arrive, now) : '')}
+                onFocus={() => setTyped('')}
+                onChangeText={(v) => setTyped(typedTime(v))}
+                onEndEditing={() => { const d = typed && nextAt(typed, now); if (d) setArrive(d); setTyped(null); }}
+                placeholder="HH:MM"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="number-pad"
+                maxLength={5}
+                selectTextOnFocus
+                accessibilityLabel="Arrival time, 24 hour"
+                style={[s.input, s.time, arrive && { color: colors.accentInk }]}
+              />
+              <IconButton icon="plus" label="15 minutes later" onPress={() => setArrive(stepArrival(arrive, now, 1))} />
             </View>
             <T size="sm" bold>I need at least</T>
             <View style={s.needs}>
@@ -292,14 +300,15 @@ export default function MapScreen() {
               ))}
             </View>
             <T size="sm" bold>Show only</T>
+            {/* Two even columns: four toggles fill the panel's width instead of a ragged wrap. */}
             <View style={s.needs}>
-              <Chip label="Free spaces" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} />
+              <Chip label="Free spaces" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} style={s.half} />
+              <Chip label="No meter" selected={noMeter} onPress={() => setNoMeter((f) => !f)} color={noMeter ? colors.accentInk : colors.text} style={s.half} />
               {(['disabled', 'loading'] as const).map((b) => (
-                <Chip key={b} label={BAYS[b]} selected={bay === b} onPress={() => setBay(bay === b ? null : b)} color={bay === b ? colors.accentInk : colors.text} />
+                <Chip key={b} label={BAYS[b]} icon={b === 'disabled' ? 'accessible' : 'truck'} selected={bay === b} onPress={() => setBay(bay === b ? null : b)} color={bay === b ? colors.accentInk : colors.text} style={s.half} />
               ))}
             </View>
             <View style={s.panelFoot}>
-              <Chip label="No meter" selected={noMeter} onPress={() => setNoMeter((f) => !f)} color={noMeter ? colors.accentInk : colors.text} />
               <Pressable accessibilityRole="button" hitSlop={8} style={s.link}
                 onPress={() => { setFilterOpen(false); setSelected(null); setLegendSeen(false); }}>
                 <T size="sm" bold color={colors.accentInk}>What the colours mean</T>
@@ -413,7 +422,7 @@ function Legend({ onDismiss, compact }: { onDismiss?: () => void; compact?: bool
       <T bold>Roughly how many spaces are free, from stays drivers log</T>
       {LEGEND.map((l) => (
         <View key={l.text} style={s.legendRow}>
-          <View style={[s.swatch, { borderBottomColor: paint(l.tone).fill }]}>
+          <View style={[s.swatch, { borderColor: paint(l.tone).fill }]}>
             <T size="sm" heavy color={paint(l.tone).ink}>{l.sample}</T>
           </View>
           <T size="sm" color={colors.textMuted}>{l.text}</T>
@@ -448,7 +457,9 @@ const s = StyleSheet.create({
     paddingLeft: space(0.5), paddingRight: space(0.5), minHeight: 56, borderRadius: radius.pill, flex: 1,
   },
   input: { flex: 1, fontSize: font.md, fontFamily: family.regular, color: colors.text, paddingVertical: space(1.5) },
-  needs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
+  needs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1), alignItems: 'center' },
+  time: { flex: 1, textAlign: 'center', fontFamily: family.bold, borderBottomWidth: 1, borderColor: colors.border },
+  half: { flexBasis: '45%', flexGrow: 1, alignItems: 'center' },
   panelFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
   fading: { gap: space(1), alignItems: 'flex-start' },
   panel: {
@@ -458,8 +469,9 @@ const s = StyleSheet.create({
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   keyRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(2), rowGap: space(1), paddingHorizontal: space(2) },
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: space(0.75) },
-  keyDot: { width: 16, height: 6 },
-  swatch: { minWidth: 112, paddingHorizontal: space(1), paddingVertical: space(0.5), backgroundColor: PAINT.ink, borderBottomWidth: 5, alignItems: 'center' },
+  keyDot: { width: 16, height: 8, borderRadius: radius.pill },
+  // Same shape as the map pin: pill, kerb-colour outline, thicker painted edge at the bottom.
+  swatch: { minWidth: 112, paddingHorizontal: space(1.5), paddingVertical: space(0.5), backgroundColor: PAINT.ink, borderRadius: radius.pill, borderWidth: 2, borderBottomWidth: 5, alignItems: 'center' },
   toast: { alignSelf: 'stretch', backgroundColor: colors.float, padding: space(1.5), borderRadius: radius.card },
   link: { minHeight: 44, justifyContent: 'center', marginRight: 'auto' },
   parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), backgroundColor: colors.parked },

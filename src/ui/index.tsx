@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
+import { Image } from 'expo-image';
 import type { SpotCard } from '../queries.ts';
 import { evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
 import { colors, PAINT, family, font, leading, radius, rule, space, tracking } from '../theme.ts';
@@ -72,10 +73,12 @@ type ButtonProps = {
   loading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  brand?: { bg: string; ink: string }; // a partner's own colours (Pay with EasyPark), in place of the primary yellow
 };
 
-export function Button({ label, icon, onPress, kind = 'primary', small, loading, disabled, style }: ButtonProps) {
+export function Button({ label, icon, onPress, kind = 'primary', small, loading, disabled, style, brand }: ButtonProps) {
   const primary = kind === 'primary';
+  const ink = brand ? brand.ink : primary ? colors.onHighlight : colors.text;
   const off = disabled || loading;
   return (
     <Pressable
@@ -88,19 +91,33 @@ export function Button({ label, icon, onPress, kind = 'primary', small, loading,
         s.button,
         small && s.small,
         primary ? s.primary : s.secondary,
+        brand && { backgroundColor: brand.bg, borderColor: brand.bg },
         { opacity: disabled ? 0.4 : 1 },
         pressedStyle(pressed),
         style,
       ]}
     >
       {loading
-        ? <ActivityIndicator color={primary ? colors.onHighlight : colors.text} />
+        ? <ActivityIndicator color={ink} />
         : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5), flexShrink: 1 }}>
             {icon}
-            <T heavy color={primary ? colors.onHighlight : colors.text} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</T>
+            <T heavy color={ink} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</T>
           </View>}
     </Pressable>
   );
+}
+
+// Partner pay apps: their Play-listing icon and the colours taken from it, so the button reads as that app at a glance.
+const PAY = {
+  EasyPark: { icon: require('../../assets/pay/easypark.jpg'), bg: '#FF7EAE', ink: '#57004E' },
+  PayStay: { icon: require('../../assets/pay/paystay.png'), bg: '#00B03F', ink: '#FFFFFF' },
+} as const;
+
+/** "Pay with EasyPark" in EasyPark's pink with its logo; unknown apps get the plain primary button. */
+export function PayButton({ app, label, onPress, style }: { app: string; label: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  const p = PAY[app as keyof typeof PAY];
+  return <Button label={label} onPress={onPress} style={style} brand={p && { bg: p.bg, ink: p.ink }}
+    icon={p && <Image source={p.icon} style={s.payIcon} accessible={false} />} />;
 }
 
 // ---------- sign glyph ----------
@@ -170,7 +187,7 @@ export const fineprint = (canPark: boolean, official: boolean) =>
 
 /** Verdict headline on the sheet and spot detail; lists keep the short verdictText head. */
 export const verdictHead = (v: Verdict, now: Date) =>
-  v.canPark && v.until ? `You're good until ${formatUntil(v.until, now)}` : verdictText(v, now).head;
+  v.canPark && v.until ? `Park until ${formatUntil(v.until, now)}` : verdictText(v, now).head;
 
 /** Verdict card drawn as a sign plate: white with a green edge when you can park, red when you can't (red = can't park). */
 export const verdictInk = (canPark: boolean) => canPark
@@ -196,6 +213,7 @@ export const ICONS = {
   filter: sym('line.3.horizontal.decrease.circle', 'tune'),
   map: sym('map', 'map'),
   truck: sym('truck.box', 'local_shipping'),
+  accessible: sym('figure.roll', 'accessible'),
   chevron: sym('chevron.right', 'chevron_right'),
 };
 
@@ -270,12 +288,13 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 
 /** Pill toggle for votes and choices. */
 /** 40 dp visual, hitSlop keeps the 44 dp target. `floating`: lighter chip that sits on the map. */
-export function Chip({ label, selected, onPress, color = colors.text, floating }: { label: string; selected?: boolean; onPress: () => void; color?: string; floating?: boolean }) {
+export function Chip({ label, icon, selected, onPress, color = colors.text, floating, style }: { label: string; icon?: keyof typeof ICONS; selected?: boolean; onPress: () => void; color?: string; floating?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={() => { haptic.select(); onPress(); }}
       hitSlop={4}
       style={({ pressed }) => [s.chip, floating && [shared.edge, s.floating],
-        selected && { backgroundColor: colors.highlight, borderColor: colors.highlight }, pressedStyle(pressed)]}>
+        selected && { backgroundColor: colors.highlight, borderColor: colors.highlight }, pressedStyle(pressed), style]}>
+      {icon && <SymbolView name={ICONS[icon]} size={18} tintColor={selected ? colors.onHighlight : color} />}
       <T size="sm" bold color={selected ? colors.onHighlight : color}>{label}</T>
     </Pressable>
   );
@@ -328,12 +347,13 @@ export function StateView({ loading, error, onRetry, empty, children }: { loadin
 }
 
 const s = StyleSheet.create({
+  payIcon: { width: 28, height: 28, borderRadius: radius.thumb },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.97 }], opacity: 0.85 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1) },
   card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: rule, borderColor: colors.line, gap: space(1) },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: rule, borderBottomColor: colors.line },
-  chip: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip, borderWidth: rule, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip, borderWidth: rule, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', gap: space(0.75), alignItems: 'center', justifyContent: 'center' },
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge, borderRadius: radius.chip },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   option: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.control },

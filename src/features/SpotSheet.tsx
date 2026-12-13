@@ -4,13 +4,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
-import { router } from 'expo-router';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { agoLabel, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
-import { confirmedLabel, formatPrice, formatRule, formatUntil, regionAt, verdictRule, verdictText, type Verdict } from '../rules.ts';
+import { confirmedLabel, formatPrice, formatUntil, regionAt, verdictRule, verdictText, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
-import { Button, Chip, Disclaimer, IconButton, ICONS, fineprint, pressedStyle, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
+import { Button, Chip, Disclaimer, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
 import { openDirections, useRequireAuth, useSendFullness } from './actions.ts';
 
@@ -53,8 +52,9 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const meta = [
     spot.kind === 'car_park' ? 'Car park' : 'Kerb',
     verdict.canPark && verdict.metered && spot.price_cents_per_hour !== null ? formatPrice(spot.price_cents_per_hour) : null,
-    here ? distanceLabel(distanceM(here, spot)) : null,
+    here && distanceM(here, spot) < 50_000 ? distanceLabel(distanceM(here, spot)) : null, // far away: noise, not help
   ].filter(Boolean).join(' • ');
+  const near = here !== null && distanceM(here, spot) < 200; // only someone at the kerb can say it's full
 
   return (
     <View style={[shared.sheet, { paddingBottom: bottom + space(2), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
@@ -63,34 +63,30 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
           style={({ pressed }) => [s.nameTap, pressedStyle(pressed)]}>
           <View style={{ flex: 1 }}>
             <SpotName label={spot.label} />
-            <T size="sm" color={colors.textMuted}>{meta}</T>
+            {/* The count leads the meta line in its tone colour; the map pill already shows it big. Can't-park: the verdict says it. */}
+            <T size="sm" color={colors.textMuted}>
+              {f.tone !== 'no' && <T size="sm" bold color={toneInk(f)}>{f.label}{meta ? ' • ' : ''}</T>}
+              {meta}
+            </T>
           </View>
           <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
         </Pressable>
         <IconButton icon="close" label="Close" color={colors.textMuted} onPress={onClose} style={{ marginRight: -space(1) }} />
       </View>
 
-      <FreeCount f={f} verdict={verdict} now={now} />
       {/* keyed: a new pin must not inherit the last spot's "Thanks" or error */}
-      {verdict.canPark && <HereNow key={spot.id} spot={spot} locate={locate} />}
+      {verdict.canPark && near && <HereNow key={spot.id} spot={spot} locate={locate} />}
 
       <View style={s.signLine}>
         <SignGlyph rule={rule} />
         <View style={{ flex: 1 }}>
-          <T bold color={verdictInk(verdict.canPark).ink}>{verdictHead(verdict, now)}</T>
+          <T size="lg" bold color={verdictInk(verdict.canPark).ink}>{verdictHead(verdict, now)}</T>
           <T size="sm" color={colors.textMuted}>{verdictText(verdict, now).sub}</T>
-          {/* Show the work: the sign the verdict comes from, and when a driver last said it's right. */}
-          {(rule || spot.last_confirmed_at) && (
-            <T size="sm" color={colors.textMuted}>
-              {[rule && `Sign: ${formatRule(rule)}`, spot.last_confirmed_at && confirmedLabel(new Date(spot.last_confirmed_at), now)].filter(Boolean).join(' • ')}
-            </T>
+          {/* When a driver last said it's right. The full sign text is one tap away (the name row opens it); the glyph shows its gist. */}
+          {spot.last_confirmed_at && (
+            <T size="sm" color={colors.textMuted}>{confirmedLabel(new Date(spot.last_confirmed_at), now)}</T>
           )}
         </View>
-        {/* Fix path one tap from the sheet (design rule 2). */}
-        <Pressable accessibilityRole="link" accessibilityHint="Report wrong rules or a wrong place" hitSlop={12} style={s.wrong}
-          onPress={() => { if (requireAuth('fix')) router.push({ pathname: '/report', params: { spotId: String(spot.id), poster: spot.official || spot.mine ? undefined : '1' } }); }}>
-          <T size="sm" color={colors.textMuted}>Wrong?</T>
-        </Pressable>
       </View>
 
       {error && <ErrorText>{error}</ErrorText>}
@@ -102,7 +98,8 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
           <Button label="Log my park" onPress={() => { if (requireAuth('park')) setAsking(true); }} loading={checkingIn} disabled={!stays.length} style={{ flex: 1 }} />
         </View>
       )}
-      <Disclaimer text={fineprint(verdict.canPark, spot.official)} />
+      {/* Fix path ("Wrong?") and the reminder note live on the detail screen, one tap away via the name. */}
+      <Disclaimer text={`${spot.official ? 'City data' : 'Posted by drivers'}. Check the sign.`} />
     </View>
   );
 }
@@ -199,7 +196,6 @@ const s = StyleSheet.create({
   name: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
   nameTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
   signLine: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), borderTopWidth: rule, borderTopColor: colors.line, paddingTop: space(1.5) },
-  wrong: { minHeight: 48, justifyContent: 'center' },
   countBlock: { gap: space(1), borderRadius: radius.control, padding: space(1.5) },
   countRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(1), flexWrap: 'wrap' },
   count: { fontSize: font.count, lineHeight: font.count, letterSpacing: -2.5 },

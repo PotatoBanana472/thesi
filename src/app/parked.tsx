@@ -13,7 +13,7 @@ import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.t
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt } from '../rules.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, Card, ErrorText, Header, shared, StateView, T } from '../ui/index.tsx';
+import { Button, Card, ErrorText, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT } from '../hooks/motion.ts';
 
 export default function ParkedScreen() {
@@ -204,13 +204,11 @@ function Countdown({ label, start, end, now }: { label: string; start: Date; end
 
 /** Metered now (or soon): Thesi doesn't take payment, so point to the apps that do.
  *  A bay takes one or the other and our data doesn't say which, so the copy points to the sign. App icons from their Play listings. */
-const PAY_ICONS = { EasyPark: require('../../assets/pay/easypark.jpg'), PayStay: require('../../assets/pay/paystay.png') } as const;
 function PayCard({ app, zone, from, now }: { app: string | null; zone: string | null; from: Date | null; now: Date }) {
   if (app) return ( // council data or a driver says which app: one button straight to it (EasyPark opens at the zone)
     <Card>
       <T size="sm" color={colors.textMuted}>{from ? `Pay from ${formatUntil(from, now)}. ` : ''}{zone ? `Council meters here use ${app}, zone ${zone}. Thesi isn't affiliated with it.` : "Drivers say this spot uses this app. Thesi isn't affiliated with it."}</T>
-      <Button label={`Pay with ${app}`} onPress={() => openPayApp(app, zone)}
-        icon={app in PAY_ICONS ? <Image source={PAY_ICONS[app as keyof typeof PAY_ICONS]} style={s.payIcon} accessible={false} /> : undefined} />
+      <PayButton app={app} label={`Pay with ${app}`} onPress={() => openPayApp(app, zone)} />
     </Card>
   );
   return (
@@ -219,8 +217,7 @@ function PayCard({ app, zone, from, now }: { app: string | null; zone: string | 
       <T size="sm" color={colors.textMuted}>{from ? `Pay from ${formatUntil(from, now)}. ` : 'This spot is metered. '}{"Use the app named on the meter or sign. Thesi isn't affiliated with these apps."}</T>
       <View style={s.wrapRow}>
         {(['EasyPark', 'PayStay'] as const).map((name) => (
-          <Button key={name} kind="secondary" label={name} onPress={() => openPayApp(name)} style={s.wrapBtn}
-            icon={<Image source={PAY_ICONS[name]} style={s.payIcon} accessible={false} />} />
+          <PayButton key={name} app={name} label={name} onPress={() => openPayApp(name)} style={s.wrapBtn} />
         ))}
       </View>
     </Card>
@@ -305,6 +302,5 @@ const s = StyleSheet.create({
   undo: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), padding: space(1.5), backgroundColor: colors.float },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   wrapBtn: { flexGrow: 1, flexBasis: 140 },
-  payIcon: { width: 28, height: 28, borderRadius: radius.thumb },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.control, backgroundColor: colors.sunken },
 });
