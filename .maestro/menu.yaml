@@ -1,0 +1,11 @@
+# Menu and Credits open; Credits mentions the opt-in name line.
+appId: com.pascal.thesi
+---
+- openLink: thesi://settings
+- assertVisible: "Send feedback"
+- tapOn: "Credits"
+- assertVisible: "Founding testers"
+- assertVisible: ".*optional.*"
+- takeScreenshot: maestro-credits
+- back
+- assertVisible: "Send feedback"

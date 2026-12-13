@@ -1,0 +1,8 @@
+# Map loads with its main action.
+appId: com.pascal.thesi
+---
+- openLink: thesi://
+- extendedWaitUntil:
+    visible: "Post a spot"
+    timeout: 15000
+- takeScreenshot: maestro-map

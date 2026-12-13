@@ -1,0 +1,22 @@
+# Report (spot 539): six reasons, Send disabled until one is picked. Never taps Send report.
+appId: com.pascal.thesi
+---
+- openLink: thesi://report?spotId=539
+- extendedWaitUntil:
+    visible: "Send report"
+    timeout: 15000
+- assertVisible: "Rules are wrong"
+- assertVisible: "Wrong location"
+- assertVisible: "Not a parking spot"
+- assertVisible: "Offensive"
+- assertVisible: "Spam"
+- assertVisible: "Something else"
+- assertVisible:
+    text: "Send report"
+    enabled: false
+- tapOn: "Wrong location"
+- assertVisible:
+    text: "Send report"
+    enabled: true
+- takeScreenshot: maestro-report
+- back

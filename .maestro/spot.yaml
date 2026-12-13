@@ -1,0 +1,13 @@
+# Spot detail (spot 539, 4 rules): rules fold open and closed, main actions visible. Read-only.
+appId: com.pascal.thesi
+---
+- openLink: thesi://spot/539
+- extendedWaitUntil:
+    visible: "Rules on the sign.*"
+    timeout: 15000
+- assertVisible: "Directions"
+- takeScreenshot: maestro-spot-collapsed
+- tapOn: "Rules on the sign.*"
+- takeScreenshot: maestro-spot-expanded
+- tapOn: "Rules on the sign.*"
+- assertVisible: "Directions"
