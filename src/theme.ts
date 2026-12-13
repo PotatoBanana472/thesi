@@ -101,12 +101,29 @@ const light: typeof dark = {
   onParked: PAINT.ink,
 };
 
-// Read once at launch; theme.ts also runs under `node --test`, where react-native isn't loadable.
-// ponytail: switching the system theme needs an app restart; move colors into a hook if that matters.
+// Read once at launch; theme.ts also runs under `node --test`, where react-native and expo-sqlite aren't loadable.
+// The Menu's appearance choice lives in localStorage 'theme' ('light' | 'dark'; absent = follow the system) and reloads the JS.
+// ponytail: following the system live needs an app restart; move colors into a hook if that matters.
+function readPref(): 'light' | 'dark' | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('expo-sqlite/localStorage/install');
+    const v = globalThis.localStorage?.getItem('theme');
+    return v === 'light' || v === 'dark' ? v : null;
+  } catch {
+    return null;
+  }
+}
+export const themePref = readPref();
+
 function isDark(): boolean {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('react-native').Appearance.getColorScheme() === 'dark';
+    const { Appearance } = require('react-native');
+    // Native UI (alerts, system bars) follows the choice too.
+    // 'unspecified' clears an earlier Light/Dark: the native override survives a JS reload.
+    Appearance.setColorScheme(themePref ?? 'unspecified');
+    return themePref ? themePref === 'dark' : Appearance.getColorScheme() === 'dark';
   } catch {
     return false;
   }

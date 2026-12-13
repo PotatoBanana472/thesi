@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, DevSettings, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import * as Updates from 'expo-updates';
+import 'expo-sqlite/localStorage/install';
 import { deleteAccount, errorText, signOut } from '../features/actions.ts';
 import { useMyStats, useSession } from '../queries.ts';
-import { colors, radius, space } from '../theme.ts';
+import { colors, radius, space, themePref } from '../theme.ts';
 import { SymbolView } from 'expo-symbols';
-import { Button, Card, ErrorText, Disclaimer, Header, ICONS, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
+import { Button, Card, Chip, ErrorText, Disclaimer, Header, ICONS, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
 
 // Public app address (not personal).
 const FEEDBACK_EMAIL = 'thesi.parking.app@gmail.com';
@@ -19,6 +21,8 @@ function Row({ label, onPress }: { label: string; onPress: () => void }) {
     </Pressable>
   );
 }
+
+const APPEARANCE = [{ label: 'System', value: null }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }] as const;
 
 export default function SettingsScreen() {
   const { session, userId } = useSession();
@@ -41,6 +45,17 @@ export default function SettingsScreen() {
     ]);
   }
 
+  // theme.ts reads the choice once at launch, so restart the JS to apply it.
+  async function setAppearance(value: 'light' | 'dark' | null) {
+    if (value === themePref) return;
+    if (value) localStorage.setItem('theme', value); else localStorage.removeItem('theme');
+    try {
+      if (__DEV__) DevSettings.reload(); else await Updates.reloadAsync();
+    } catch {
+      setError('Close and reopen Thesi to apply the new appearance.');
+    }
+  }
+
   return (
     <View style={{ flex: 1 }}>
       <Header onBack={() => router.back()} title="Menu" />
@@ -51,6 +66,12 @@ export default function SettingsScreen() {
           <Row label="Send feedback" onPress={() => Linking.openURL(FEEDBACK_URL).catch(() => setError(`Couldn't open your email app. Write to ${FEEDBACK_EMAIL}.`))} />
           <Row label="Credits" onPress={() => router.push('/credits')} />
           <Row label="Privacy policy" onPress={() => Linking.openURL(new URL('privacy/', process.env.EXPO_PUBLIC_SHARE_BASE_URL).href).catch(() => setError("Couldn't open the privacy policy."))} />
+        </Card>
+        <Card>
+          <T bold>Appearance</T>
+          <View style={{ flexDirection: 'row', gap: space(1) }}>
+            {APPEARANCE.map((o) => <Chip key={o.label} label={o.label} selected={o.value === themePref} onPress={() => setAppearance(o.value)} />)}
+          </View>
         </Card>
         <Card>
           {session ? (
