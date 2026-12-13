@@ -140,15 +140,16 @@ export function StayPicker({ stays, now, onPick, onCancel }: { stays: number[]; 
 }
 
 /** The big count: "~3" free, the car-park report, or the can't-park head; then when more free up and the capacity bar. */
-export function FreeCount({ f, verdict, now }: { f: Free; verdict: Verdict; now: Date }) {
+/** `compact`: the count at display size, for screens that must fit a phone without scrolling. */
+export function FreeCount({ f, verdict, now, compact }: { f: Free; verdict: Verdict; now: Date; compact?: boolean }) {
   const ink = toneInk(f);
   const big = f.tone === 'no' ? null : f.count !== null && f.count > 0 ? `~${f.count}` : null;
   const word = f.tone === 'no' ? verdictText(verdict, now).head : big ? 'free' : f.label;
   const taken = f.count === null ? null : f.capacity - f.count;
   return (
-    <View style={[s.countBlock, { backgroundColor: toneTint(f) }]} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : word}>
+    <View style={[s.countBlock, compact && { padding: space(1), gap: space(0.5) }, { backgroundColor: toneTint(f) }]} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : word}>
       <View style={s.countRow}>
-        {big && <T heavy color={ink} style={s.count}>{big}</T>}
+        {big && <T heavy color={ink} style={compact ? s.countSm : s.count}>{big}</T>}
         <T size={big ? 'lg' : 'xl'} heavy color={ink}>{word}</T>
       </View>
       {f.report && f.tone !== 'no' && (
@@ -202,5 +203,6 @@ const s = StyleSheet.create({
   countBlock: { gap: space(1), borderRadius: radius.control, padding: space(1.5) },
   countRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(1), flexWrap: 'wrap' },
   count: { fontSize: font.count, lineHeight: font.count, letterSpacing: -2.5 },
+  countSm: { fontSize: font.xxl, lineHeight: font.xxl, letterSpacing: -0.8 },
   bar: { flexDirection: 'row', height: 10, gap: 3 },
 });

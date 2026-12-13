@@ -1,6 +1,7 @@
 // Spot detail: how free it is, capacity and car-park reports, the sign's rules, price and votes scroll; the verdict and Log my park stay in a bottom card.
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
 import { Image } from 'expo-image'; // downsamples the 1280 px sign photo to the 48x56 thumb
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +14,8 @@ import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPr
 import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
 import { reminderLead } from '../../hooks/useNotifications.ts';
-import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, PayAppSelect, PayButton, RuleRow, shared, SpotName, spotSource, StateView, T } from '../../ui/index.tsx';
+import { useReducedMotion } from '../../hooks/motion.ts';
+import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, ICONS, PayAppSelect, PayButton, RuleRow, shared, SpotName, spotSource, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 
@@ -63,47 +65,20 @@ export default function SpotScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Header onBack={back} right={share} />
-      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }}>
-        <View style={{ paddingHorizontal: space(2) }}>
-          <SpotName label={sp.label} big />
-          <T color={colors.textMuted}>{sp.kind === 'car_park' ? 'Car park' : 'Kerb'}</T>
+      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(2) }}>
+        <View style={[s.nameRow, { paddingHorizontal: space(2) }]}>
+          <SpotName label={sp.label} big style={{ flex: 1 }} />
+          <T size="sm" color={colors.textMuted}>{sp.kind === 'car_park' ? 'Car park' : 'Kerb'}</T>
         </View>
-        <View style={{ paddingHorizontal: space(2), gap: space(2) }}><FreeCount f={f} verdict={v} now={now} /><VerdictRow spot={sp} verdict={v} now={now} /></View>
+        <View style={{ paddingHorizontal: space(2), gap: space(2) }}><FreeCount f={f} verdict={v} now={now} compact /><VerdictRow spot={sp} verdict={v} now={now} /></View>
 
-        {(v.canPark || sp.kind === 'car_park') && <FullnessCard spot={sp} />}
-        <CapacityCard spot={sp} />
-
+        <RulesCard spot={sp} v={v} now={now} photo={photo} onPhoto={() => setPhotoOpen(true)} vote={vote} onVote={(k) => { if (requireAuth('fix')) castVote.mutate(k); }}>
+          {sp.rules.some((r) => r.type === 'metered') && <PriceCard spot={sp} now={now} />}
+        </RulesCard>
         <Card>
-          <View style={s.cardHead}>
-            <View style={{ flex: 1 }}>
-              <T bold>Rules on the sign</T>
-              {sp.last_confirmed_at && <T size="sm" color={colors.textMuted}>{confirmedLabel(new Date(sp.last_confirmed_at), now)}</T>}
-            </View>
-            {photo && (
-              <Pressable accessibilityRole="imagebutton" accessibilityLabel="View sign photo" onPress={() => setPhotoOpen(true)}>
-                <Image source={{ uri: photo }} style={s.thumb} contentFit="cover" />
-              </Pressable>
-            )}
-          </View>
-          {sp.rules.map((r, i) => {
-            const active = v.canPark && v.limitedBy === r;
-            return <RuleRow key={i} rule={r} active={active} note={active ? endsLabel(v, now) : null} />;
-          })}
+          {(v.canPark || sp.kind === 'car_park') && <FullnessCard spot={sp} />}
+          <CapacityCard spot={sp} />
         </Card>
-
-        {sp.rules.some((r) => r.type === 'metered') && <PriceCard spot={sp} now={now} />}
-
-        <View style={s.votes}>
-          <Chip label={`Still right • ${sp.accurate}`} selected={vote === 'accurate'}
-            onPress={() => { if (requireAuth('fix')) castVote.mutate('accurate'); }} />
-          <Chip label={`Outdated • ${sp.outdated}`} selected={vote === 'outdated'}
-            onPress={() => { if (requireAuth('fix')) castVote.mutate('outdated'); }} />
-          <View style={{ flex: 1 }} />
-          <Pressable accessibilityRole="link" hitSlop={12}
-            onPress={() => { if (requireAuth('fix')) router.push({ pathname: '/report', params: { spotId: String(sp.id), poster: sp.official || sp.mine ? undefined : '1' } }); }}>
-            <T size="sm" color={colors.textMuted}>Report</T>
-          </Pressable>
-        </View>
       </ScrollView>
 
       <View style={[shared.sheet, { paddingBottom: insets.bottom + space(2) }]}>
@@ -133,22 +108,69 @@ export default function SpotScreen() {
   );
 }
 
+/** The sign's rules, folded behind a tap (the verdict above already says what matters). Votes and Report live inside. */
+function RulesCard({ spot: sp, v, now, photo, onPhoto, vote, onVote, children }: {
+  children?: ReactNode; spot: SpotCard; v: ReturnType<typeof evaluate>; now: Date; photo: string | null; onPhoto: () => void;
+  vote: 'accurate' | 'outdated' | null; onVote: (k: 'accurate' | 'outdated') => void;
+}) {
+  const requireAuth = useRequireAuth();
+  const reduce = useReducedMotion();
+  const [open, setOpen] = useState(sp.rules.length <= 1);
+  const toggle = () => { if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity')); setOpen((o) => !o); };
+  return (
+    <Card>
+      <View style={s.cardHead}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`Rules on the sign, ${sp.rules.length}`} onPress={toggle}
+          style={({ pressed }) => [s.cardHead, { flex: 1, minHeight: 44 }, pressed && { opacity: 0.6 }]}>
+          <View style={{ flex: 1 }}>
+            <T bold>{`Rules on the sign (${sp.rules.length})`}</T>
+            {sp.last_confirmed_at && <T size="sm" color={colors.textMuted}>{confirmedLabel(new Date(sp.last_confirmed_at), now)}</T>}
+          </View>
+          <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }} />
+        </Pressable>
+        {photo && (
+          <Pressable accessibilityRole="imagebutton" accessibilityLabel="View sign photo" onPress={onPhoto}>
+            <Image source={{ uri: photo }} style={s.thumb} contentFit="cover" />
+          </Pressable>
+        )}
+      </View>
+      {open && (
+        <>
+          {sp.rules.map((r, i) => {
+            const active = v.canPark && v.limitedBy === r;
+            return <RuleRow key={i} rule={r} active={active} note={active ? endsLabel(v, now) : null} />;
+          })}
+          {children}
+          <View style={s.votes}>
+            <Chip label={`Still right • ${sp.accurate}`} selected={vote === 'accurate'} onPress={() => onVote('accurate')} />
+            <Chip label={`Outdated • ${sp.outdated}`} selected={vote === 'outdated'} onPress={() => onVote('outdated')} />
+            <View style={{ flex: 1 }} />
+            <Pressable accessibilityRole="link" hitSlop={12}
+              onPress={() => { if (requireAuth('fix')) router.push({ pathname: '/report', params: { spotId: String(sp.id), poster: sp.official || sp.mine ? undefined : '1' } }); }}>
+              <T size="sm" color={colors.textMuted}>Report</T>
+            </Pressable>
+          </View>
+        </>
+      )}
+    </Card>
+  );
+}
+
 /** "How full is it?" from someone there. Tapping the current answer agrees with it. */
 function FullnessCard({ spot }: { spot: SpotCard }) {
   const { locate } = useLocation();
   const { send, err, sent } = useSendFullness(spot.id, locate);
   const current = sent ?? spot.fullness?.level;
   return (
-    <Card>
-      <T bold>How full is it?</T>
-      <T size="sm" color={colors.textMuted}>{sent !== null ? 'Thanks. Drivers heading here will see it.' : `At the ${spot.kind === 'car_park' ? 'car park' : 'kerb'} now? Tell the next driver.`}</T>
-      <View style={s.actions}>
+    <View style={{ gap: space(1) }}>
+      <View style={s.fullRow}>
+        <T bold>{sent !== null ? 'Thanks!' : 'How full?'}</T>
         {reportChoices(spot.kind).map((c) => (
           <Chip key={c.level} label={c.label} selected={current === c.level} onPress={() => send(c.level)} />
         ))}
       </View>
       {err && <ErrorText>{err}</ErrorText>}
-    </Card>
+    </View>
   );
 }
 
@@ -160,14 +182,14 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
   const step = spot.kind === 'car_park' ? 10 : 1;
   const max = spot.kind === 'car_park' ? 2000 : 50;
   return (
-    <Card>
+    <View style={{ gap: space(1) }}>
       <View style={s.cardHead}>
         <View style={{ flex: 1 }}>
           <T bold>About {spot.approx_bays} spaces</T>
-          <T size="sm" color={colors.textMuted}>{estimate.isSuccess ? 'Thanks. Your count is in.' : "Drivers' estimate. Wrong? Correct it."}</T>
+          <T size="sm" color={colors.textMuted}>{estimate.isSuccess ? 'Thanks. Your count is in.' : "Drivers' estimate"}</T>
         </View>
         {draft === null
-          ? <Button kind="secondary" label="Correct" onPress={() => { if (requireAuth('fix')) setDraft(spot.approx_bays); }} />
+          ? <Button kind="secondary" small label="Correct" onPress={() => { if (requireAuth('fix')) setDraft(spot.approx_bays); }} />
           : (
             <View style={s.stepper}>
               <IconButton icon="minus" label="Fewer spaces" onPress={() => setDraft((b) => Math.max(1, (b ?? 1) - step))} />
@@ -184,7 +206,7 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
             onPress={() => estimate.mutate(draft, { onSuccess: () => setDraft(null) })} />
         </View>
       )}
-    </Card>
+    </View>
   );
 }
 
@@ -201,7 +223,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
   const com = p?.com;
   const offAt = com?.offFrom === 16 ? '4pm' : '7pm';
   return (
-    <Card>
+    <View style={{ gap: space(1) }}>
       <View style={s.cardHead}>
         <View style={{ flex: 1 }}>
           <T bold>{price === null ? 'Meter price' : `${formatPrice(price)}${com ? (com.peak ? ' peak' : ' off-peak') : ''} • ${p!.reported ? 'reported by drivers' : 'council rate'}`}</T>
@@ -231,7 +253,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
           </View>
         </>
       )}
-    </Card>
+    </View>
   );
 }
 
@@ -240,6 +262,8 @@ const s = StyleSheet.create({
   thumb: { width: 48, height: 56, borderRadius: radius.thumb, backgroundColor: colors.sunken },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
-  votes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1), paddingHorizontal: space(2) },
+  votes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) },
+  nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
+  fullRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) },
   full: { flex: 1, backgroundColor: colors.shadow },
 });
