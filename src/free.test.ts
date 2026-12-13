@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { agoLabel, countAge, extendBy, freeState, longEnough, stayOptions, type Free } from './free.ts'
+import { agoLabel, compareStay, countAge, extendBy, freeState, longEnough, stayOptions, type Free } from './free.ts'
 import { setClock24 } from './rules.ts'
 
 setClock24(true) // these tests pin 24-hour; rules.test.ts covers 12-hour
@@ -60,6 +60,11 @@ test('countAge: fresh, stale, dropped', () => {
   assert.equal(countAge(f(90), now)?.text, 'last seen 1 h ago')
   assert.deepEqual(countAge(f(200), now), { text: 'No recent count', old: true, drop: true })
   assert.equal(countAge({ ...f(1), report: undefined }, now), null)
+})
+
+test('compareStay: longest first, no limit first, no-park last', () => {
+  const sorted = [30, null, Infinity, 120, Infinity].sort(compareStay)
+  assert.deepEqual(sorted, [Infinity, Infinity, 120, 30, null])
 })
 
 test('agoLabel', () => {

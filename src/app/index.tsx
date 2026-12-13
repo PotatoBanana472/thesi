@@ -13,7 +13,7 @@ import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { readSavedSpots, saveSpots, useMyCheckIn, useSession, useSpot, useSpots, useStreetSearch, type Bbox, type SpotCard } from '../queries.ts';
 import { confirmedLabel, duration, evaluate, formatUntil, nextAt, pinLabel, regionAt, stepArrival, typedTime, type Verdict } from '../rules.ts';
-import { freeState, longEnough, type Free, type Tone } from '../free.ts';
+import { compareStay, freeState, longEnough, type Free, type Tone } from '../free.ts';
 import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, paint, PAINT, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
@@ -28,7 +28,7 @@ function minutesLeft(v: Verdict, at: Date): number | null {
 }
 
 /** "I need N hours": parkable spots that can't give you that long stay on the map in yellow ("Only 1h20"); the list hides them. */
-const NEEDS = [1, 2, 3, 4].map((h) => ({ label: `${h} h`, min: h * 60 }));
+const NEEDS = [1, 2, 3, 4].map((h) => ({ label: h === 4 ? '4 h+' : `${h} h`, min: h * 60 }));
 // Bays a regular driver can't use: picking one shows only those, as parkable (permit holders, couriers).
 const BAYS = { disabled: 'Accessible bays', loading: 'Loading zones' } as const;
 /** Declutter order after the selected pin: free spots never hide under full or no-park ones. */
@@ -54,6 +54,7 @@ export default function MapScreen() {
   const [noMeter, setNoMeter] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
   const [carParks, setCarParks] = useState(false);
+  const [sort, setSort] = useState<'near' | 'long'>('near'); // list order: nearest the map centre, or the longest stay first
   const [bay, setBay] = useState<'disabled' | 'loading' | null>(null); // only these bays, parkable for the driver
   // "Arriving": the sign is read at that time. Device clock (AU users' phones are on local time). null = now.
   const [arrive, setArrive] = useState<Date | null>(null);
@@ -149,7 +150,10 @@ export default function MapScreen() {
 
   // Same spots as the pins (too-short ones left out), nearest the map centre first: the screen-reader path to every spot.
   const nearby = useMemo(() => shown.filter((sp) => states.get(sp.id)!.ok || sp.id === selected)
-    .sort((a, b) => distanceM(center, a) - distanceM(center, b)), [shown, states, selected, center]);
+    .sort((a, b) => (sort === 'long' ? compareStay(minutesLeft(states.get(a.id)!.v, new Date(fAtKey)), minutesLeft(states.get(b.id)!.v, new Date(fAtKey))) : 0)
+      || distanceM(center, a) - distanceM(center, b)), [shown, states, selected, center, sort, fAtKey]);
+  // Spots the "How long do you need?" filter keeps off the list: say so instead of hiding them silently.
+  const tooShort = useMemo(() => shown.filter((sp) => states.get(sp.id)!.short && states.get(sp.id)!.keep).length, [shown, states]);
   const allFiltered = !!data?.length && shown.length === 0;
 
   const spot: SpotCard | undefined = data?.find((sp) => sp.id === selected);
@@ -283,7 +287,16 @@ export default function MapScreen() {
             <FlatList
               data={nearby}
               keyExtractor={(sp) => String(sp.id)}
-              ListHeaderComponent={<View style={{ paddingBottom: space(1.5) }}><Legend compact /></View>}
+              ListHeaderComponent={
+                <View style={{ paddingBottom: space(1.5), gap: space(1) }}>
+                  <View style={s.needs}>
+                    <Chip label="Nearest" selected={sort === 'near'} onPress={() => setSort('near')} color={sort === 'near' ? colors.accentInk : colors.text} />
+                    <Chip label="Longest stay" selected={sort === 'long'} onPress={() => setSort('long')} color={sort === 'long' ? colors.accentInk : colors.text} />
+                  </View>
+                  <Legend compact />
+                </View>}
+              ListFooterComponent={need !== null && tooShort > 0
+                ? <T size="sm" color={colors.textMuted} style={{ padding: space(2) }}>{`${tooShort} ${tooShort === 1 ? 'spot' : 'spots'} hidden: stay under ${need / 60} h`}</T> : undefined}
               contentContainerStyle={{ paddingTop: space(1), paddingBottom: insets.bottom + space(11) }} // clears the 72 dp Post row with room to spare
               renderItem={({ item }) => (
                 <SpotRow spot={item} now={now} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
@@ -346,7 +359,7 @@ export default function MapScreen() {
               />
               <IconButton icon="plus" label="15 minutes later" onPress={() => setArrive(stepArrival(arrive, now, 1))} />
             </View>
-            <T size="sm" bold>I need at least</T>
+            <T size="sm" bold>How long do you need?</T>
             <View style={s.needs}>
               <Chip label="Any" selected={need === null} onPress={() => setNeed(null)} color={need === null ? colors.accentInk : colors.text} />
               {NEEDS.map((n) => (

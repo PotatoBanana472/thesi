@@ -74,6 +74,10 @@ export function countAge(f: Free, now: Date): { text: string; old: boolean; drop
     : { text: m < 1 ? 'updated just now' : `updated ${ago}`, old: false, drop: false }
 }
 
+/** Sort order for "Longest stay": minutes left, longest first; null (can't park) last, Infinity (no limit) first. */
+export const compareStay = (a: number | null, b: number | null) =>
+  a === b ? 0 : a === null ? 1 : b === null ? -1 : a === Infinity ? -1 : b === Infinity ? 1 : b - a
+
 /** "I need N hours": a spot passes if you could stay that long from now. Can't-park never passes. */
 export const longEnough = (minutesLeft: number | null, need: number | null) =>
   need === null || (minutesLeft !== null && minutesLeft >= need)

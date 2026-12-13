@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import { Image } from 'expo-image';
 import type { SpotCard } from '../queries.ts';
-import { evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
+import { duration, evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
+import { freeState } from '../free.ts';
 import { colors, PAINT, family, font, leading, radius, rule, space, tracking } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
@@ -259,14 +260,17 @@ export function SpotName({ label, big, style }: { label: string; big?: boolean; 
 export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onPress: () => void }) {
   const v = evaluate(spot.rules, now, regionAt(spot));
   const rule = verdictRule(v, spot.rules, now, regionAt(spot));
-  const head = verdictText(v, now).head;
+  const base = verdictText(v, now).head;
+  // Lead with the stay: "Up to 2h" (or "No time limit"), then how free it is.
+  const head = v.canPark && v.until ? `Up to ${duration(v.until, now)}` : base;
+  const free = v.canPark ? freeState(spot, true, now).label : '';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}`} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}${free ? `, ${free}` : ''}`} onPress={onPress}
       style={({ pressed }) => [s.listRow, pressed && { backgroundColor: colors.accentTint }]}>
       <SignGlyph rule={rule} />
       <View style={{ flex: 1 }}>
         <SpotName label={spot.label} />
-        <T size="sm" bold color={v.canPark ? colors.pinLongInk : colors.signNo}>{head}</T>
+        <T size="sm" bold color={v.canPark ? colors.pinLongInk : colors.signNo}>{head}{free ? ` • ${free}` : ''}</T>
       </View>
       <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
     </Pressable>
