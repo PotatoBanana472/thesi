@@ -230,8 +230,9 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   const pendingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(pendingTimer.current), []);
   const centre = (pos: { coordinates: Coordinates; zoom: number }) => {
-    apple.current?.setCameraPosition(pos);
-    google.current?.setCameraPosition({ ...pos, duration: 300 });
+    // A newer move cancels the running one, which rejects its promise: expected, so ignored.
+    Promise.resolve(apple.current?.setCameraPosition(pos)).catch(() => {});
+    Promise.resolve(google.current?.setCameraPosition({ ...pos, duration: 300 })).catch(() => {});
   };
   useEffect(() => {
     // The native padding lands after this render commits, so wait a beat before moving.

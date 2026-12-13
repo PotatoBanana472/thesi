@@ -289,7 +289,7 @@ export default function MapScreen() {
               keyExtractor={(sp) => String(sp.id)}
               ListHeaderComponent={
                 <View style={{ paddingBottom: space(1.5), gap: space(1) }}>
-                  <View style={s.needs}>
+                  <View style={[s.needs, { paddingHorizontal: space(2) }]}>
                     <Chip label="Nearest" selected={sort === 'near'} onPress={() => setSort('near')} color={sort === 'near' ? colors.accentInk : colors.text} />
                     <Chip label="Longest stay" selected={sort === 'long'} onPress={() => setSort('long')} color={sort === 'long' ? colors.accentInk : colors.text} />
                   </View>
