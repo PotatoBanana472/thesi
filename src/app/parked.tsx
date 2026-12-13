@@ -121,15 +121,16 @@ export default function ParkedScreen() {
           {active && (
             <>
               <Countdown label={active.spot.label} start={new Date(active.ci.started_at)} end={active.until} now={now}
-                notes={stayNotes(active.spot.rules, new Date(active.ci.started_at), active.until, now, regionAt(active.spot))} />
+                notes={stayNotes(active.spot.rules, new Date(active.ci.started_at), active.until, now, regionAt(active.spot))}
+                note={metered && !v.metered && v.meterFrom ? `Pay from ${formatUntil(v.meterFrom, now)}` : undefined} />
               {fresh && <Celebrate until={active.until} now={now} />}
             </>
           )}
           {((active && !over) || parked) && (
             <Card>
               {active && !over && <Reminder until={active.until} label={active.spot.label} now={now} />}
-              {active && !over && parked && <View style={s.divider} />}
-              {parked && <CarCard parked={parked} />}
+              {active && !over && parked && !adding && <View style={s.divider} />}
+              {parked && !adding && <CarCard parked={parked} />}{/* room for the Add time stepper */}
             </Card>
           )}
           {active && !done ? (
@@ -167,9 +168,9 @@ export default function ParkedScreen() {
                 </Animated.View>
               )}
               {noMore && !leaving && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>The sign allows no more time.</T>}
-              <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>
+              {!adding && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>
                 {"Tap I've left when you go, so others can park."}
-              </T>
+              </T>}
             </View>
           ) : parked && (
             <View style={{ paddingHorizontal: space(2) }}>
@@ -221,7 +222,7 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
 }
 
 // ~21% of screen height so the cards and buttons below fit without scrolling; 170 cap on big ones.
-const RING = Math.min(170, Math.round(Dimensions.get('window').height * 0.17)), STROKE = Math.round(RING / 15);
+const RING = Math.min(170, Math.round(Dimensions.get('window').height * 0.21)), STROKE = Math.round(RING / 15);
 const LAST = 10 * 60_000; // seconds only show (and tick) in the last 10 min
 /** "1 h 54 min" (whole minutes, rounded down), "8:42" in the last 10 min. */
 const remaining = (ms: number) => {
@@ -236,7 +237,7 @@ const spoken = (ms: number) => {
 
 /** Hero: the verdict in display type on a solid green field, with a sunflower time-left ring under it, drawn clockwise
  *  from 12 o'clock. Plain Views: two clipped half-rings, no SVG dependency. Past the end the field turns red and counts up. */
-function Countdown({ label, start, end, now, notes }: { label: string; start: Date; end: Date; now: Date; notes: string[] }) {
+function Countdown({ label, start, end, now, notes, note }: { label: string; start: Date; end: Date; now: Date; notes: string[]; note?: string }) {
   const tick = useNow(end.getTime() - now.getTime() <= LAST + 30_000 ? 1000 : 15_000); // per-second only in the last 10 min
   const t = Math.max(now.getTime(), tick.getTime());
   const over = t >= end.getTime();
@@ -271,12 +272,11 @@ function Countdown({ label, start, end, now, notes }: { label: string; start: Da
           <T size="sm" bold color={muted} numberOfLines={1} fit style={s.center}>{over ? `was due ${formatUntil(end, at)}` : `until ${formatUntil(end, at)}`}</T>
         </View>
       </View>
+      {!!note && !over && <T size="sm" bold color={muted} numberOfLines={1} style={s.center}>{note}</T>}
     </View>
   );
 }
 
-/** Metered now (or soon): Thesi doesn't take payment, so point to the apps that do.
- *  A bay takes one or the other and our data doesn't say which, so the copy points to the sign. App icons from their Play listings. */
 /** In the Add time stepper: Thesi's timer doesn't pay the meter, so point at the way to pay for the extra time. */
 function PayLine({ app, zone }: { app: string | null; zone: string | null }) {
   const note = (t: string) => <T size="sm" color={colors.textMuted} style={s.center}>{t}</T>;
@@ -482,7 +482,7 @@ const s = StyleSheet.create({
   wheel: { width: 56, height: ROW * 3, overflow: 'hidden' },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, backgroundColor: colors.sunken },
-  hero: { marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
+  hero: { flexGrow: 1, justifyContent: 'center', marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
   ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(0.5) },
   ring: { position: 'absolute', top: 0, left: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: STROKE },
