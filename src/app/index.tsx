@@ -218,8 +218,8 @@ export default function MapScreen() {
         showUser={!!coords}
         onRegion={(b, c) => { setBbox(b); setCenter(c); }}
         onMoving={onMoving}
-        onPinPress={(id) => { haptic.select(); setSelected(Number(id)); }}
-        onPress={() => setSelected(null)}
+        onPinPress={(id) => { haptic.select(); setFilterOpen(false); setSelected(Number(id)); }}
+        onPress={() => { setFilterOpen(false); setSelected(null); }}
         topInset={searchBottom}
         // Google logo sits in the bottom-left corner, beside the centred Post pill. With the sheet up, pad by the
         // sheet instead, so the padded centre (where a tapped pin lands) sits above it and the logo stays visible.
@@ -259,7 +259,7 @@ export default function MapScreen() {
           {!listOpen && (
             <View>
               <IconButton icon="filter" label={filterLabel ? `Filters: ${filterLabel}` : 'Filters'} color={filterLabel ? colors.accentInk : colors.textMuted}
-                onPress={() => setFilterOpen((o) => !o)} />
+                onPress={() => { setSelected(null); setFilterOpen((o) => !o); }} />
               {!!filterLabel && <View style={s.dot} pointerEvents="none" />}
             </View>
           )}
@@ -325,21 +325,21 @@ export default function MapScreen() {
               <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setNoMeter(false); setArrive(null); }} style={[shared.edge, s.clear]} />
             </View>
           )}
-          <ParkedChip userId={userId} now={now} />
+          {!panel.mounted && <ParkedChip userId={userId} now={now} />}
         </Animated.View>
         {/* Status drops in from under the search bar and fades out faster than it came. */}
-        <Appear show={spots.isLoading && !listOpen} y={-8}>
+        <Appear show={spots.isLoading && !listOpen && !panelShown} y={-8}>
           <View style={[shared.edge, s.loading]} accessibilityRole="progressbar" accessibilityLabel="Loading spots">
             <ActivityIndicator size="small" color={colors.accent} />
             <T size="sm" color={colors.textMuted}>Loading spots…</T>
           </View>
         </Appear>
-        <Appear show={!listOpen && !spots.isFetching && !spots.error && (data?.length === 0 || allFiltered)} y={-8}>
+        <Appear show={!listOpen && !panelShown && !spots.isFetching && !spots.error && (data?.length === 0 || allFiltered)} y={-8}>
           <View style={[shared.edge, s.loading]} accessibilityLiveRegion="polite">
             <T size="sm" color={colors.textMuted} style={{ flexShrink: 1 }}>{allFiltered ? 'No spots here fit your filters.' : 'No spots here yet. Zoom out, or be the first to add one.'}</T>
           </View>
         </Appear>
-        <Appear show={!!savedAt && !listOpen} y={-8}>
+        <Appear show={!!savedAt && !listOpen && !panelShown} y={-8}>
           <View style={[shared.edge, s.loading]} accessibilityLiveRegion="polite">
             <T size="sm" color={colors.textMuted}>{savedAt && `${confirmedLabel(savedAt, now, 'Offline. Spots saved')}. Check the sign.`}</T>
           </View>
@@ -368,7 +368,7 @@ export default function MapScreen() {
             </Pressable>
           )}
           <View style={s.side}>
-            <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} style={[shared.edge, s.fab]} />
+            {(!spot || listOpen) && <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} style={[shared.edge, s.fab]} />}
             {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[shared.edge, s.fab]} />}
           </View>
         </View>
