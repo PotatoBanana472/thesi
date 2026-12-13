@@ -515,6 +515,7 @@ function Legend({ onDismiss, compact }: { onDismiss?: () => void; compact?: bool
           <T size="sm" color={colors.textMuted}>{l.text}</T>
         </View>
       ))}
+      {onDismiss && <T size="sm" color={colors.textMuted}>No account needed. No fees.</T>}
       {onDismiss && <Button label="Got it" kind="secondary" onPress={onDismiss} />}
     </Card>
   );
