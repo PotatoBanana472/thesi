@@ -5,10 +5,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { errorText } from '../features/actions.ts';
 import { useBlock, useReport, type ReportReason } from '../queries.ts';
 import { colors, space } from '../theme.ts';
-import { Button, Card, ErrorText, Chip, Header, Input, T } from '../ui/index.tsx';
+import { Button, ErrorText, Chip, Footer, Header, Input, T } from '../ui/index.tsx';
 
 const REASONS: [ReportReason, string][] = [
-  ['wrong_rules', 'Rules are wrong'], ['wrong_location', 'Wrong place on the map'], ['not_a_spot', 'Not a parking spot'],
+  ['wrong_rules', 'Rules are wrong'], ['wrong_location', 'Wrong location'], ['not_a_spot', 'Not a parking spot'],
   ['offensive', 'Offensive'], ['spam', 'Spam'], ['other', 'Something else'],
 ];
 
@@ -32,10 +32,10 @@ export default function ReportScreen() {
     return (
       <View style={{ flex: 1 }}>
         <Header onBack={() => router.back()} close title="Report" />
-        <View style={{ padding: space(2), gap: space(2) }}>
+        <View style={{ flex: 1, padding: space(2) }}>
           <T>{"Thanks. We'll review it."}</T>
-          <Button label="Done" onPress={() => router.back()} />
         </View>
+        <Footer><Button label="Done" onPress={() => router.back()} /></Footer>
       </View>
     );
   }
@@ -43,31 +43,34 @@ export default function ReportScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Header onBack={() => router.back()} close title="Report" />
-      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }} keyboardShouldPersistTaps="handled">
-        <Card>
-          <T bold>{"What's wrong?"}</T>
-          <View style={s.wrap}>
-            {REASONS.map(([r, label]) => <Chip key={r} label={label} selected={reason === r} onPress={() => setReason(r)} />)}
-          </View>
-          <Input value={details} onChangeText={setDetails} maxLength={500} multiline placeholder="Details (optional)"
-            accessibilityLabel="Details" style={s.input} />
-          {report.error && <ErrorText>{errorText(report.error)}</ErrorText>}
-          <Button label="Send report" disabled={!reason} loading={report.isPending}
-            onPress={() => report.mutate({ spotId, reason: reason!, details: details.trim() })} />
-        </Card>
+      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+        <T bold>{"What's wrong?"}</T>
+        <View style={s.grid}>
+          {REASONS.map(([r, label]) => <Chip key={r} label={label} selected={reason === r} onPress={() => setReason(r)} style={s.cell} />)}
+        </View>
+        <Input value={details} onChangeText={setDetails} maxLength={500} multiline placeholder="Details (optional)"
+          accessibilityLabel="Details" style={s.input} />
         {poster && (
-          <Card>
+          <View style={s.block}>
             <T size="sm" color={colors.textMuted}>Blocking hides every spot this person posts, for you only.</T>
             {block.error && <ErrorText>{errorText(block.error)}</ErrorText>}
             <Button kind="secondary" label="Block poster" loading={block.isPending} onPress={confirmBlock} />
-          </Card>
+          </View>
         )}
       </ScrollView>
+      <Footer>
+        {report.error && <ErrorText>{errorText(report.error)}</ErrorText>}
+        <Button label="Send report" disabled={!reason} loading={report.isPending}
+          onPress={() => report.mutate({ spotId, reason: reason!, details: details.trim() })} />
+      </Footer>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
+  body: { padding: space(2), gap: space(1.5) },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
+  cell: { flexBasis: '48%', flexGrow: 1, minHeight: 48 }, // two equal columns
+  block: { gap: space(1), marginTop: space(1) },
   input: { minHeight: 96, paddingVertical: space(1.5), textAlignVertical: 'top' },
 });
