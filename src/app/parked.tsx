@@ -123,7 +123,6 @@ export default function ParkedScreen() {
               <Countdown label={active.spot.label} start={new Date(active.ci.started_at)} end={active.until} now={now}
                 notes={stayNotes(active.spot.rules, new Date(active.ci.started_at), active.until, now, regionAt(active.spot))} />
               {fresh && <Celebrate until={active.until} now={now} />}
-              {metered && !over && <PayCard app={active.spot.pay_app} zone={active.spot.pay_zone} from={v.canPark && !v.metered ? v.meterFrom : null} now={now} />}
             </>
           )}
           {((active && !over) || parked) && (
@@ -153,6 +152,7 @@ export default function ParkedScreen() {
                         </View>
                         <Stepper sign="+" label="More time" disabled={addPick >= addCap} onStep={() => nudge(1)} />
                       </View>
+                      {metered && <PayLine app={active.spot.pay_app} zone={active.spot.pay_zone} />}
                       <View style={s.wrapRow}>
                         <Button kind="secondary" label="Cancel" disabled={extend.busy} onPress={toggleAdding} style={s.wrapBtn} />
                         <Button label={`Add ${addPick} min`} loading={extend.busy} onPress={() => addTime(addPick)} style={s.wrapBtn} />
@@ -277,29 +277,16 @@ function Countdown({ label, start, end, now, notes }: { label: string; start: Da
 
 /** Metered now (or soon): Thesi doesn't take payment, so point to the apps that do.
  *  A bay takes one or the other and our data doesn't say which, so the copy points to the sign. App icons from their Play listings. */
-function PayCard({ app, zone, from, now }: { app: string | null; zone: string | null; from: Date | null; now: Date }) {
-  if (app && !isPayApp(app)) return (
-    <Card>
-      <T bold>Pay at the meter</T>
-      <T size="sm" color={colors.textMuted}>{from ? `Pay from ${formatUntil(from, now)}. ` : ''}{`Drivers say it takes ${METER_PAY[app as keyof typeof METER_PAY]}.`}</T>
-    </Card>
-  );
-  if (app) return ( // council data or a driver says which app: one button straight to it (EasyPark opens at the zone)
-    <Card>
-      <T size="sm" color={colors.textMuted}>{from ? `Pay from ${formatUntil(from, now)}. ` : ''}{zone ? `Council meters here use ${app}, Zone ${zone}. Thesi isn't affiliated with it.` : "Drivers say this spot uses this app. Thesi isn't affiliated with it."}</T>
-      <PayButton app={app} label={`Pay with ${app}`} onPress={() => openPayApp(app, zone)} />
-    </Card>
-  );
+/** In the Add time stepper: Thesi's timer doesn't pay the meter, so point at the way to pay for the extra time. */
+function PayLine({ app, zone }: { app: string | null; zone: string | null }) {
+  const note = (t: string) => <T size="sm" color={colors.textMuted} style={s.center}>{t}</T>;
+  if (app && !isPayApp(app)) return note(`This doesn't pay the meter. Drivers say it takes ${METER_PAY[app as keyof typeof METER_PAY]}.`);
+  if (!app) return note("This doesn't pay the meter. Use the app named on the sign.");
   return (
-    <Card>
-      <T bold>Pay in a parking app</T>
-      <T size="sm" color={colors.textMuted}>{from ? `Pay from ${formatUntil(from, now)}. ` : 'This spot is metered. '}{"Use the app named on the meter or sign. Thesi isn't affiliated with these apps."}</T>
-      <View style={s.wrapRow}>
-        {(['EasyPark', 'PayStay'] as const).map((name) => (
-          <PayButton key={name} app={name} label={name} onPress={() => openPayApp(name)} style={s.wrapBtn} />
-        ))}
-      </View>
-    </Card>
+    <>
+      {note(`This doesn't pay the meter${zone ? ` (Zone ${zone})` : ''}.`)}
+      <PayButton app={app} label={`Pay with ${app}`} onPress={() => openPayApp(app, zone)} />
+    </>
   );
 }
 
