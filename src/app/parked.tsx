@@ -275,7 +275,7 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
   }
 
   return (
-    <Card>
+    <Card style={{ paddingVertical: space(0.75) }}>
       <View style={s.rowBetween}>
         <View style={{ flex: 1 }}>
           <T bold>Still parked?</T>
@@ -291,7 +291,7 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
   );
 }
 
-const ROW = 32; // wheel row height; three rows show, the middle one is the pick
+const ROW = 28; // wheel row height; three rows show, the middle one is the pick
 
 /** Scroll-snap dial like a timer app's: the centred value is the pick, neighbours fade. Saves when the scroll settles. */
 function LeadWheel({ value, onPick }: { value: number; onPick: (m: number) => void }) {
@@ -324,7 +324,7 @@ function LeadWheel({ value, onPick }: { value: number; onPick: (m: number) => vo
           ))}
         </ScrollView>
       </View>
-      <T size="sm" bold color={colors.textMuted}>{'mins\nbefore'}</T>
+      <T size="sm" bold color={colors.textMuted} numberOfLines={1}>mins before</T>
     </View>
   );
 }
@@ -361,7 +361,7 @@ function CarCard({ parked }: { parked: Parked }) {
           </Pressable>
         ))}
       </View>
-      <T size="sm" color={colors.textMuted}>Saved on this phone only.</T>
+      <T size="sm" color={colors.textMuted} style={{ marginTop: -space(0.5) }}>Saved on this phone only.</T>
     </Card>
   );
 }
@@ -372,8 +372,8 @@ const s = StyleSheet.create({
   // Car-card actions: plain text links, so I've left > Add 30 min > these.
   linkRow: { flexDirection: 'row', gap: space(3) },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1) },
-  wheelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.75) },
-  wheel: { width: 48, height: ROW * 3 },
+  wheelRow: { alignItems: 'center' },
+  wheel: { width: 64, height: ROW * 3 },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, backgroundColor: colors.sunken },
   hero: { marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
