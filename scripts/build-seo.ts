@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { formatRule, type Rule } from '../src/rules.ts'
 import { splitLabel } from '../src/geo.ts'
 // Same text as OPEN_DATA_CREDIT in src/ui/index.tsx (an RN file, so not importable here).
-const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0) and Brisbane City Council data (CC BY 4.0).'
+const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0), Brisbane City Council data (CC BY 4.0) and OpenStreetMap data (© OpenStreetMap contributors, ODbL).'
 
 export type Spot = { label: string; lat: number; lng: number; approx_bays: number; rules: Rule[] }
 type Ring = [number, number][]

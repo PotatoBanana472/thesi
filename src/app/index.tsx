@@ -53,6 +53,7 @@ export default function MapScreen() {
   const [need, setNeed] = useState<number | null>(null); // minutes; null = show all
   const [noMeter, setNoMeter] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
+  const [carParks, setCarParks] = useState(false);
   const [bay, setBay] = useState<'disabled' | 'loading' | null>(null); // only these bays, parkable for the driver
   // "Arriving": the sign is read at that time. Device clock (AU users' phones are on local time). null = now.
   const [arrive, setArrive] = useState<Date | null>(null);
@@ -60,7 +61,7 @@ export default function MapScreen() {
   const at = arrive ?? now;
   const atKey = at.getTime();
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterLabel = [arrive && `Arrive ${formatUntil(arrive, now)}`, need !== null && `Need ${need / 60} h`, noMeter && 'No meter', freeOnly && 'Free spaces', bay && BAYS[bay]].filter(Boolean).join(' • ');
+  const filterLabel = [arrive && `Arrive ${formatUntil(arrive, now)}`, need !== null && `Need ${need / 60} h`, noMeter && 'No meter', freeOnly && 'Free spaces', carParks && 'Car parks', bay && BAYS[bay]].filter(Boolean).join(' • ');
 
   // Controls under the search bar fade out while the map pans and come back when it settles.
   const [moving, setMoving] = useState(false);
@@ -108,11 +109,11 @@ export default function MapScreen() {
       const f: Free = later ? { tone: v.canPark ? 'free' : 'no', label: pinLabel(v, t), count: null, capacity: sp.approx_bays, soonAt: null } : freeState(sp, v.canPark, now);
       const meterOk = !noMeter || (v.canPark && !v.metered);
       const long = longEnough(minutesLeft(v, t), need);
-      const keep = (!freeOnly || f.tone === 'free') && (!bay || sp.rules.some((r) => r.type === bay));
+      const keep = (!freeOnly || f.tone === 'free') && (!carParks || sp.kind === 'car_park') && (!bay || sp.rules.some((r) => r.type === bay));
       m.set(sp.id, { v, f, short: v.canPark && !long, keep, ok: long && meterOk && keep });
     }
     return m;
-  }, [data, now, atKey, arrive, need, noMeter, freeOnly, bay]);
+  }, [data, now, atKey, arrive, need, noMeter, freeOnly, carParks, bay]);
 
   // Filters hide spots, except too-short ones (yellow) and the selected one (its sheet keeps a pin under it).
   const shown = useMemo(() => (data ?? []).filter((sp) => {
@@ -325,13 +326,14 @@ export default function MapScreen() {
               ))}
             </View>
             <T size="sm" bold>Show only</T>
-            {/* Two even columns: four toggles fill the panel's width instead of a ragged wrap. */}
+            {/* Two even columns: the toggles fill the panel's width instead of a ragged wrap. */}
             <View style={s.needs}>
               <Chip label="Free spaces" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} style={s.half} />
               <Chip label="No meter" selected={noMeter} onPress={() => setNoMeter((f) => !f)} color={noMeter ? colors.accentInk : colors.text} style={s.half} />
               {(['disabled', 'loading'] as const).map((b) => (
                 <Chip key={b} label={BAYS[b]} icon={b === 'disabled' ? 'accessible' : 'truck'} selected={bay === b} onPress={() => setBay(bay === b ? null : b)} color={bay === b ? colors.accentInk : colors.text} style={s.half} />
               ))}
+              <Chip label="Car parks" selected={carParks} onPress={() => setCarParks((f) => !f)} color={carParks ? colors.accentInk : colors.text} style={s.half} />
             </View>
             <View style={s.panelFoot}>
               <Pressable accessibilityRole="button" hitSlop={8} style={s.link}
@@ -347,7 +349,7 @@ export default function MapScreen() {
           {!listOpen && !panel.mounted && filterLabel && (
             <View style={s.needs}>
               <Chip floating selected label={filterLabel} onPress={() => setFilterOpen(true)} />
-              <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setNoMeter(false); setArrive(null); }} style={[shared.edge, s.clear]} />
+              <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setNoMeter(false); setArrive(null); setFreeOnly(false); setCarParks(false); setBay(null); }} style={[shared.edge, s.clear]} />
             </View>
           )}
           {!panel.mounted && <ParkedChip userId={userId} now={now} />}

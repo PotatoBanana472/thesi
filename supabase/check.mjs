@@ -222,4 +222,11 @@ assert.deepEqual(await streets('STREET'), ['Lygon Street'])
 assert.deepEqual(await streets('%'), [])
 assert.deepEqual(await streets('l'), [])
 
+// Import kind (0018): a feed can bring car parks; no kind means kerb.
+await db.exec('set role service_role')
+await db.query(`select public.import_official($1::jsonb, 'pnr')`, [JSON.stringify([{ ...off('pnr:w1', []), kind: 'car_park' }, off('pnr:w2', [])])])
+await db.exec('reset role')
+const kinds = (await db.query(`select official_ref, kind from public.spots where official_ref like 'pnr:%' order by 1`)).rows
+assert.deepEqual(kinds.map((r) => r.kind), ['car_park', 'kerb'])
+
 console.log('all database checks passed')

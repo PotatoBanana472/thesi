@@ -12,7 +12,7 @@ type Bay = { roadsegmentid: number; kerbsideid: string | null; latitude: number;
 export type Feed = { plates: Plate[]; links: Link[]; sensors: Sensor[]; bays: Bay[] }
 /** Painted kerb: one straight line per kerb, endpoints as [lat, lng]. */
 export type Kerb = [number, number][][]
-export type OfficialSpot = { ref: string; label: string; lat: number; lng: number; approx_bays: number; rules: Rule[]; kerb: Kerb | null }
+export type OfficialSpot = { ref: string; label: string; lat: number; lng: number; approx_bays: number; rules: Rule[]; kerb: Kerb | null; kind?: 'kerb' | 'car_park' }
 
 const DOW: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }
 
