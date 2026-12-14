@@ -457,14 +457,14 @@ function Wheel({ values, value, onPick, unit, label }: { values: number[]; value
   );
 }
 
-/** Rate (grey) and how to pay: Pay is the card's one primary button, with the app's logo; meters without an app get a plain grey line. */
+/** Rate (grey) and how to pay: Pay is a full-width outline button with the app's logo, rate centred under it; meters without an app get a plain grey line. */
 function MeterLine({ cents, from, app, zone }: { cents: number | null; from: Date | null; app: string | null; zone: string | null }) {
   const rate = cents !== null ? `${formatPrice(cents)} ${from ? `from ${formatUntil(from)}` : 'now'}` : null;
   if (app && isPayApp(app)) {
     return (
       <View style={s.payRow}>
-        <Button small label={`Pay with ${app}`} icon={<PayIcon app={app} />} onPress={() => openPayApp(app, zone)} style={s.payBtn} />
-        {rate && <T size="sm" color={colors.textMuted} style={s.rate}>{rate}</T>}
+        <Button small kind="secondary" label={`Pay with ${app}`} icon={<PayIcon app={app} />} onPress={() => openPayApp(app, zone)} />
+        {rate && <T size="sm" color={colors.textMuted} style={s.center}>{rate}</T>}
       </View>
     );
   }
@@ -511,14 +511,12 @@ function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | n
 const ACT_KEY = 'lastNotificationAct';
 
 const s = StyleSheet.create({
-  // Car-card actions: Pay is the one primary button, Add photo / Walk back are secondary, so I've left > Add 30 min > these.
+  // Car-card actions: all outline buttons, so I've left > Add 30 min > these.
   divider: { height: 1, backgroundColor: colors.line },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   step: { width: 56, height: 56, borderRadius: radius.control, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   linkRow: { flexDirection: 'row', gap: space(1) },
-  payRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) }, // rate sits beside Pay; wraps under it at large font scale
-  payBtn: { flexGrow: 1, flexBasis: 200 },
-  rate: { flexShrink: 0 },
+  payRow: { gap: space(0.5) }, // full-width outline Pay, rate centred under it
   wheelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.5), marginVertical: -space(1) }, // the faded end rows may overlap the card padding
   wheel: { width: 56, height: ROW * 3, overflow: 'hidden' },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
