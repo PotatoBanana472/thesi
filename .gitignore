@@ -40,3 +40,12 @@ yarn-error.*
 /ios
 /android
 supabase/.temp/
+
+# local-only: build output, vendored skills (reinstall from skills-lock.json), marketing
+modules/park-timer/android/.gradle/
+modules/park-timer/android/build/
+.agents/
+agent/
+.claude/skills/
+brag-output*/
+marketing/
