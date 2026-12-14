@@ -16,7 +16,7 @@ Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed te
 ## Next
 1. The Report sent fade is still unseen: it needs a signed-in account on the phone (ask the user).
 2. Ask the user about an `eas build` for closed-test testers (needs their OK).
-3. Marketing: the weekly brief draft in Gmail says all footage is used; new video is needed before posts for 15/17/19 Dec.
+3. Marketing: done. Reels for 15/17/19 Dec are approved and in marketing/reels/; the user posts them by hand. Don't schedule them, and don't look for a weekly brief.
 
 ## Gotchas
 - **Phone:** it runs the dev build in guest mode.
