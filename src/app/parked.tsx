@@ -450,21 +450,19 @@ function Wheel({ values, value, onPick, unit, label }: { values: number[]; value
   );
 }
 
-/** Rate and how to pay, so a driver who just parked sees it; the app name opens the app. Nothing when there's neither. */
+/** Rate (grey) and how to pay: Pay is the card's one primary button, with the app's logo; meters without an app get a plain grey line. */
 function MeterLine({ cents, from, app, zone }: { cents: number | null; from: Date | null; app: string | null; zone: string | null }) {
-  const pay = !app ? null : isPayApp(app) ? `Pay with ${app}` : `Meter takes ${METER_PAY[app as keyof typeof METER_PAY]}`;
   const rate = cents !== null ? `${formatPrice(cents)} ${from ? `from ${formatUntil(from)}` : 'now'}` : null;
-  const text = [rate, pay].filter(Boolean).join(' • ');
-  if (!text) return null;
-  if (!app || !isPayApp(app)) return <T size="sm" color={colors.textMuted}>{text}</T>;
-  return (
-    <Pressable accessibilityRole="link" accessibilityLabel={text} onPress={() => openPayApp(app, zone)}
-      style={({ pressed }) => [s.link, pressed && { opacity: 0.6 }]}>
-      {rate && <T color={colors.textMuted}>{`${rate} •`}</T>}
-      <PayIcon app={app} />
-      <T bold color={colors.accentInk}>{pay}</T>
-    </Pressable>
-  );
+  if (app && isPayApp(app)) {
+    return (
+      <View style={s.payRow}>
+        <Button small label={`Pay with ${app}`} icon={<PayIcon app={app} />} onPress={() => openPayApp(app, zone)} style={s.payBtn} />
+        {rate && <T size="sm" color={colors.textMuted} style={s.rate}>{rate}</T>}
+      </View>
+    );
+  }
+  const text = [rate, app && `Meter takes ${METER_PAY[app as keyof typeof METER_PAY]}`].filter(Boolean).join(' • ');
+  return text ? <T size="sm" color={colors.textMuted}>{text}</T> : null;
 }
 
 function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | null; from: Date | null; app: string | null; zone: string | null } | null }) {
@@ -495,11 +493,8 @@ function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | n
       {meter && <MeterLine {...meter} />}
       <View style={s.linkRow}>
         {([[parked.photo ? 'Retake photo' : 'Add photo', 'camera', photo], ['Walk back', 'walk', () => openDirections(parked, 'walk')]] as const).map(([label, icon, fn]) => (
-          <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={fn}
-            style={({ pressed }) => [s.link, pressed && { opacity: 0.6 }]}>
-            <SymbolView name={ICONS[icon]} size={20} tintColor={colors.textMuted} />
-            <T size="sm" color={colors.textMuted}>{label}</T>
-          </Pressable>
+          <Button key={label} small kind="secondary" label={label} onPress={fn} style={{ flex: 1 }}
+            icon={<SymbolView name={ICONS[icon]} size={20} tintColor={colors.text} />} />
         ))}
       </View>
     </View>
@@ -509,12 +504,14 @@ function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | n
 const ACT_KEY = 'lastNotificationAct';
 
 const s = StyleSheet.create({
-  // Car-card actions: plain text links, so I've left > Add 30 min > these.
+  // Car-card actions: Pay is the one primary button, Add photo / Walk back are secondary, so I've left > Add 30 min > these.
   divider: { height: 1, backgroundColor: colors.line },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   step: { width: 56, height: 56, borderRadius: radius.control, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  linkRow: { flexDirection: 'row', gap: space(3) },
-  link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  linkRow: { flexDirection: 'row', gap: space(1) },
+  payRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) }, // rate sits beside Pay; wraps under it at large font scale
+  payBtn: { flexGrow: 1, flexBasis: 200 },
+  rate: { flexShrink: 0 },
   wheelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.5), marginVertical: -space(1) }, // the faded end rows may overlap the card padding
   wheel: { width: 56, height: ROW * 3, overflow: 'hidden' },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
