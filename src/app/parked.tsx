@@ -454,14 +454,16 @@ function Wheel({ values, value, onPick, unit, label }: { values: number[]; value
 /** Rate and how to pay, so a driver who just parked sees it; the app name opens the app. Nothing when there's neither. */
 function MeterLine({ cents, from, app, zone }: { cents: number | null; from: Date | null; app: string | null; zone: string | null }) {
   const pay = !app ? null : isPayApp(app) ? `Pay with ${app}` : `Meter takes ${METER_PAY[app as keyof typeof METER_PAY]}`;
-  const text = [cents !== null && `${formatPrice(cents)} ${from ? `from ${formatUntil(from)}` : 'now'}`, pay].filter(Boolean).join(' • ');
+  const rate = cents !== null ? `${formatPrice(cents)} ${from ? `from ${formatUntil(from)}` : 'now'}` : null;
+  const text = [rate, pay].filter(Boolean).join(' • ');
   if (!text) return null;
   if (!app || !isPayApp(app)) return <T size="sm" color={colors.textMuted} style={s.center}>{text}</T>;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={text} onPress={() => openPayApp(app, zone)}
       style={({ pressed }) => [s.link, { justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+      {rate && <T color={colors.textMuted}>{`${rate} •`}</T>}
       <PayIcon app={app} />
-      <T color={colors.accentInk}>{text}</T>
+      <T color={colors.accentInk}>{pay}</T>
     </Pressable>
   );
 }
