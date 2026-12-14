@@ -1,23 +1,22 @@
 # Handoff (2026-12-14)
 
 ## Goal
-Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed test. We're polishing the Parked page and shipping preview OTAs.
+Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed test. We're polishing screens and shipping preview OTAs.
 
 ## Done (all pushed to origin/design/premium)
-- f3a6eef: removed the dead `over ?` branches from the running path of `Countdown` (parked.tsx).
-- 29aa172: time's up now shows when the app is opened after a stay ends. `useMyCheckIn(userId, graceMs)` and `activeGuestStay(raw, now, graceMs)` keep an ended stay for 1 h, but only on the Parked page (other callers use 0). While time's up, Add time and "The sign allows no more time" are hidden, because the server's `extend_stay` refuses an ended stay. I've left still works (`check_out` closes it).
-- Checked on the phone: the red "Time's up • La Trobe St / Ended 12:07pm" block shows with Your car, and it fits on one screen.
-- OTA a33a4840 (preview, runtime bcc1ded9) contains all of the above.
+- edc5730: while time's up on Parked, Pay with EasyPark and the rate line are hidden (OTA a75c2db8).
+- 69f46a0: Report keeps Send report above the keyboard (KeyboardAvoidingView, like post/sign-in). Checked on the phone. OTA 726e1d9e (runtime bcc1ded9).
+- Seen on the phone: the green ring stage (1 h stay), and it fits on one screen.
+- Decided: no "remember last pay app" (each zone has only one pay app).
 
 ## State
 - `npm test` passes 65 of 65; tsc and lint are clean. The tree is clean apart from untracked junk.
-- The phone's guest stay (La Trobe St, spot 558) now has a new 1 h stay on La Trobe St (spot 558), until 2:02pm.
+- The phone has a guest stay on La Trobe St (spot 558) until 2:02pm on 14 Dec.
 
 ## Next
-1. Done (edc5730, OTA a75c2db8): during time's up, Pay and the rate line are hidden. Not pushed yet.
-2. Green ring seen on the phone (2026-12-14) and it fits. The Report sent fade is still not seen: it needs a signed-in account (guests get "permission denied for table reports"; the UI gates Report behind requireAuth).
-4. Fixed (69f46a0): Send report stays above the keyboard on Report (KeyboardAvoidingView, like post/sign-in). Not in an OTA yet.
-3. Decided no on "Remember the last pay app": each zone has only one pay app.
+1. The Report sent fade is still unseen: it needs a signed-in account on the phone (ask the user).
+2. Ask the user about an `eas build` for closed-test testers (needs their OK).
+3. Marketing: the weekly brief draft in Gmail says all footage is used; new video is needed before posts for 15/17/19 Dec.
 
 ## Gotchas
 - **Phone:** it runs the dev build in guest mode.
@@ -34,7 +33,9 @@ Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed te
   3. Run tsc.
   4. Check the fingerprint: run `npx expo-updates fingerprint:generate --platform android > fp.json`, then read `.hash` with `node -e` JSON.parse. It must be bcc1ded9.
   5. Run `set -a; . ./.env.local; set +a; npx eas-cli@latest update --channel preview --environment development --platform android --non-interactive --message "..."`.
+- **Git Bash + adb:** prefix with `MSYS_NO_PATHCONV=1` for any `/sdcard/...` path, or it gets mangled.
+- **Report needs sign-in:** guests get "permission denied for table reports"; the UI hides Report behind requireAuth (a deep link to `thesi://report?spotId=558` skips that).
 - **Phone:** never tap I've left or Forget this spot, and never submit anything unless the user asks.
 
 ## Key files
-src/app/parked.tsx (Countdown, CarCard, footer buttons), src/queries.ts (useMyCheckIn), src/guestStay.ts, src/ui/index.tsx, DESIGN.md
+src/app/parked.tsx (Countdown, CarCard, footer buttons), src/queries.ts (useMyCheckIn), src/guestStay.ts, src/app/report.tsx, src/ui/index.tsx, DESIGN.md
