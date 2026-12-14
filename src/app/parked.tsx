@@ -131,7 +131,7 @@ export default function ParkedScreen() {
             <Card>
               {active && !over && <Reminder until={active.until} label={active.spot.label} now={now} />}
               {active && !over && parked && !adding && !party && <View style={s.divider} />}
-              {parked && !adding && !party && <CarCard parked={parked} meter={metered && active ? { cents: meterPrice(active.spot, v.meterFrom && !v.metered ? v.meterFrom : now)?.cents ?? null, from: v.metered ? null : v.meterFrom ?? null, app: active.spot.pay_app, zone: active.spot.pay_zone } : null} />}{/* room for the Add time stepper */}
+              {parked && !adding && !party && <CarCard parked={parked} meter={metered && active && !over ? { cents: meterPrice(active.spot, v.meterFrom && !v.metered ? v.meterFrom : now)?.cents ?? null, from: v.metered ? null : v.meterFrom ?? null, app: active.spot.pay_app, zone: active.spot.pay_zone } : null} />}{/* room for the Add time stepper */}
             </Card>
           )}
           {active && !done ? (
