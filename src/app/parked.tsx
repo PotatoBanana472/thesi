@@ -277,6 +277,13 @@ function Countdown({ label, start, end, now, notes, note }: { label: string; sta
     </View>
   );
   const at = new Date(t);
+  if (over) return ( // time's up: no ring, no counter, just when it ended
+    <View accessible accessibilityLabel={`Time's up, ended at ${formatUntil(end, at)}, move your car now`}
+      style={[shared.edge, s.hero, { backgroundColor: field, paddingVertical: space(3) }]}>
+      <T size="sm" bold color={muted} numberOfLines={1} style={s.center}>{`Time's up • ${splitLabel(label).title}`}</T>
+      <T size="xl" heavy color={colors.onAccent} maxScale={1.2} numberOfLines={1} fit style={s.center}>{`Ended ${formatUntil(end, at)}`}</T>
+    </View>
+  );
   return (
     <View style={[shared.edge, s.hero, { backgroundColor: field }]}>
       <T size="sm" bold color={muted} numberOfLines={1} style={s.center}>{`${over ? "Time's up" : 'Parked'} • ${splitLabel(label).title}`}</T>
