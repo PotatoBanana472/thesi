@@ -11,11 +11,12 @@ Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed te
 
 ## State
 - `npm test` passes 65 of 65; tsc and lint are clean. The tree is clean apart from untracked junk.
-- The phone's guest stay (La Trobe St, spot 558) ended at 12:07pm and drops off the Parked page at 1:07pm.
+- The phone's guest stay (La Trobe St, spot 558) now has a new 1 h stay on La Trobe St (spot 558), until 2:02pm.
 
 ## Next
 1. Done (edc5730, OTA a75c2db8): during time's up, Pay and the rate line are hidden. Not pushed yet.
-2. **Not seen on any device:** the Report sent fade, and the green ring stage (needs a stay of 45 min or more).
+2. Green ring seen on the phone (2026-12-14) and it fits. The Report sent fade is still not seen: it needs a signed-in account (guests get "permission denied for table reports"; the UI gates Report behind requireAuth).
+4. **Bug:** on the Report screen, the Send report footer sits behind the open keyboard (no keyboard avoidance), so you must close the keyboard to send. UI fix goes through the dev agent with impeccable.
 3. Decided no on "Remember the last pay app": each zone has only one pay app.
 
 ## Gotchas
