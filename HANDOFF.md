@@ -16,7 +16,7 @@ Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed te
 ## Next
 1. Done (edc5730, OTA a75c2db8): during time's up, Pay and the rate line are hidden. Not pushed yet.
 2. Green ring seen on the phone (2026-12-14) and it fits. The Report sent fade is still not seen: it needs a signed-in account (guests get "permission denied for table reports"; the UI gates Report behind requireAuth).
-4. **Bug:** on the Report screen, the Send report footer sits behind the open keyboard (no keyboard avoidance), so you must close the keyboard to send. UI fix goes through the dev agent with impeccable.
+4. Fixed (69f46a0): Send report stays above the keyboard on Report (KeyboardAvoidingView, like post/sign-in). Not in an OTA yet.
 3. Decided no on "Remember the last pay app": each zone has only one pay app.
 
 ## Gotchas
