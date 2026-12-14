@@ -1,6 +1,6 @@
 // Report a spot (and optionally block whoever posted it).
 import { useEffect, useState } from 'react';
-import { Alert, Animated, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSwapFade } from '../hooks/motion.ts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { errorText } from '../features/actions.ts';
@@ -46,7 +46,7 @@ export default function ReportScreen() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">{/* keeps Send report above the keyboard */}
       <Header onBack={() => router.back()} close title="Report" />
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
         <T bold>{"What's wrong?"}</T>
@@ -68,7 +68,7 @@ export default function ReportScreen() {
         <Button label="Send report" disabled={!reason} loading={report.isPending}
           onPress={() => report.mutate({ spotId, reason: reason!, details: details.trim() })} />
       </Footer>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
