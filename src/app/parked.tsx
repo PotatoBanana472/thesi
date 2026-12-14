@@ -194,7 +194,7 @@ function LeaveCount() {
 
 function Celebrate({ until, now, onGone }: { until: Date; now: Date; onGone: () => void }) {
   const [at] = useState(() => hasMoveCarReminder() ? reminderAt(until, now, reminderLead()) : null); // only claim a nudge that was really scheduled
-  const [stay] = useState(() => duration(until, now));
+  const [stay] = useState(() => remaining(until.getTime() - now.getTime())); // same format and rounding as the ring
   const [pop] = useState(() => new Animated.Value(0));
   const photo = useParked()?.photo;
   const [ask] = useState(!photo); // no photo yet: ask for one, and hold the card long enough to tap it (2.6 s is not)
@@ -439,7 +439,7 @@ function Wheel({ values, value, onPick, unit, label }: { values: number[]; value
               </Animated.View>
               <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center',
                 opacity: pos.interpolate({ inputRange: [i - 0.6, i, i + 0.6], outputRange: [0, 1, 0], extrapolate: 'clamp' }) }]}>
-                <T size="lg" heavy>{String(m)}</T>
+                <T size="lg" bold>{String(m)}</T>
               </Animated.View>
             </Pressable>
           ))}
@@ -456,13 +456,13 @@ function MeterLine({ cents, from, app, zone }: { cents: number | null; from: Dat
   const rate = cents !== null ? `${formatPrice(cents)} ${from ? `from ${formatUntil(from)}` : 'now'}` : null;
   const text = [rate, pay].filter(Boolean).join(' • ');
   if (!text) return null;
-  if (!app || !isPayApp(app)) return <T size="sm" color={colors.textMuted} style={s.center}>{text}</T>;
+  if (!app || !isPayApp(app)) return <T size="sm" color={colors.textMuted}>{text}</T>;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={text} onPress={() => openPayApp(app, zone)}
-      style={({ pressed }) => [s.link, { justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+      style={({ pressed }) => [s.link, pressed && { opacity: 0.6 }]}>
       {rate && <T color={colors.textMuted}>{`${rate} •`}</T>}
       <PayIcon app={app} />
-      <T color={colors.accentInk}>{pay}</T>
+      <T bold color={colors.accentInk}>{pay}</T>
     </Pressable>
   );
 }
@@ -497,8 +497,8 @@ function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | n
         {([[parked.photo ? 'Retake photo' : 'Add photo', 'camera', photo], ['Walk back', 'walk', () => openDirections(parked, 'walk')]] as const).map(([label, icon, fn]) => (
           <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={fn}
             style={({ pressed }) => [s.link, pressed && { opacity: 0.6 }]}>
-            <SymbolView name={ICONS[icon]} size={20} tintColor={colors.accentInk} />
-            <T color={colors.accentInk}>{label}</T>
+            <SymbolView name={ICONS[icon]} size={20} tintColor={colors.textMuted} />
+            <T size="sm" color={colors.textMuted}>{label}</T>
           </Pressable>
         ))}
       </View>
@@ -513,12 +513,12 @@ const s = StyleSheet.create({
   divider: { height: 1, backgroundColor: colors.line },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   step: { width: 56, height: 56, borderRadius: radius.control, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  linkRow: { flexDirection: 'row', justifyContent: 'center', gap: space(3) },
+  linkRow: { flexDirection: 'row', gap: space(3) },
   link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1) },
   wheelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.5), marginVertical: -space(1) }, // the faded end rows may overlap the card padding
   wheel: { width: 56, height: ROW * 3, overflow: 'hidden' },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
-  wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, backgroundColor: colors.sunken },
+  wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, borderWidth: 1, borderColor: colors.line },
   hero: { justifyContent: 'center', marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
   snap: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(1) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
