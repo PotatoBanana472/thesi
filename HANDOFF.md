@@ -1,41 +1,38 @@
 # Handoff (2026-12-14)
 
 ## Goal
-Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed test. We're polishing screens and shipping preview OTAs.
+Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed test. This session was marketing: reels for 15, 17 and 19 Dec, which the user posts by hand.
 
-## Done (all pushed to origin/design/premium)
-- edc5730: while time's up on Parked, Pay with EasyPark and the rate line are hidden (OTA a75c2db8).
-- 69f46a0: Report keeps Send report above the keyboard (KeyboardAvoidingView, like post/sign-in). Checked on the phone. OTA 726e1d9e (runtime bcc1ded9).
-- Seen on the phone: the green ring stage (1 h stay), and it fits on one screen.
-- Decided: no "remember last pay app" (each zone has only one pay app).
+## Done
+- No app code changed. Last app commits: edc5730 (time's up hides Pay), 69f46a0 (Report keyboard, OTA 726e1d9e).
+- All 3 reels are approved. The user posts them manually; don't schedule them in Metricool. Captions: marketing/reels/captions-2026-12-15-17-19.md.
+- **15 Dec reel**: rebuilt as "Can I park here?" on a real CC BY photo of a 2P 9am–6pm sign (Matthew Paul Argall, CC BY 2.0; the credit is on screen and in the caption).
+  - Styled through impeccable in road-plate style: Overpass plus Overpass Mono, square yellow time plate, green guide-sign answer plates.
+  - Ends with an on-video "Seen a worse sign? DM us a photo" (10–12.6 s), then the end card. 15.5 s long.
+- **19 Dec reel** (call for testers): says Melbourne only; perk is "ad-free for life + your name in the app, if you want".
+- **Founding-tester perk** (saved to memory): ad-free for life + opt-in name in the credits. Ads will come later, non-intrusive, Letterboxd-style. Wording updated in marketing/comment-keyword.md.
+- marketing/sign-submissions.md has the reply for DM'd sign photos, a backup Reddit permission DM with 3 r/melbourne candidate posts, and a log table.
 
 ## State
-- `npm test` passes 65 of 65; tsc and lint are clean. The tree is clean apart from untracked junk.
-- The phone has a guest stay on La Trobe St (spot 558) until 2:02pm on 14 Dec.
+- `npm test` passes 65 of 65. The tree is clean apart from untracked junk; marketing/ is untracked, by design.
+- 15 Dec frames are checked: no overlaps. The bottom third is empty on purpose, since the platform caption UI covers it.
+- The 17 Dec reel (street counts) is still motion graphics and is untouched. The user felt the motion-graphic look "looks AI".
 
 ## Next
-1. The Report sent fade is still unseen: it needs a signed-in account on the phone (ask the user).
-2. Ask the user about an `eas build` for closed-test testers (needs their OK).
-3. Marketing: done. Reels for 15/17/19 Dec are approved and in marketing/reels/; the user posts them by hand. Don't schedule them, and don't look for a weekly brief.
+1. The user may want the empty bottom of the 15 Dec reel filled (taller photo crop or a darker gradient). Ask first.
+2. Consider giving the 17 and 19 Dec reels the 15 Dec road-plate styling, or use real app screen recordings (adb, guest mode).
+3. When viewers DM sign photos, log them in sign-submissions.md and turn them into "we decode your sign" reels.
+4. Still open from before: the Report sent fade needs a signed-in phone, and the `eas build` for closed-test testers needs the user's OK.
 
 ## Gotchas
-- **Phone:** it runs the dev build in guest mode.
-  - To open the dev build, run `adb reverse tcp:8081 tcp:8081`, then `MSYS_NO_PATHCONV=1 adb shell am start -a android.intent.action.VIEW -d "exp+ticked://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081"`.
-  - If the screen is asleep, run `adb shell input keyevent KEYCODE_WAKEUP`. There's no lock screen.
-- **Metro:** check `curl 127.0.0.1:8081/status` first; one may already be running. To start one, run `npx expo start --dev-client --port 8081`.
-- **Deep links:** `thesi://parked` and `thesi://spot/558`, then Log my park (guest check-ins skip the 150 m rule).
-- **UI work** goes through a `dev` agent (sonnet) that invokes Skill `impeccable` first. Screens must fit about 384×832 dp with no scrolling.
-- **Never `git add -A`:** untracked junk (brag-output*/, marketing/, .claude/agents|skills, .agents/, agent/, skills-lock.json, module build dirs).
-- **Needs the user's OK:** push, eas build, prod DB, deploy. OTA to preview is pre-approved. No attribution lines, no founder name.
-- **OTA:** use the worktree at `C:/Users/pascy/AppData/Local/Temp/claude/s/141070425283/scratchpad/ota`.
-  1. `rm -rf src assets/pay`, then copy src/ and assets/pay from the repo.
-  2. Remove the splash lines **by pattern, not by line number** (the numbers drift): `sed -i '/SplashScreen/d;/Keep the native splash up/d' src/app/_layout.tsx`. Then diff against the repo copy: exactly 4 lines should be gone.
-  3. Run tsc.
-  4. Check the fingerprint: run `npx expo-updates fingerprint:generate --platform android > fp.json`, then read `.hash` with `node -e` JSON.parse. It must be bcc1ded9.
-  5. Run `set -a; . ./.env.local; set +a; npx eas-cli@latest update --channel preview --environment development --platform android --non-interactive --message "..."`.
-- **Git Bash + adb:** prefix with `MSYS_NO_PATHCONV=1` for any `/sdcard/...` path, or it gets mangled.
-- **Report needs sign-in:** guests get "permission denied for table reports"; the UI hides Report behind requireAuth (a deep link to `thesi://report?spotId=558` skips that).
-- **Phone:** never tap I've left or Forget this spot, and never submit anything unless the user asks.
+- **Reel work**: HyperFrames in each marketing/reels/<name>/ folder.
+  - `npx --yes hyperframes@0.10.25 check`, then `render -o <name>.mp4 --quiet`.
+  - The safe zone flags text below about y=1230 or near the edges. Check frames with ffmpeg.
+- **Photos**: free sign photos online are scarce (Openverse found 1). Reddit photos need the poster's permission. OpenCLI Reddit returns 403, but Exa search works.
+- **Hooks**: a hook blocks heredoc file writes in Bash. Use the Write tool.
+- **UI/design calls** go to a `dev` agent (sonnet) that invokes the `impeccable` skill first.
+- **Rules**: never `git add -A` (untracked junk). Push, eas build, prod DB and deploy need the user's OK. No founder name. Faceless reels, no voice.
+- **Phone, Metro and OTA recipes**: unchanged; see git show 82cf249:HANDOFF.md.
 
 ## Key files
-src/app/parked.tsx (Countdown, CarCard, footer buttons), src/queries.ts (useMyCheckIn), src/guestStay.ts, src/app/report.tsx, src/ui/index.tsx, DESIGN.md
+marketing/reels/sign-3-answers-2026-12-15/index.html, marketing/reels/captions-2026-12-15-17-19.md, marketing/sign-submissions.md, marketing/comment-keyword.md, DESIGN.md
