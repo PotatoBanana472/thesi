@@ -261,12 +261,9 @@ function Countdown({ label, start, end, now, notes, note }: { label: string; sta
   const t = Math.max(now.getTime(), tick.getTime());
   const over = t >= end.getTime();
   const total = end.getTime() - start.getTime();
-  const left = over ? 0 : total > 0 ? Math.min(1, Math.max(0, (end.getTime() - t) / total)) : 0;
+  const left = total > 0 ? Math.min(1, Math.max(0, (end.getTime() - t) / total)) : 0;
   const deg = left * 360;
-  const field = over ? colors.pinNo : colors.hero;
-  const muted = over ? colors.onAccent : colors.onHeroMuted; // ink on the red field: 4.8:1 (white was 3.2:1)
-  const soon = !over && end.getTime() - t <= LAST;
-  const stroke = over ? colors.onAccent : soon ? RED_ON_ASPHALT : end.getTime() - t <= 30 * 60_000 ? colors.highlight : colors.pinLong; // green, yellow in the last 30 min, red in the last 10
+  const stroke = end.getTime() - t <= LAST ? RED_ON_ASPHALT : end.getTime() - t <= 30 * 60_000 ? colors.highlight : colors.pinLong; // green, yellow in the last 30 min, red in the last 10
   const half = (side: 'right' | 'left', rot: number) => (
     <View style={[s.half, { left: side === 'right' ? RING / 2 : 0 }]}>
       <View style={[s.spin, { left: side === 'right' ? -RING / 2 : 0, transform: [{ rotate: `${rot}deg` }] }]}>
@@ -279,26 +276,26 @@ function Countdown({ label, start, end, now, notes, note }: { label: string; sta
   const at = new Date(t);
   if (over) return ( // time's up: no ring, no counter, just when it ended
     <View accessible accessibilityLabel={`Time's up, ended at ${formatUntil(end, at)}, move your car now`}
-      style={[shared.edge, s.hero, { backgroundColor: field, paddingVertical: space(3) }]}>
-      <T size="sm" bold color={muted} numberOfLines={1} style={s.center}>{`Time's up • ${splitLabel(label).title}`}</T>
+      style={[shared.edge, s.hero, { backgroundColor: colors.pinNo, paddingVertical: space(3) }]}>
+      <T size="sm" bold color={colors.onAccent} numberOfLines={1} style={s.center}>{`Time's up • ${splitLabel(label).title}`}</T>
       <T size="xl" heavy color={colors.onAccent} maxScale={1.2} numberOfLines={1} fit style={s.center}>{`Ended ${formatUntil(end, at)}`}</T>
     </View>
   );
   return (
-    <View style={[shared.edge, s.hero, { backgroundColor: field }]}>
-      <T size="sm" bold color={muted} numberOfLines={1} style={s.center}>{`${over ? "Time's up" : 'Parked'} • ${splitLabel(label).title}`}</T>
+    <View style={[shared.edge, s.hero, { backgroundColor: colors.hero }]}>
+      <T size="sm" bold color={colors.onHeroMuted} numberOfLines={1} style={s.center}>{`Parked • ${splitLabel(label).title}`}</T>
       <View accessible style={s.ringBox} accessibilityRole="progressbar"
-        accessibilityLabel={over ? `Overdue by ${spoken(t - end.getTime())}, move your car now` : `${spoken(end.getTime() - t)} left, until ${formatUntil(end, at)}`}
+        accessibilityLabel={`${spoken(end.getTime() - t)} left, until ${formatUntil(end, at)}`}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(left * 100) }}>
-        <View style={[s.ring, { borderColor: over ? 'rgba(27,28,30,0.25)' : colors.heroTrack }]} />
+        <View style={[s.ring, { borderColor: colors.heroTrack }]} />
         {half('right', Math.min(deg, 180))}
         {half('left', Math.max(0, deg - 180))}
         <View style={s.ringText}>
-          <T size="xl" heavy color={over ? colors.onAccent : colors.onHero} maxScale={1.2} numberOfLines={1} fit style={s.center}>{over ? `+${Math.floor((t - end.getTime()) / 60_000)} min` : remaining(end.getTime() - t)}</T>
-          <T size="sm" bold color={muted} numberOfLines={1} fit style={s.center}>{over ? `was due ${formatUntil(end, at)}` : `until ${formatUntil(end, at)}`}</T>
+          <T size="xl" heavy color={colors.onHero} maxScale={1.2} numberOfLines={1} fit style={s.center}>{remaining(end.getTime() - t)}</T>
+          <T size="sm" bold color={colors.onHeroMuted} numberOfLines={1} fit style={s.center}>{`until ${formatUntil(end, at)}`}</T>
         </View>
       </View>
-      {!!note && !over && <T size="sm" bold color={muted} numberOfLines={1} style={s.center}>{note}</T>}
+      {!!note && <T size="sm" bold color={colors.onHeroMuted} numberOfLines={1} style={s.center}>{note}</T>}
     </View>
   );
 }
