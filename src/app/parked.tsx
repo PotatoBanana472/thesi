@@ -26,7 +26,7 @@ export default function ParkedScreen() {
   const now = useNow();
   const bottom = useSafeAreaInsets().bottom;
   const { userId } = useSession();
-  const ci = useMyCheckIn(userId);
+  const ci = useMyCheckIn(userId, 60 * 60_000); // keep an ended stay an hour so time's up shows
   const spot = useSpot(ci.data?.spot_id ?? 0);
   const parked = useParked();
   const checkOut = useCheckOutFlow();
@@ -162,13 +162,13 @@ export default function ParkedScreen() {
                     </View>
                   ) : (
                     <View style={s.wrapRow}>
-                      <Button kind="secondary" label="Add time" disabled={noMore} onPress={toggleAdding} style={s.wrapBtn} />
+                      {!over && <Button kind="secondary" label="Add time" disabled={noMore} onPress={toggleAdding} style={s.wrapBtn} />}{/* the server won't extend an ended stay */}
                       <Button label="I've left" onPress={leave} style={s.wrapBtn} />
                     </View>
                   )}
                 </Animated.View>
               )}
-              {noMore && !leaving && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>The sign allows no more time.</T>}
+              {noMore && !over && !leaving && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>The sign allows no more time.</T>}
               {!adding && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>
                 {"Tap I've left when you go, so others can park."}
               </T>}

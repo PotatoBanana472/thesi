@@ -12,11 +12,11 @@ export const extendGuestStay = (s: CheckIn, minutes: number): CheckIn => ({
   ...s, expires_at: new Date(new Date(s.expires_at).getTime() + minutes * 60_000).toISOString(),
 })
 
-/** The saved stay if it is well formed and not past its end; anything else reads as no stay. */
-export function activeGuestStay(raw: string | null, now: Date): CheckIn | null {
+/** The saved stay if it is well formed and not more than `graceMs` past its end; anything else reads as no stay. */
+export function activeGuestStay(raw: string | null, now: Date, graceMs = 0): CheckIn | null {
   try {
     const s = raw ? JSON.parse(raw) as Partial<CheckIn> : null
     const ok = !!s && typeof s.spot_id === 'number' && typeof s.started_at === 'string' && typeof s.expires_at === 'string'
-    return ok && !s.ended_at && new Date(s.expires_at!) > now ? s as CheckIn : null
+    return ok && !s.ended_at && new Date(s.expires_at!).getTime() + graceMs > now.getTime() ? s as CheckIn : null
   } catch { return null }
 }

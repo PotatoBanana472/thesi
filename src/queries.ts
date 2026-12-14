@@ -136,18 +136,19 @@ export function useSpot(id: number) {
 
 // Signed-out drivers park locally: the stay lives on this phone and the server never hears of it.
 const GUEST_KEY = 'guestStay';
-const guestStay = () => activeGuestStay(localStorage.getItem(GUEST_KEY), new Date());
+const guestStay = (graceMs = 0) => activeGuestStay(localStorage.getItem(GUEST_KEY), new Date(), graceMs);
 const saveGuestStay = (s: CheckIn | null) => (s ? localStorage.setItem(GUEST_KEY, JSON.stringify(s)) : localStorage.removeItem(GUEST_KEY));
 
-export function useMyCheckIn(userId: string | null) {
+/** The stay still running, or with `graceMs` one that ended up to that long ago (Parked shows time's up). */
+export function useMyCheckIn(userId: string | null, graceMs = 0) {
   return useQuery({
-    queryKey: ['checkin', userId],
+    queryKey: ['checkin', userId, graceMs],
     queryFn: async () => {
-      if (!userId) return guestStay();
+      if (!userId) return guestStay(graceMs);
       const data = must(await supabase.from('check_ins')
         .select('id, spot_id, started_at, expires_at, ended_at')
-        .is('ended_at', null).gt('expires_at', new Date().toISOString())
-        .maybeSingle());
+        .is('ended_at', null).gt('expires_at', new Date(Date.now() - graceMs).toISOString())
+        .order('expires_at', { ascending: false }).limit(1).maybeSingle());
       return CheckInSchema.nullable().parse(data);
     },
   });
