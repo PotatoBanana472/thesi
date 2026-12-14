@@ -33,6 +33,7 @@ export default function ParkedScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const params = useLocalSearchParams<{ new?: string; act?: string; at?: string }>();
   const fresh = params.new === '1'; // just checked in
+  const [party, setParty] = useState(fresh); // Parked! card on screen: Your car waits, so the page fits without scrolling
   const extend = useExtendFlow();
   const [extendError, setExtendError] = useState<string | null>(null);
 
@@ -123,14 +124,14 @@ export default function ParkedScreen() {
               <Countdown label={active.spot.label} start={new Date(active.ci.started_at)} end={active.until} now={now}
                 notes={stayNotes(active.spot.rules, new Date(active.ci.started_at), active.until, now, regionAt(active.spot))}
                 note={metered && !v.metered && v.meterFrom ? `Pay from ${formatUntil(v.meterFrom, now)}` : undefined} />
-              {fresh && <Celebrate until={active.until} now={now} />}
+              {party && <Celebrate until={active.until} now={now} onGone={() => setParty(false)} />}
             </>
           )}
           {((active && !over) || parked) && (
             <Card>
               {active && !over && <Reminder until={active.until} label={active.spot.label} now={now} />}
-              {active && !over && parked && !adding && <View style={s.divider} />}
-              {parked && !adding && <CarCard parked={parked} meter={metered && active ? { cents: meterPrice(active.spot, v.meterFrom && !v.metered ? v.meterFrom : now)?.cents ?? null, from: v.metered ? null : v.meterFrom ?? null, app: active.spot.pay_app, zone: active.spot.pay_zone } : null} />}{/* room for the Add time stepper */}
+              {active && !over && parked && !adding && !party && <View style={s.divider} />}
+              {parked && !adding && !party && <CarCard parked={parked} meter={metered && active ? { cents: meterPrice(active.spot, v.meterFrom && !v.metered ? v.meterFrom : now)?.cents ?? null, from: v.metered ? null : v.meterFrom ?? null, app: active.spot.pay_app, zone: active.spot.pay_zone } : null} />}{/* room for the Add time stepper */}
             </Card>
           )}
           {active && !done ? (
@@ -191,11 +192,10 @@ function LeaveCount() {
   return `Ending your stay in ${Math.max(1, Math.ceil((from + 5000 - now.getTime()) / 1000))} s`;
 }
 
-function Celebrate({ until, now }: { until: Date; now: Date }) {
+function Celebrate({ until, now, onGone }: { until: Date; now: Date; onGone: () => void }) {
   const [at] = useState(() => hasMoveCarReminder() ? reminderAt(until, now, reminderLead()) : null); // only claim a nudge that was really scheduled
   const [stay] = useState(() => duration(until, now));
   const [pop] = useState(() => new Animated.Value(0));
-  const [gone, setGone] = useState(false);
   const photo = useParked()?.photo;
   const [ask] = useState(!photo); // no photo yet: ask for one, and hold the card long enough to tap it (2.6 s is not)
   const [error, setError] = useState<string | null>(null);
@@ -218,12 +218,11 @@ function Celebrate({ until, now }: { until: Date; now: Date }) {
         .start(({ finished }) => {
           if (!finished || !alive) return;
           if (!reduce) LayoutAnimation.easeInEaseOut(); // slide the page up instead of snapping 260 px
-          setGone(true);
+          onGone();
         });
     });
     return () => { alive = false; };
-  }, [pop, ask]);
-  if (gone) return null;
+  }, [pop, ask]); // eslint-disable-line react-hooks/exhaustive-deps -- onGone is a fresh closure each render; adding it restarts the pop
   return (
     <Animated.View accessibilityRole="alert" accessibilityLiveRegion="polite"
       style={[s.party, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
