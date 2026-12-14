@@ -14,9 +14,9 @@ Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed te
 - The phone's guest stay (La Trobe St, spot 558) ended at 12:07pm and drops off the Parked page at 1:07pm.
 
 ## Next
-1. **Decide:** during time's up, "Pay with EasyPark" still shows. Keep it (pay again) or hide it? This ties into the City of Melbourne 2P "pay again" rule.
+1. Done (edc5730, OTA a75c2db8): during time's up, Pay and the rate line are hidden. Not pushed yet.
 2. **Not seen on any device:** the Report sent fade, and the green ring stage (needs a stay of 45 min or more).
-3. **Open question:** "Remember the last pay app used": unclear if the user wants it.
+3. Decided no on "Remember the last pay app": each zone has only one pay app.
 
 ## Gotchas
 - **Phone:** it runs the dev build in guest mode.
