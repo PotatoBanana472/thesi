@@ -116,6 +116,12 @@ const PAY = {
   PayByPhone: { icon: require('../../assets/pay/paybyphone.png'), bg: '#3FC523', ink: '#0B2600' },
 } as const;
 
+/** The pay app's logo at link size; nothing for apps without one. */
+export function PayIcon({ app }: { app: string }) {
+  const p = PAY[app as keyof typeof PAY];
+  return p ? <Image source={p.icon} style={s.payIcon} accessible={false} /> : null;
+}
+
 /** "Pay with EasyPark" in EasyPark's pink with its logo; unknown apps get the plain primary button. */
 export function PayButton({ app, label, onPress, style }: { app: string; label: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const p = PAY[app as keyof typeof PAY];

@@ -16,7 +16,7 @@ import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY, formatPrice, meterPrice } from '../rules.ts';
 import { colors, radius, RED_ON_ASPHALT, space } from '../theme.ts';
-import { Button, Card, ErrorText, ICONS, Header, PayButton, shared, StateView, T } from '../ui/index.tsx';
+import { Button, Card, ErrorText, ICONS, Header, PayButton, PayIcon, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT, useReducedMotion } from '../hooks/motion.ts';
 import { haptic } from '../haptics.ts';
 
@@ -460,6 +460,7 @@ function MeterLine({ cents, from, app, zone }: { cents: number | null; from: Dat
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={text} onPress={() => openPayApp(app, zone)}
       style={({ pressed }) => [s.link, { justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+      <PayIcon app={app} />
       <T color={colors.accentInk}>{text}</T>
     </Pressable>
   );
