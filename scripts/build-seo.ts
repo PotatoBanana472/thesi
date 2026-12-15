@@ -185,7 +185,7 @@ async function main() {
   }
   mkdirSync(`${out}/parking`, { recursive: true })
   writeFileSync(`${out}/parking/index.html`, indexPage(list, site))
-  const urls = ['/parking/', ...list.map((x) => x.path)]
+  const urls = ['/', '/parking/', '/terms/', ...list.map((x) => x.path)]
   writeFileSync(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${site}${u}</loc></url>`).join('\n')}\n</urlset>\n`)
   // AI answer engines are welcome: being cited in their answers is the point (AEO).
   writeFileSync(`${out}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`)
