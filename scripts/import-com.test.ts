@@ -19,13 +19,15 @@ test('plate codes', () => {
   assert.deepEqual([parsePlate(plate(1, 'LZ30'))!.type, parsePlate(plate(1, 'LZ30'))!.max_stay_min], ['loading', null])
   assert.equal(parsePlate(plate(1, 'PP'))!.type, 'permit')
   assert.equal(parsePlate(plate(1, 'DP2P'))!.type, 'disabled')
-  for (const code of ['QP', 'FP15', 'SP', 'FP2P']) assert.equal(parsePlate(plate(1, code)), null, code)
+  for (const [code, type, stay] of [['QP', 'timed', 15], ['FP15', 'timed', 15], ['FP2P', 'timed', 120], ['SP', 'no_parking', null]] as const)
+    assert.deepEqual([parsePlate(plate(1, code))!.type, parsePlate(plate(1, code))!.max_stay_min], [type, stay], code)
+  assert.equal(parsePlate(plate(1, 'XYZ')), null)
 })
 
 test('transform: pins, bay counts, skips', () => {
   const bay = (seg: number, lat: number, kerb: string | null = null) => ({ roadsegmentid: seg, kerbsideid: kerb, latitude: lat, longitude: 145 })
   const { spots, skipped } = transform({
-    plates: [plate(10, '2P'), plate(10, 'MP2P', 'Sat'), plate(20, '1P'), plate(30, 'QP')],
+    plates: [plate(10, '2P'), plate(10, 'MP2P', 'Sat'), plate(20, '1P'), plate(30, 'XYZ')],
     links: [
       { parkingzone: 10, onstreet: 'Lygon St', streetfrom: 'Grattan St', streetto: 'Elgin St', segment_id: 100 },
       { parkingzone: 20, onstreet: 'Lygon St', streetfrom: null, streetto: null, segment_id: 100 }, // other side, no sensors
@@ -34,7 +36,7 @@ test('transform: pins, bay counts, skips', () => {
     sensors: [{ zone_number: 10, kerbsideid: 5, location: { lat: -37.1, lon: 145 } }, { zone_number: 10, kerbsideid: 6, location: { lat: -37.3, lon: 145 } }],
     bays: [bay(100, -37.0, '5'), bay(100, -37.0, '6'), bay(100, -38.0), bay(100, -38.0), bay(200, -37.5)],
   })
-  assert.deepEqual(skipped, ['zone 30: unreadable QP'])
+  assert.deepEqual(skipped, ['zone 30: unreadable XYZ'])
   const [a, b] = spots
   assert.equal(a.ref, 'com:10:100')
   assert.equal(a.label, 'Lygon St between Grattan St and Elgin St')

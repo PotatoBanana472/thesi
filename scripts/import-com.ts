@@ -42,11 +42,19 @@ export function parseDays(s: string): number[] | null {
   return Array.from({ length: b - a + 1 }, (_, i) => a + i)
 }
 
-/** One sign plate -> a rule, or null for codes we can't read yet (QP, FP15, SP: check against a real sign first). */
+/**
+ * One sign plate -> a rule, or null for codes we can't read. Codes read off the feed's times and places (Dec 2026):
+ * FP15/FP1P = free 15 min / 1P (FP = free, inside metered zones); QP = quarter-hour park (1/4P);
+ * SP = school drop-off (only at school times, beside Docklands Primary): shown as No Parking, which in Vic allows a 2-min drop-off.
+ */
 export function parsePlate(p: Plate): Rule | null {
   const code = p.restriction_display.trim()
-  const timed = /^(MP)?(\d+)P$/.exec(code) // MP2P meter 2P, 2P
-  const type = timed ? (timed[1] ? 'metered' : 'timed')
+  const hours = /^(MP|FP)?(\d+)P$/.exec(code) // MP2P meter 2P, FP2P free 2P, 2P
+  const quarter = code === 'QP' || code === 'FP15'
+  const maxStay = hours ? Number(hours[2]) * 60 : quarter ? 15 : null
+  const type = hours ? (hours[1] === 'MP' ? 'metered' : 'timed')
+    : quarter ? 'timed'
+    : code === 'SP' ? 'no_parking'
     : /^LZ\d+$/.test(code) ? 'loading' // max stay applies to commercial vehicles only
     : code === 'PP' ? 'permit'
     : /^DP\d+P$/.test(code) ? 'disabled'
@@ -57,7 +65,7 @@ export function parsePlate(p: Plate): Rule | null {
     type, days,
     start_time: p.time_restrictions_start.slice(0, 5),
     end_time: p.time_restrictions_finish.slice(0, 5),
-    max_stay_min: timed ? Number(timed[2]) * 60 : null,
+    max_stay_min: maxStay,
     public_holidays_excepted: false, // feed doesn't say; assume the sign applies (the cautious reading)
   })
   return r.success ? r.data : null

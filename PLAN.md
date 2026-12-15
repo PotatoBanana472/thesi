@@ -48,7 +48,7 @@ Proposal for Thesi:
 From a codebase + web pass. Order = do in this order. S/M/L = effort.
 
 ### A. Wrong answers in Melbourne (before the closed test)
-1. **Skipped sign codes** QP, FP15, SP (`parsePlate`, rules.ts). Those plates vanish from the answer. Decode or show "check the pole". S
+1. ~~**Skipped sign codes**~~ Done 15 Dec: FP15/QP = 15 min, FP1P/FP2P = free 1P/2P, SP = school drop-off (No Parking). 0 zones skipped for codes now. Goes live on the next `import:com`.
 2. **Meter rate** hardcoded (`comRate`, rules.ts). Council proposed $7.00 → $7.30/h for 2026-27; confirm it was adopted, match app + 16 Dec reel. S
 3. **Holidays** end 2027 and skip part-day Christmas Eve (holidays.ts). S
 4. **Stale data**: schedule `import:com` weekly (see Fix) and show "council data from <date>" when > 14 days old. CoM warns its bay datasets may be disrupted. M
