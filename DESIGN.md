@@ -11,6 +11,10 @@ colors:
   text-muted: "#BDBEB8"
   ink: "#1B1C1E"
   paint-white: "#F4F3EE"
+  action: "#F4F3EE"
+  on-action: "#1B1C1E"
+  light-action: "#1B1C1E"
+  light-on-action: "#FBFAF6"
   paint-yellow: "#F2C200"
   paint-green: "#2FA35F"
   paint-red: "#C8372D"
@@ -81,8 +85,8 @@ spacing:
   lg: "24px"
 components:
   button-primary:
-    backgroundColor: "{colors.paint-yellow}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.on-action}"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
     height: "56px"
@@ -101,8 +105,8 @@ components:
     height: "48px"
     padding: "0 16px"
   chip-selected:
-    backgroundColor: "{colors.paint-yellow}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.on-action}"
     rounded: "{rounded.chip}"
   card:
     backgroundColor: "{colors.surface}"
@@ -126,7 +130,7 @@ Thesi answers one question, can I park here and until when, by looking like the 
 Built for the street: one-handed, in sunlight, mid-glance. 56 dp primary buttons, 48 dp chips and inputs, an 84 px count, and layouts that must survive 1.3x font scale. The colour scheme is read once at launch.
 
 **Key Characteristics:**
-- Paint is meaning: green = free, yellow = the primary action and "freeing soon", white = full, red = can't park and nothing else.
+- Paint is meaning: green = free, yellow = "freeing soon" and nothing else; the primary action is ink (white on asphalt, ink on concrete), white = full, red = can't park and nothing else.
 - Every number the map shows is approximate: "~3 free" per street stretch, never individual bays, always credited to logged stays.
 - Flat. Hierarchy comes from size, weight, and painted 2 dp rules, never shadow.
 - Android first; same look on iOS.
@@ -137,7 +141,7 @@ Single source: `PAINT` and the `dark`/`light` objects in `src/theme.ts`. Values 
 
 ### Paint (both schemes)
 - **Line White** `#F4F3EE`: text on asphalt, full-street pins, the search slab's edge.
-- **Line Yellow** `#F2C200`: primary button, selected chip, freeing-soon pins and the parked marker. Reserved for the primary action and its state; as text it is only used on asphalt (7.4:1). On concrete the text variant is dark ochre `#7A5F00`.
+- **Line Yellow** `#F2C200`: freeing-soon pins and counts, and the parked marker. Status only, never a button; as text it is only used on asphalt (7.4:1). On concrete the text variant is dark ochre `#7A5F00`.
 - **Bike-Lane Green** `#2FA35F`: free pins, the count bar fill, switches. Green as text uses `accent-ink` (`#5FC98B` dark, `#17663A` light).
 - **Stop Red** `#C8372D`: can't-park only (pins, no_parking / no_stopping / clearway signs, overdue). Text variants `no-ink`, `sign-no`.
 - **Ink** `#1B1C1E`: text on any paint fill; the search slab fill in dark; text in light.
@@ -147,7 +151,7 @@ Single source: `PAINT` and the `dark`/`light` objects in `src/theme.ts`. Values 
 - Light: concrete `#D9D7D0`, surface `#ECEBE5`, sunken `#C9C7BF`, line `#A9A79F`, border `#6E7378`.
 
 ### Named Rules
-**The Yellow Is the Action.** Yellow marks the one thing to press next, plus the "freeing soon" state it shares. It is not decoration and not a second brand colour.
+**Ink Is the Action.** The one thing to press next is `action` (`#F4F3EE` on asphalt, `#1B1C1E` on concrete, text `on-action`), not paint, so no status colour doubles as a tap target. Yellow means "freeing soon" only. Not decoration.
 **The Red Means No.** Red appears only where parking is prohibited.
 **The Paint Pair Rule.** Each paint is paired with its own text colour (`paint()` in `theme.ts`): ink on green, yellow, white; white on red. Never put white text on yellow or green.
 
@@ -168,8 +172,8 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, 
 
 ## Components
 
-- **Button** (`Button`): 56 dp, 8 dp corners. Primary = yellow fill, ink heavy label. Secondary = transparent with a 2 dp `text`-coloured outline. Pressed state via shared `pressedStyle`; disabled is 0.4 opacity.
-- **Chip** (`Chip`): 48 dp, 4 dp corners, 2 dp `border` outline on surface. **Selected = yellow fill and yellow edge with ink text.** Exception: chips used as form choices next to a primary button (Report reasons) use `outline`: selected = `text`-coloured edge and a check, so the primary button is the only yellow. A `floating` chip sits on the map: 40 dp ink fill with a white painted edge, 44 dp hit target via `hitSlop`.
+- **Button** (`Button`): 56 dp, 8 dp corners. Primary = `action` fill (white dark / ink light), `on-action` heavy label. Secondary = transparent with a 2 dp `text`-coloured outline. Pressed state via shared `pressedStyle`; disabled is 0.4 opacity.
+- **Chip** (`Chip`): 48 dp, 4 dp corners, 2 dp `border` outline on surface. **Selected = `action` fill and edge with `on-action` text.** Exception: chips used as form choices next to a primary button (Report reasons) use `outline`: selected = `text`-coloured edge and a check, so the primary button is the only filled control. A `floating` chip sits on the map: 40 dp ink fill with a white painted edge, 44 dp hit target via `hitSlop`.
 - **Card / list row**: surface fill, 2 dp `line` border or bottom rule, 12 dp corners on cards.
 - **Search slab and map chrome**: `float` (ink in dark, white in light) fill with a `float-edge` painted outline.
 - **Sign glyph** (`SignGlyph`): 40x48 plate, 2 dp edge, "P" or the stay length; prohibitions are a ring with a 45-degree slash. The glyph mirrors a physical sign, so its text does not scale.
@@ -190,7 +194,7 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, 
 
 **Don't**
 - Show individual bays or per-bay pins.
-- Use yellow for anything but the primary action and freeing-soon state.
+- Use yellow for anything but the freeing-soon state, or use paint for a button.
 - Add shadows, gradients, rounded verdict/sign plates, or sub-600 weights.
 - Use mono outside times and counts.
 

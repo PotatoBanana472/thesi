@@ -20,7 +20,7 @@ export const RULE_TYPES = [
 export type RuleType = (typeof RULE_TYPES)[number]
 
 // Strictest first. Anything other than timed/metered means a regular driver cannot park.
-const BLOCKING: readonly RuleType[] = ['no_stopping', 'clearway', 'no_parking', 'loading', 'permit', 'disabled']
+export const BLOCKING: readonly RuleType[] = ['no_stopping', 'clearway', 'no_parking', 'loading', 'permit', 'disabled']
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, 'Use HH:MM') // Postgres `time` returns HH:MM:SS
 
@@ -44,7 +44,8 @@ export type Rule = z.infer<typeof RuleSchema>
 export type Verdict =
   | { canPark: false; because: RuleType; until: Date | null } // until = when parking opens again
   // until null = no limit in the next week; meterFrom = a meter starts before `until` while it's free now
-  | { canPark: true; until: Date | null; limitedBy: Rule | null; metered: boolean; meterFrom: Date | null }
+  // meterTo = when the meter running now stops (back-to-back meter windows count as one), if before `until`
+  | { canPark: true; until: Date | null; limitedBy: Rule | null; metered: boolean; meterFrom: Date | null; meterTo: Date | null }
 
 // ---------- timezone helpers (Intl only, no date library) ----------
 
@@ -170,17 +171,26 @@ export function evaluate(rules: Rule[], now: Date = new Date(), region: Region =
   }
   const metered = ws.some((w) => w.rule.type === 'metered' && w.start <= t && t < w.end)
   const nextMeter = metered ? undefined : ws.find((w) => w.rule.type === 'metered' && w.start > t && w.start < until)
+  let meterEnd = -Infinity
+  if (metered) {
+    meterEnd = t
+    for (let moved = true; moved; ) {
+      moved = false
+      for (const w of ws) if (w.rule.type === 'metered' && w.start <= meterEnd && w.end > meterEnd) { meterEnd = w.end; moved = true }
+    }
+  }
   if (until !== Infinity && limitedBy === null && nextBlock) limitedBy = nextBlock.rule
   return {
     canPark: true, until: until === Infinity ? null : new Date(until), limitedBy, metered,
     meterFrom: nextMeter ? new Date(nextMeter.start) : null,
+    meterTo: metered && meterEnd < until && meterEnd < t + LOOKAHEAD_DAYS * 864e5 ? new Date(meterEnd) : null, // always-on meter runs to the horizon: no end
   }
 }
 
 // ---------- display ----------
 
 const DAY = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const TYPE_LABEL: Record<RuleType, string> = {
+export const TYPE_LABEL: Record<RuleType, string> = {
   timed: '', metered: 'Meter', permit: 'Permit zone', loading: 'Loading zone', disabled: 'Disabled only',
   no_parking: 'No parking', no_stopping: 'No stopping', clearway: 'Clearway',
 }
@@ -277,6 +287,33 @@ export function verdictText(v: Verdict, now: Date = new Date()): { head: string;
   const r = v.limitedBy
   const why = !r ? '' : BLOCKING.includes(r.type) ? `${TYPE_LABEL[r.type]} from ${formatUntil(v.until, now)}${TOWED.includes(r.type) ? ': towed' : ''}` : limitText(r)
   return { head: `Until ${formatUntil(v.until, now)}`, sub: [duration(v.until, now), meter, why].filter(Boolean).join(' • ') }
+}
+
+export type Step = { at: Date | null; label: string; tone: 'go' | 'stop' | null }
+
+/** The spot sheet's timeline: now, then what changes and when. `allow` must be the list the verdict was evaluated with. */
+export function stepsFor(rules: Rule[], v: Verdict, region: Region = 'VIC', allow: readonly RuleType[] = []): Step[] {
+  const out: Step[] = []
+  const starts = (r: Rule | null): Step['tone'] => r && BLOCKING.includes(r.type) ? 'stop' : null
+  const change = (r: Rule | null) => r && BLOCKING.includes(r.type) ? `${TYPE_LABEL[r.type]} starts${TOWED.includes(r.type) ? ', towed' : ''}` : 'Time limit ends'
+  if (!v.canPark) {
+    out.push({ at: null, label: TYPE_LABEL[v.because], tone: 'stop' })
+    if (v.until) {
+      out.push({ at: v.until, label: 'You can park again', tone: 'go' })
+      const after = evaluate(rules, v.until, region, allow)
+      if (after.canPark && after.until) out.push({ at: after.until, label: change(after.limitedBy), tone: starts(after.limitedBy) })
+    }
+    return out
+  }
+  out.push({ at: null, label: v.metered ? 'Pay at the meter' : 'Free to park', tone: 'go' })
+  if (v.meterFrom && (!v.until || v.meterFrom < v.until)) out.push({ at: v.meterFrom, label: 'Meter starts', tone: null })
+  if (v.meterTo) out.push({ at: v.meterTo, label: 'Meter ends, free after', tone: null })
+  if (v.until) {
+    out.push({ at: v.until, label: change(v.limitedBy), tone: starts(v.limitedBy) })
+    const after = evaluate(rules, v.until, region, allow)
+    if (!after.canPark && after.until) out.push({ at: after.until, label: 'You can park again', tone: 'go' })
+  }
+  return out.slice(0, 4)
 }
 
 /** Parked screen, under "Staying until": why the time is what it is, and what follows ("Clearway starts at 4:30pm. You can be towed.",

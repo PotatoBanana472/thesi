@@ -79,7 +79,7 @@ type ButtonProps = {
 
 export function Button({ label, icon, onPress, kind = 'primary', small, loading, disabled, style, brand }: ButtonProps) {
   const primary = kind === 'primary';
-  const ink = brand ? brand.ink : primary ? colors.onHighlight : colors.text;
+  const ink = brand ? brand.ink : primary ? colors.onAction : colors.text;
   const off = disabled || loading;
   return (
     <Pressable
@@ -237,6 +237,7 @@ export const ICONS = {
   camera: sym('camera', 'photo_camera'),
   walk: sym('figure.walk', 'directions_walk'),
   street: sym('signpost.right', 'signpost'),
+  directions: sym('arrow.triangle.turn.up.right.diamond', 'directions'),
 };
 
 /** 44 pt square tap target with a platform icon. */
@@ -319,14 +320,14 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 
 /** Pill toggle for votes and choices. */
 /** 40 dp visual, hitSlop keeps the 44 dp target. `floating`: lighter chip that sits on the map. */
-export function Chip({ label, icon, selected, outline, onPress, color = colors.text, floating, style }: { label: string; icon?: keyof typeof ICONS; selected?: boolean; /** selected = text-coloured edge + check, not yellow (form choices beside a primary button) */ outline?: boolean; onPress: () => void; color?: string; floating?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Chip({ label, icon, selected, outline, onPress, color = colors.text, floating, style }: { label: string; icon?: keyof typeof ICONS; selected?: boolean; /** selected = text-coloured edge + check, not filled (form choices beside a primary button) */ outline?: boolean; onPress: () => void; color?: string; floating?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={() => { haptic.select(); onPress(); }}
       hitSlop={4}
       style={({ pressed }) => [s.chip, floating && [shared.edge, s.floating],
-        selected && (outline ? { borderColor: colors.text } : { backgroundColor: colors.highlight, borderColor: colors.highlight }), pressedStyle(pressed), style]}>
-      {outline && selected ? <SymbolView name={ICONS.check} size={18} tintColor={colors.text} /> : icon && <SymbolView name={ICONS[icon]} size={18} tintColor={selected && !outline ? colors.onHighlight : color} />}
-      <T size="sm" bold color={selected && !outline ? colors.onHighlight : color}>{label}</T>
+        selected && (outline ? { borderColor: colors.text } : { backgroundColor: colors.action, borderColor: colors.action }), pressedStyle(pressed), style]}>
+      {outline && selected ? <SymbolView name={ICONS.check} size={18} tintColor={colors.text} /> : icon && <SymbolView name={ICONS[icon]} size={18} tintColor={selected && !outline ? colors.onAction : color} />}
+      <T size="sm" bold color={selected && !outline ? colors.onAction : color}>{label}</T>
     </Pressable>
   );
 }
@@ -400,7 +401,7 @@ const s = StyleSheet.create({
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
   button: { minHeight: 56, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   small: { minHeight: 44 },
-  primary: { backgroundColor: colors.highlight },
+  primary: { backgroundColor: colors.action },
   secondary: { backgroundColor: 'transparent', borderWidth: rule, borderColor: colors.text },
   plate: { width: 40, height: 48, borderWidth: 2, borderRadius: radius.plate, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 28, height: 28, borderRadius: radius.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stayNotes, stepArrival, verdictRule, verdictText, type Rule } from './rules.ts'
+import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, stayNotes, stepArrival, stepsFor, verdictRule, verdictText, type Rule } from './rules.ts'
 
 setClock24(true) // most labels below are pinned to 24-hour; '12-hour clock' covers the default
 
@@ -177,7 +177,7 @@ test('DST start (Sun 4 Oct 2026): 8am AEDT is 21:00Z', () => {
 
 test('meter with no max stay: no limit, metered flag', () => {
   const v = evaluate([rule({ type: 'metered', max_stay_min: null })], AEDT('2026-11-30T10:00'))
-  assert.deepEqual(v, { canPark: true, until: null, limitedBy: null, metered: true, meterFrom: null })
+  assert.deepEqual(v, { canPark: true, until: null, limitedBy: null, metered: true, meterFrom: null, meterTo: AEDT('2026-11-30T18:00') })
   assert.equal(pinLabel(v), 'Meter')
 })
 
@@ -243,6 +243,34 @@ test('stayNotes: why the time is what it is, what follows', () => {
   assert.deepEqual(stayNotes(CLEARWAY_STREET, t2, AEDT('2026-11-30T15:48'), t2), ["That's the 2-hour limit."])
   const over = AEDT('2026-11-30T17:00')
   assert.deepEqual(stayNotes(CLEARWAY_STREET, at, clear, over), ['Clearway is on. You can be towed.'])
+})
+
+test('stepsFor: timeline follows the verdict, including its allow list', () => {
+  const at = AEDT('2026-11-30T15:00')
+  const v = evaluate(CLEARWAY_STREET, at)
+  const steps = stepsFor(CLEARWAY_STREET, v)
+  assert.deepEqual(steps.map((s) => [s.label, s.tone]), [['Free to park', 'go'], ['Clearway starts, towed', 'stop'], ['You can park again', 'go']])
+  // permit bays: allowed for a permit holder, so no step may say the permit rule blocks
+  const permit = [rule({ type: 'permit', days: [1, 2, 3, 4, 5, 6, 7], start_time: '00:00', end_time: '00:00', max_stay_min: null })]
+  assert.equal(stepsFor(permit, evaluate(permit, at, 'VIC', ['permit']), 'VIC', ['permit']).length, 1)
+  assert.equal(stepsFor(permit, evaluate(permit, at)).length >= 1 && stepsFor(permit, evaluate(permit, at))[0].tone, 'stop')
+})
+
+test('Collins St evening: meter ends 10pm, loading zone at 7am (not "pay until 7am")', () => {
+  const collins = [
+    rule({ type: 'metered', start_time: '07:00', end_time: '19:00' }),
+    rule({ type: 'metered', start_time: '19:00', end_time: '22:00' }),
+    rule({ type: 'loading', start_time: '07:00', end_time: '16:00', max_stay_min: null }),
+  ]
+  const v = evaluate(collins, AEDT('2026-12-15T21:00'))
+  assert.ok(v.canPark && v.metered)
+  assert.equal(v.canPark && v.meterTo?.toISOString(), AEDT('2026-12-15T22:00').toISOString())
+  assert.equal(v.canPark && v.until?.toISOString(), AEDT('2026-12-16T07:00').toISOString())
+  assert.deepEqual(stepsFor(collins, v).map((s) => s.label).slice(1, 2), ['Meter ends, free after'])
+  // a meter running all week has no end inside the look-ahead
+  const always = [rule({ type: 'metered', days: [1, 2, 3, 4, 5, 6, 7], start_time: '00:00', end_time: '00:00', max_stay_min: null })]
+  const a = evaluate(always, AEDT('2026-12-15T21:00'))
+  assert.equal(a.canPark && a.meterTo, null)
 })
 
 test('moveBy: sign limit at check-in, capped by auto check-out', () => {

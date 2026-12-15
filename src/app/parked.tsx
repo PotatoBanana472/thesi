@@ -226,16 +226,17 @@ function Celebrate({ until, now, onGone }: { until: Date; now: Date; onGone: () 
   return (
     <Animated.View accessibilityRole="alert" accessibilityLiveRegion="polite"
       style={[s.party, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
-      <T size="lg" bold color={colors.onHighlight} style={{ textAlign: 'center' }}>{`Parked! Enjoy your ${stay}.`}</T>
-      {at && <T size="sm" bold color={colors.onHighlight} style={{ textAlign: 'center' }}>{`We'll nudge you at ${formatUntil(at, now)}`}</T>}
+      <View style={s.tick}><SymbolView name={ICONS.check} size={22} tintColor={colors.onAction} /></View>
+      <T size="lg" bold style={{ textAlign: 'center' }}>{`Parked! Enjoy your ${stay}.`}</T>
+      {at && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>{`We'll nudge you at ${formatUntil(at, now)}`}</T>}
       {ask && !photo && (
         <Pressable accessibilityRole="button" accessibilityLabel="Add a photo so you can find your car" onPress={snap}
           style={({ pressed }) => [s.snap, pressed && { opacity: 0.6 }]}>
-          <SymbolView name={ICONS.camera} size={20} tintColor={colors.onHighlight} />
-          <T bold color={colors.onHighlight}>Add a photo so you can find it</T>
+          <SymbolView name={ICONS.camera} size={20} tintColor={colors.text} />
+          <T bold>Add a photo so you can find it</T>
         </Pressable>
       )}
-      {!!error && <T size="sm" bold color={colors.onHighlight} style={{ textAlign: 'center' }}>{error}</T>}
+      {!!error && <T size="sm" bold style={{ textAlign: 'center' }}>{error}</T>}
     </Animated.View>
   );
 }
@@ -520,7 +521,8 @@ const s = StyleSheet.create({
   wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, borderWidth: 1, borderColor: colors.line },
   hero: { justifyContent: 'center', marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
   snap: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(1) },
-  party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.highlight, gap: space(0.5) },
+  party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, alignItems: 'center', gap: space(0.5) }, // neutral: the timer owns green/yellow/red
+  tick: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.action, alignItems: 'center', justifyContent: 'center' },
   ringBox: { width: RING, height: RING, alignSelf: 'center', marginTop: space(0.5) },
   ring: { position: 'absolute', top: 0, left: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: STROKE },
   half: { position: 'absolute', top: 0, width: RING / 2, height: RING, overflow: 'hidden' },

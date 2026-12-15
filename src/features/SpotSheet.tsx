@@ -9,7 +9,7 @@ import { notificationStatus } from '../hooks/useNotifications.ts';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { agoLabel, countAge, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
 import type { SpotCard } from '../queries.ts';
-import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, verdictRule, verdictText, type Verdict } from '../rules.ts';
+import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, stepsFor, verdictRule, verdictText, type RuleType, type Step, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
 import { Button, Chip, Disclaimer, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, spotSource, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
@@ -26,6 +26,7 @@ type Props = {
   onClose: () => void;
   checkingIn: boolean;
   error: string | null;
+  allow?: readonly RuleType[]; // the bay filter's rule type the verdict was computed with (permit / disabled), so the timeline agrees with it
 };
 
 // Calibration knob: up to this many bays the capacity bar draws one cell per bay.
@@ -42,7 +43,7 @@ const toneTint = (f: Free) =>
 const stayLabel = (m: number, now: Date) =>
   m % 60 === 0 ? `${m / 60} h` : m === 30 ? '30 min' : `Until ${formatUntil(new Date(now.getTime() + m * 60_000), now)}`;
 
-export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn, onClose, checkingIn, error }: Props) {
+export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn, onClose, checkingIn, error, allow }: Props) {
   const bottom = useSafeAreaInsets().bottom;
   const [asking, setAsking] = useState(false);
   const swap = useSwapFade(spot.id, 0.6);  // a new pin swaps the text in place: ease it in, no hard cut
@@ -52,53 +53,107 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const stays = staysFor(verdict, now);
   const price = meterPrice(spot, now);
   const age = countAge(f, now);
-  const meta = [
-    age && !age.drop ? age.text : null,
-    spot.kind === 'car_park' ? 'Car park' : 'Kerb',
-    verdict.canPark && verdict.metered && price ? formatPrice(price.cents) : null,
-    here && distanceM(here, spot) < 50_000 ? distanceLabel(distanceM(here, spot)) : null, // far away: noise, not help
-  ].filter(Boolean).join(' • ');
   const near = here !== null && distanceM(here, spot) < 200; // only someone at the kerb can say it's full
+  const unknown = spot.rules.length === 0; // nothing on file: neutral, never a green "park here"
+  const hero = heroOf(verdict, unknown, now);
+  const steps = unknown ? [] : stepsFor(spot.rules, verdict, regionAt(spot), allow);
+  const apart = here && distanceM(here, spot) < 50_000 ? distanceLabel(distanceM(here, spot)) : null; // far away: noise, not help
+  const count = f.tone !== 'no' && f.count !== null && f.count > 0 ? f.count : null;
+  // One compact stat line under the street: the count (tone colour), then the meter price, or the distance when there's no price.
+  const metered = verdict.canPark && verdict.metered && price;
+  const countText = f.tone === 'no' ? null : age?.drop ? 'No recent count' : count ? `~${count} free` : f.label;
+  const stat = [
+    f.tone !== 'no' && !age?.drop && !count ? (age?.text ?? (f.count === null ? 'no report yet' : 'from logged stays')) : null,
+    f.tone !== 'no' && !age?.drop && f.soonAt && f.soonAt > now ? `more free by ${formatUntil(f.soonAt, now)}` : null,
+    metered ? formatPrice(price.cents) : apart,
+  ].filter(Boolean).join(' · ');
+  const statA11y = [count && !age?.drop ? `About ${count} spaces free` : countText, stat].filter(Boolean).join(', ');
+  const foot = [
+    metered ? apart : null, // the stat line shows the price, so distance goes here
+    spot.kind === 'car_park' ? 'Car park' : null,
+    age && !age.drop && count ? age.text : null,
+    spot.last_confirmed_at ? confirmedLabel(new Date(spot.last_confirmed_at), now) : null,
+    spotSource(spot),
+    'Check the sign',
+  ].filter(Boolean).join(' · ');
 
   return (
-    <Animated.View style={[shared.sheet, { opacity: swap, paddingBottom: bottom + space(2), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
-      {/* The answer first: park or not, and until when. Street and count come after. */}
-      <VerdictRow spot={spot} verdict={verdict} now={now} />
-
-      <View style={s.name}>
-        <Pressable accessibilityRole="button" accessibilityHint="Opens the signs and details for this spot" onPress={onRules}
-          style={({ pressed }) => [s.nameTap, pressedStyle(pressed)]}>
-          <View style={{ flex: 1 }}>
-            <SpotName label={spot.label} />
-            {/* The count leads the meta line in its tone colour; the map pill already shows it big. Can't-park: the verdict says it. */}
-            <T size="sm" color={colors.textMuted}>
-              {f.tone !== 'no' && <T size="sm" bold color={toneInk(f)}>{age?.drop ? age.text : f.label}{meta ? ' • ' : ''}</T>}
-              {meta}
-            </T>
-          </View>
-          <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
-        </Pressable>
+    <Animated.View style={[shared.sheet, { opacity: swap, paddingTop: space(1.5), gap: space(1), paddingBottom: bottom + space(2), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
+      {/* One answer first: a small label, then the time or the word at display size. The rules follow as a short timeline. */}
+      <View style={s.labelRow}>
+        <View style={{ flex: 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><T bold color={hero.ink}>{hero.label}</T></View>
         <IconButton icon="close" label="Close" color={colors.textMuted} onPress={onClose} style={{ marginRight: -space(1) }} />
       </View>
+      <View style={{ marginTop: -space(1) }} accessible accessibilityLabel={`${hero.label} ${hero.big}`}>
+        <T size="xxl" fit numberOfLines={1}>{hero.big}</T>
+      </View>
+      {/* Can't park: when it opens again, or "all week", and the tow warning. */}
+      {!verdict.canPark && !unknown && <T color={colors.textMuted} style={{ marginTop: -space(1) }}>{verdictText(verdict, now).sub}</T>}
+
+      <Pressable accessibilityRole="button" accessibilityHint="Opens the signs and details for this spot" onPress={onRules}
+        style={({ pressed }) => [s.nameTap, pressedStyle(pressed)]}>
+        <SpotName label={spot.label} style={{ flex: 1 }} />
+        <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
+      </Pressable>
+
+      {(countText || stat) && (
+        <View accessible accessibilityLabel={statA11y} style={{ marginTop: -space(1) }}>
+          <T color={colors.textMuted}>{countText && <T bold color={toneInk(f)}>{countText}</T>}{countText && stat ? ' · ' : ''}{stat}</T>
+        </View>
+      )}
+
+      {steps.length > 1 && <Timeline steps={steps} now={now} />}
 
       {/* keyed: a new pin must not inherit the last spot's "Thanks" or error */}
       {verdict.canPark && near && <HereNow key={spot.id} spot={spot} locate={locate} />}
-
-      {/* When a driver last said it's right. The full sign text is one tap away (the name row opens it). */}
-      {spot.last_confirmed_at && <T size="sm" color={colors.textMuted}>{confirmedLabel(new Date(spot.last_confirmed_at), now)}</T>}
 
       {error && <ErrorText>{error}</ErrorText>}
       {asking ? (
         <StayPicker stays={stays} now={now} onPick={(m) => { setAsking(false); onCheckIn(m); }} onCancel={() => setAsking(false)} />
       ) : (
         <View style={s.actions}>
-          <Button kind="secondary" label="Directions" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }} />
-          <Button label="Log my park" onPress={() => { setAsking(true); }} loading={checkingIn} disabled={!stays.length} style={{ flex: 1 }} />
+          <Button kind="secondary" label="Directions" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }}
+            icon={<SymbolView name={ICONS.directions} size={20} tintColor={colors.text} />} />
+          <Button label="Log my park" onPress={() => { setAsking(true); }} loading={checkingIn} disabled={!stays.length}
+            style={{ flex: 1.2 }} />
         </View>
       )}
       {/* Fix path ("Wrong?") and the reminder note live on the detail screen, one tap away via the name. */}
-      <Disclaimer text={`${spotSource(spot)}. Counts are estimates. Check the sign.`} />
+      <Disclaimer text={foot} />
     </Animated.View>
+  );
+}
+
+/** The hero answer: a small label over the time or word shown at display size. Nothing on file stays neutral. */
+function heroOf(v: Verdict, unknown: boolean, now: Date): { label: string; big: string; ink: string } {
+  if (unknown) return { label: 'No sign on file', big: 'Check the sign', ink: colors.textMuted };
+  if (!v.canPark) return { label: "Don't park here", big: verdictText(v, now).head, ink: colors.signNo };
+  // "Free" only if no meter starts before the stay ends.
+  const go = v.metered ? (v.meterTo ? 'Park here' : 'Pay to park') : v.meterFrom && (!v.until || v.meterFrom < v.until) ? 'Park here' : 'Free';
+  return v.until
+    ? { label: `${go} until`, big: formatUntil(v.until, now), ink: colors.accentInk }
+    : { label: v.metered ? 'Pay to park' : 'Park here', big: 'No time limit', ink: colors.accentInk };
+}
+
+/** Shipment-tracking line: a rail of dots, time on the left, what happens on the right. */
+function Timeline({ steps, now }: { steps: Step[]; now: Date }) {
+  const label = steps.map((x) => `${x.at ? formatUntil(x.at, now) : 'Now'}: ${x.label}`).join('. ');
+  return (
+    <View accessible accessibilityLabel={label}>
+      {steps.map((x, i) => {
+        const ink = x.tone === 'go' ? colors.accent : x.tone === 'stop' ? colors.signNo : colors.border;
+        return (
+          <View key={i} style={s.step}>
+            <T size="sm" mono bold={i === 0} numberOfLines={1} color={i === 0 ? colors.text : colors.textMuted} style={s.stepTime}>{x.at ? formatUntil(x.at, now) : 'Now'}</T>
+            <View style={s.rail}>
+              <View style={[s.dot, i === 0 ? { backgroundColor: ink, borderColor: ink } : { borderColor: ink }]} />
+              {i < steps.length - 1 && <View style={s.railLine} />}
+            </View>
+            <T style={{ flex: 1, paddingBottom: space(0.5) }} bold={i === 0}>{x.label}</T>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -196,12 +251,17 @@ export function VerdictRow({ spot, verdict, now }: { spot: SpotCard; verdict: Ve
 const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   verdict: { flex: 1, borderRadius: radius.plate, borderWidth: rule, paddingVertical: space(1), paddingHorizontal: space(1.5) },
-  actions: { flexDirection: 'row', gap: space(1) },
   stay: { flex: 1, minHeight: 48, paddingHorizontal: space(0.5) },
   cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   stays: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(1), rowGap: space(0.5) },
-  name: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
-  nameTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.5), minHeight: 44 },
+  actions: { flexDirection: 'row', gap: space(1) },
+  step: { flexDirection: 'row', gap: space(1.5), minHeight: 28 },
+  stepTime: { minWidth: 72, flexShrink: 0, paddingTop: 2 },
+  rail: { width: 14, alignItems: 'center' },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: rule, marginTop: 3 },
+  railLine: { flex: 1, width: rule, backgroundColor: colors.line },
+  nameTap: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
   countBlock: { gap: space(1), borderRadius: radius.control, padding: space(1.5) },
   countRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(1), flexWrap: 'wrap' },
   count: { fontSize: font.count, lineHeight: font.count, letterSpacing: -2.5 },

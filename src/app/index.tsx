@@ -436,8 +436,8 @@ export default function MapScreen() {
           <Appear show={!spot || listOpen} inMs={160} outMs={100}>
             <Pressable accessibilityRole="button" accessibilityLabel="Post a spot" style={({ pressed }) => [shared.edge, s.pill, pressedStyle(pressed)]}
               onPress={() => { if (requireAuth('post')) router.push('/post'); }}>
-              <SymbolView name={ICONS.plus} size={22} tintColor={colors.onHighlight} />
-              <T bold color={colors.onHighlight}>Post a spot</T>
+              <SymbolView name={ICONS.plus} size={22} tintColor={colors.onAction} />
+              <T bold color={colors.onAction}>Post a spot</T>
             </Pressable>
           </Appear>
           <View style={s.side}>
@@ -456,6 +456,7 @@ export default function MapScreen() {
             // Always now: the sheet checks you in, whatever arrival the map is showing.
             verdict={arrive === null && states.get(sheetSpot.id)?.v || evaluate(sheetSpot.rules, now, regionAt(sheetSpot))}
             now={now}
+            allow={arrive === null && f.bay ? [f.bay] : undefined}
             here={coords}
             locate={locate}
             checkingIn={checkIn.busy}
@@ -576,7 +577,7 @@ const s = StyleSheet.create({
   side: { width: 56, gap: space(1) },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accentInk },
-  pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.highlight, borderRadius: radius.pill },
+  pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.action, borderRadius: radius.pill },
   loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), paddingVertical: space(1), maxWidth: '100%', backgroundColor: colors.float, borderRadius: radius.pill },
   fab: { width: 56, height: 56, backgroundColor: colors.float, borderRadius: radius.pill },
 });

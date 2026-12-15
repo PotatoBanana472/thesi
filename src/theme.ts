@@ -1,5 +1,5 @@
 // Asphalt & Line Paint (2026-12-11, .impeccable/surfaces/src-app-index-tsx.md): the map is the street, painted like a road.
-// Paint (muted 2026-12-11, softer than raw road paint): white #F4F3EE, yellow #E3BC4E (primary action, freeing soon), green #5FA97E (free), red #D06A5F (can't park only).
+// Paint (muted 2026-12-11, softer than raw road paint): white #F4F3EE, yellow #E3BC4E (freeing soon only), green #5FA97E (free), red #D06A5F (can't park only).
 // All three fills take ink text (>= 4.8:1); white on the muted red would be 3.8:1.
 // Dark = asphalt (bluestone-cool); light = concrete daylight, same paint. rounded plates and chrome (radius below), 2 dp painted rules, no shadows.
 export const PAINT = { white: '#F4F3EE', yellow: '#E3BC4E', green: '#5FA97E', red: '#D06A5F', ink: '#1B1C1E' };
@@ -27,7 +27,9 @@ const dark = {
   onHeroMuted: '#BDBEB8',
   heroTrack: '#4A5058',
 
-  highlight: PAINT.yellow, // primary buttons, selected chips, "freeing soon"
+  action: PAINT.white, // primary buttons, selected chips: ink in light, white in dark (not paint, so yellow/green/red keep their status meaning)
+  onAction: PAINT.ink, // 15:1 on action; action vs sheet surface 9.8:1
+  highlight: PAINT.yellow, // "freeing soon" status, the parked card
   onHighlight: PAINT.ink,
   highlightInk: PAINT.yellow, // yellow as text on asphalt 8.3:1, concrete sheet 6.3:1
   highlightTint: '#45401F', // behind a yellow "freeing soon" count
@@ -75,6 +77,8 @@ const light: typeof dark = {
   onHeroMuted: '#BDBEB8',
   heroTrack: '#4A5058',
 
+  action: PAINT.ink, // 16:1 vs the sheet surface
+  onAction: '#FBFAF6', // 16:1 on action
   highlight: PAINT.yellow,
   onHighlight: PAINT.ink,
   highlightInk: '#7A5F00', // yellow can't be text on concrete; dark ochre 5.6:1
