@@ -74,24 +74,7 @@ h1{font-weight:800;font-size:clamp(40px,12vw,48px);line-height:1.02;letter-spaci
 .sb{flex:none;display:flex;align-items:center;justify-content:space-between;height:1.7em;padding:0 1.2em;background:var(--bg);color:var(--fg);font-size:1em;line-height:1}
 .sb b{font-size:1.1em;font-weight:700;letter-spacing:.01em}
 .sb svg{display:block;width:4.6em;height:1em;fill:currentColor}
-.ph.short .sb{position:absolute;top:.5em;left:0;right:0;padding:0 2em;background:none}
-.ph.short{aspect-ratio:26/31}
-.sheet{left:0;right:0;bottom:0;background:var(--bg);padding:1.3em 1.3em 1.2em;border-top:.2em solid var(--ink)}
-.k{font-size:1.2em;font-weight:800}
-.btns{display:flex;gap:.7em;margin-top:1em}
-.btns span{flex:1;text-align:center;padding:.8em 0;border:.2em solid var(--ink);border-radius:.6em;font-size:1.15em;font-weight:800}
-.btns span.go{background:var(--yellow);flex:1.3}
-.s3{inset:0;background:linear-gradient(#d3d0c5,#c3c0b5)}
-.notif{top:3.3em;left:1em;right:1em;background:#fff;border-radius:1.2em;padding:1em 1.1em;box-shadow:0 .5em 1.6em rgba(0,0,0,.22);display:flex;gap:.9em;align-items:flex-start;font-size:1.05em}
-.notif .ic{color:var(--ink);margin:0;flex:none;width:2.4em;height:2.4em;background:var(--yellow);border:.2em solid var(--ink);border-radius:.6em;display:grid;place-items:center;font-weight:800;font-size:1.1em}
-.notif b{display:block;font-size:1.15em;line-height:1.2;font-weight:800}.notif span{display:block;color:var(--muted);font-weight:500;margin-top:.2em;line-height:1.25}.notif em{font-style:normal;font-size:.9em;color:#777;margin-left:auto;flex:none}
-.s3 .sheet{padding-top:1.2em}
-.chips{display:flex;gap:.6em;margin-top:.9em}
-.chips span{flex:1;text-align:center;padding:.7em 0;border:.2em solid var(--ink);border-radius:.6em;font-size:1.25em;font-weight:800}
-.chips .on{background:var(--ink);color:#fff}
-.until{margin-top:.9em;font-size:1.15em;font-weight:700}
-.tg{display:flex;align-items:center;justify-content:space-between;margin-top:.8em;font-size:1.1em;font-weight:700}
-.tg i{width:3em;height:1.7em;background:var(--green);border-radius:1em;position:relative}.tg i:after{content:"";position:absolute;right:.25em;top:.25em;width:1.2em;height:1.2em;border-radius:50%;background:#fff}
+.ph.real .nt{position:absolute;top:2.2em;left:.5em;width:calc(100% - 1em);height:auto;flex:none;object-fit:contain;border-radius:1.6em;filter:drop-shadow(0 .5em 1em rgba(0,0,0,.45))}
 
 /* founding tester */
 .founder{padding:20px 0 80px}
@@ -138,7 +121,7 @@ h1{font-size:60px}.sub{font-size:20px}.cta{margin-top:28px}
 .js .rv.in{opacity:1;transform:none}
 .js .ph.rv{transition-duration:.8s}
 .js .ph.real.rv{transform:translateY(36px) rotate(-2.5deg) scale(.96)}.js .ph.real.rv.in{transform:none}
-.js .notif{opacity:0;transform:translateY(-24px);transition:opacity .5s var(--out) .9s,transform .5s var(--out) .9s}.js .in .notif{opacity:1;transform:none}
+.js .nt{opacity:0;transform:translateY(-24px);transition:opacity .5s var(--out) .9s,transform .5s var(--out) .9s}.js .in .nt{opacity:1;transform:none}
 }
 </style></head>
 <body>
@@ -174,8 +157,8 @@ h1{font-size:60px}.sub{font-size:20px}.cta{margin-top:28px}
 <div class="step">
 <div class="tx rv"><h2><span class="pre">Circling the block again?</span>See which streets have room, before you get there.</h2>
 <p>Roughly how many spots are free on each street, and when more free up. From council sensors and drivers who log their stay.</p>
-<p class="lead"><span>~11 free on Collins St.</span></p></div>
-<div class="ph real rv"><div class="sb" style="--bg:#1B1F24;--fg:#fff" aria-hidden="true"><b>19:28</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/app-map.webp" width="560" height="1140" alt="Thesi map on Collins St: streets coloured by availability, with about 11 free and park until 21:28 on a 2P limit." loading="lazy"></div>
+<p class="lead"><span>~12 free on Collins St.</span></p></div>
+<div class="ph real rv"><div class="sb" style="--bg:#1B1F24;--fg:#fff" aria-hidden="true"><b>21:21</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/app-map-streets.webp" width="560" height="1140" alt="Thesi map zoomed out over the city: Collins St shows about 12 free, with green kerbs on several nearby streets." loading="lazy"></div>
 </div>
 
 <div class="step">
@@ -188,18 +171,13 @@ h1{font-size:60px}.sub{font-size:20px}.cta{margin-top:28px}
 <div class="step">
 <div class="tx rv"><h2><span class="pre">Lunch ran long?</span>A nudge before your time runs out.</h2>
 <p>Log your stay in one step. Thesi reminds you before your time is up, so you can move your car or log more time.</p>
-<p class="lead"><span>10 min left on Collins St.</span></p></div>
-<div class="ph short rv" role="img" aria-label="Illustration of a Thesi reminder notification: 10 min left on Collins St, move your car or log more time, above the Log my park sheet.">
-<div class="s3"></div>
-<div class="sb" style="--fg:var(--ink)" aria-hidden="true"><b>21:18</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div>
-<div class="notif"><span class="ic">T</span><div><b>10 min left on Collins St</b><span>Move your car or log more time.</span></div><em>now</em></div>
-<div class="sheet"><div class="k">Log my park</div><div class="chips"><span>1h</span><span class="on">2h</span><span>3h</span></div><div class="until">Staying until <span class="m">21:28</span></div><div class="tg"><span>Remind me 10 min before</span><i></i></div><div class="btns"><span class="go">I've parked</span></div></div>
-</div>
+<p class="lead"><span>Still parked? Your stay ends at 9:52pm.</span></p></div>
+<div class="ph real rv" role="group" aria-label="Thesi Parked screen for Collins St with a 'Still parked?' notification: your stay ends at 9:52pm, with Add 30 min and I've left buttons."><div class="sb" style="--bg:#1B1F24;--fg:#fff" aria-hidden="true"><b>21:24</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/app-parked.webp" width="560" height="1140" alt="Thesi Parked screen: Collins St, 29 min until 9:52pm, with a reminder 30 mins before." loading="lazy"><img class="nt" src="/img/notif-reminder.webp" width="1005" height="409" alt="Notification: Still parked? Collins Street between Russell Street and Swanston Street: your stay ends at 9:52pm. Add 30 min or I've left." loading="lazy"></div>
 </div>
 
 </div></section>
 
-<p class="cap wrap">The map and spot screens are real app screenshots. The reminder and the hero card are illustrations.</p>
+<p class="cap wrap">The map, spot, parked and reminder screens are real app screenshots. The hero card is an illustration.</p>
 
 <section class="founder"><div class="wrap"><div class="plate rv">
 <h2>Join the beta, get in early.</h2>
