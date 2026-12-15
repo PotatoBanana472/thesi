@@ -1,38 +1,42 @@
-# Handoff (2026-12-14)
+# Handoff (2026-12-15)
 
 ## Goal
-Thesi (branch `design/premium`) is heading for a Melbourne Google Play closed test. This session was marketing: reels for 15, 17 and 19 Dec, which the user posts by hand.
+Thesi (branch `design/premium`) heads for a Melbourne Google Play closed test. Next up: build the Melbourne-first fixes from the 15 Dec feature review in PLAN.md.
 
 ## Done
-- No app code changed. Last app commits: edc5730 (time's up hides Pay), 69f46a0 (Report keyboard, OTA 726e1d9e).
-- All 3 reels are approved. The user posts them manually; don't schedule them in Metricool. Captions: marketing/reels/captions-2026-12-15-17-19.md.
-- **15 Dec reel**: rebuilt as "Can I park here?" on a real CC BY photo of a 2P 9am–6pm sign (Matthew Paul Argall, CC BY 2.0; the credit is on screen and in the caption).
-  - Styled through impeccable in road-plate style: Overpass plus Overpass Mono, square yellow time plate, green guide-sign answer plates.
-  - Ends with an on-video "Seen a worse sign? DM us a photo" (10–12.6 s), then the end card. 15.5 s long.
-- **19 Dec reel** (call for testers): says Melbourne only; perk is "ad-free for life + your name in the app, if you want".
-- **Founding-tester perk** (saved to memory): ad-free for life + opt-in name in the credits. Ads will come later, non-intrusive, Letterboxd-style. Wording updated in marketing/comment-keyword.md.
-- marketing/sign-submissions.md has the reply for DM'd sign photos, a backup Reddit permission DM with 3 r/melbourne candidate posts, and a log table.
+- 67348b2: PLAN.md "Feature review (15 Dec): Melbourne first" lists 20 items in groups A-D, plus the CoM × EasyPark × PayStay cross-reference.
+- 3567bb7: project agents (.claude/agents) and skills-lock.json committed. .gitignore now covers skills copies, Gradle build output, brag-output*/ and marketing/.
+- Marketing (untracked, by design):
+  - All 3 reels now have made-up sound effects. Each reel folder holds a `thesi-<name>-sound.mp4`. Generator: `python marketing/reels/sfx.py <reel-folder>`.
+  - The 15 Dec sign reel went up on IG + TikTok on 14 Dec. The user posts the 17 and 19 Dec reels by hand.
 
 ## State
-- `npm test` passes 65 of 65. The tree is clean apart from untracked junk; marketing/ is untracked, by design.
-- 15 Dec frames are checked: no overlaps. The bottom third is empty on purpose, since the platform caption UI covers it.
-- The 17 Dec reel (street counts) is still motion graphics and is untouched. The user felt the motion-graphic look "looks AI".
+- `npm test`: 65/65 pass. Tree clean. No app code changed this session.
+- Analytics (14 Dec): quiz/"can you park here" posts win on both platforms (TikTok 188 views, IG 124). Viewers leave in 2-4 s; IG skip rate is about 70%. Five TikToks posted within 35 min on 9 Dec got 0 views. No PARK comments yet.
 
 ## Next
-1. The user may want the empty bottom of the 15 Dec reel filled (taller photo crop or a darker gradient). Ask first.
-2. Consider giving the 17 and 19 Dec reels the 15 Dec road-plate styling, or use real app screen recordings (adb, guest mode).
-3. When viewers DM sign photos, log them in sign-submissions.md and turn them into "we decode your sign" reels.
-4. Still open from before: the Report sent fade needs a signed-in phone, and the `eas build` for closed-test testers needs the user's OK.
+1. PLAN.md group A, in order:
+   - Skipped CoM sign codes QP/FP15/SP (`parsePlate`).
+   - Confirm the $7.30 meter rate (`comRate`).
+   - Holidays after 2027 and part-day Christmas Eve.
+   - Scheduled `import:com` plus a stale-data label.
+   - Delete test spot 666 (prod DB: needs the user's OK).
+2. Group B: start with the clearway tow alert (#6) and the "proof I parked" log (#7).
+3. Item 13: default CoM metered spots to EasyPark. Spot-check 3 more zones on the phone.
+4. Ask the user: launch Melbourne-only, or fix the BNE/GC wrong answers (#17-19) first?
+5. Check the 15 Dec reel analytics. Metricool brand 8707894, tz Australia/Sydney. Metrics: IGRE*, TKPO*.
 
 ## Gotchas
-- **Reel work**: HyperFrames in each marketing/reels/<name>/ folder.
-  - `npx --yes hyperframes@0.10.25 check`, then `render -o <name>.mp4 --quiet`.
-  - The safe zone flags text below about y=1230 or near the edges. Check frames with ffmpeg.
-- **Photos**: free sign photos online are scarce (Openverse found 1). Reddit photos need the poster's permission. OpenCLI Reddit returns 403, but Exa search works.
-- **Hooks**: a hook blocks heredoc file writes in Bash. Use the Write tool.
-- **UI/design calls** go to a `dev` agent (sonnet) that invokes the `impeccable` skill first.
-- **Rules**: never `git add -A` (untracked junk). Push, eas build, prod DB and deploy need the user's OK. No founder name. Faceless reels, no voice.
-- **Phone, Metro and OTA recipes**: unchanged; see git show 82cf249:HANDOFF.md.
+- City of Melbourne `parkingzone` id = the EasyPark zone (pay_zone, 0016). PayStay is deprecated in CoM, so ignore it there.
+- Space TikTok posts hours apart.
+- The user posts reels to IG + TikTok manually; don't schedule them in Metricool.
+- Rules:
+  - Never `git add -A`.
+  - Push, eas build, prod DB and deploy need the user's OK.
+  - No founder name. Faceless reels, no voice.
+  - UI work goes to a `dev` agent that runs `impeccable` first.
+- A hook blocks heredoc file writes in Bash. Use the Write tool.
+- Phone, Metro and OTA recipes: see git show 82cf249:HANDOFF.md.
 
 ## Key files
-marketing/reels/sign-3-answers-2026-12-15/index.html, marketing/reels/captions-2026-12-15-17-19.md, marketing/sign-submissions.md, marketing/comment-keyword.md, DESIGN.md
+PLAN.md (feature review at the bottom), src/rules.ts, src/holidays.ts, scripts/import-com.ts, src/features/actions.ts, supabase/migrations/0016_pay_zone.sql, research/driver-needs.md
