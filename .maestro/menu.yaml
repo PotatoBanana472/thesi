@@ -1,5 +1,5 @@
 # Menu and Credits open; Credits mentions the opt-in name line.
-appId: com.pascal.thesi
+appId: com.thesi.app
 ---
 - openLink: thesi://settings
 - assertVisible: "Send feedback"

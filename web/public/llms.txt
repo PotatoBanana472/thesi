@@ -2,7 +2,7 @@
 
 > Free Android app for street parking in Australia: reads the parking sign (time limits, meters, clearways, public holidays), shows roughly how many bays are free from drivers who log their stay, and reminds you before your time runs out. Not a payment app. Covers Melbourne (City of Melbourne) and the Gold Coast, plus spots drivers add anywhere.
 
-- Download (Android beta): https://play.google.com/apps/testing/com.pascal.thesi
+- Download (Android beta): https://play.google.com/apps/testing/com.thesi.app
 - Contact: thesi.parking.app@gmail.com
 
 ## Free street parking by suburb

@@ -32,7 +32,7 @@ Aim for 15-20 opted-in testers so a few drop-outs do not reset the clock. Organi
 ### One-time setup (user)
 
 1. Create a Play Console developer account (personal, ~US$25 fee; identity verification required).
-2. In Play Console, create the app: name "Thesi", package `com.pascal.thesi` (from `app.json`).
+2. In Play Console, create the app: name "Thesi", package `com.thesi.app` (from `app.json`).
 3. Complete the required app content: privacy policy URL, data safety form (location, email, photos), content rating, target audience, ads declaration. The app collects precise location, email and user-uploaded photos.
 4. Create the Google service account for EAS Submit: follow https://expo.fyi/creating-google-service-account, grant it access to the app in Play Console, then upload the JSON key at expo.dev > Credentials > Android > your app > "Google service account key for Expo Submit" (or `npx eas-cli@latest credentials --platform android`). Never commit the key.
 5. Set build-time env vars in EAS (the build reads them, `.env.local` is not uploaded). In the `production` environment, set `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SHARE_BASE_URL` as plain/sensitive, and `GOOGLE_MAPS_ANDROID_KEY` as a secret:
@@ -84,7 +84,7 @@ Expo notes the first `eas submit` can create the first release itself (internal 
 ### In Play Console
 
 1. Test and release > Testing > Closed testing > Create/manage the track (`Alpha`). Create a release if the draft exists, add release notes, and roll out.
-2. Testers tab: create a tester list (an email list, or a Google Group). Copy the **opt-in URL** (`https://play.google.com/apps/testing/com.pascal.thesi`). Testers must be signed in to a Google account, open the link, tap "Become a tester", then install from Play.
+2. Testers tab: create a tester list (an email list, or a Google Group). Copy the **opt-in URL** (`https://play.google.com/apps/testing/com.thesi.app`). Testers must be signed in to a Google account, open the link, tap "Become a tester", then install from Play.
 3. Select countries: Australia (add others as wanted).
 4. Collect 12+ testers, keep them opted in 14 days, ship at least one update during that time (to show engagement), gather feedback (the app has Menu > Send feedback), then Dashboard > Apply for production.
 

@@ -12,7 +12,7 @@ export type Spot = { label: string; lat: number; lng: number; approx_bays: numbe
 type Ring = [number, number][]
 type Area = { name: string; polys: Ring[][] }
 
-const PLAY = 'https://play.google.com/apps/testing/com.pascal.thesi'
+const PLAY = 'https://play.google.com/apps/testing/com.thesi.app'
 const CLUE = 'https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/small-areas-for-census-of-land-use-and-employment-clue/exports/geojson'
 // Areas we have council data for (lng/lat boxes). Tiles split until each returns under the RPC's 300 cap.
 const REGIONS = [

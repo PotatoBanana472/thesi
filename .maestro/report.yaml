@@ -1,5 +1,5 @@
 # Report (spot 539): six reasons, Send disabled until one is picked. Never taps Send report.
-appId: com.pascal.thesi
+appId: com.thesi.app
 ---
 - openLink: thesi://report?spotId=539
 - extendedWaitUntil:

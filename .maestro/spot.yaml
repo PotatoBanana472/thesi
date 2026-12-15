@@ -1,5 +1,5 @@
 # Spot detail (spot 539, 4 rules): rules fold open and closed, main actions visible. Read-only.
-appId: com.pascal.thesi
+appId: com.thesi.app
 ---
 - openLink: thesi://spot/539
 - extendedWaitUntil:

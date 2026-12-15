@@ -1,5 +1,5 @@
 # Parked screen: Add time stepper opens, steps and cancels. Needs an active park; never taps "I've left".
-appId: com.pascal.thesi
+appId: com.thesi.app
 ---
 - openLink: thesi://parked
 - assertVisible: "Add time"

@@ -1,5 +1,5 @@
 # Map loads with its main action.
-appId: com.pascal.thesi
+appId: com.thesi.app
 ---
 - openLink: thesi://
 - extendedWaitUntil:
