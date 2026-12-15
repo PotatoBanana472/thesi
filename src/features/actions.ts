@@ -106,6 +106,11 @@ export async function sendEmailCode(email: string) {
   must(await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } }));
 }
 
+/** Only accounts made in the Supabase dashboard have a password (the Play review account); nobody can sign up with one in the app. */
+export async function signInWithPassword(email: string, password: string) {
+  must(await supabase.auth.signInWithPassword({ email, password }));
+}
+
 export async function verifyEmailCode(email: string, token: string) {
   must(await supabase.auth.verifyOtp({ email, token, type: 'email' }));
 }

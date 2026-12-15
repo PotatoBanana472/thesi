@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { errorText, sendEmailCode, type SignInWhy, signInWithApple, signInWithProvider, verifyEmailCode } from '../features/actions.ts';
+import { errorText, sendEmailCode, type SignInWhy, signInWithApple, signInWithPassword, signInWithProvider, verifyEmailCode } from '../features/actions.ts';
 import { useSession } from '../queries.ts';
 import { colors, space } from '../theme.ts';
 import { Button, Header, Input, T, ErrorText } from '../ui/index.tsx';
@@ -26,7 +26,8 @@ export default function SignInScreen() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState<'google' | 'email' | 'code' | 'apple' | null>(null); // which button spins
+  const [password, setPassword] = useState<string | null>(null); // null = field hidden; only the Play review account has one
+  const [busy, setBusy] = useState<'google' | 'email' | 'code' | 'apple' | 'password' | null>(null); // which button spins
   const [error, setError] = useState<string | null>(null);
 
   // Close on any sign-in: Apple, code, or the email link (handled in the root layout, maybe while this screen is open).
@@ -63,8 +64,20 @@ export default function SignInScreen() {
           <>
             <Input value={email} onChangeText={setEmail} placeholder="Email"
               autoCapitalize="none" autoComplete="email" keyboardType="email-address" accessibilityLabel="Email" />
-            <Button label="Continue with email" kind="secondary" loading={busy === 'email'} disabled={!validEmail || !!busy}
-              onPress={() => run('email', () => sendEmailCode(email.trim()), () => setSent(true))} />
+            {password === null ? (
+              <>
+                <Button label="Continue with email" kind="secondary" loading={busy === 'email'} disabled={!validEmail || !!busy}
+                  onPress={() => run('email', () => sendEmailCode(email.trim()), () => setSent(true))} />
+                <Button label="Use a password" kind="secondary" small onPress={() => setPassword('')} />
+              </>
+            ) : (
+              <>
+                <Input value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry
+                  autoCapitalize="none" autoComplete="password" accessibilityLabel="Password" />
+                <Button label="Sign in" loading={busy === 'password'} disabled={!validEmail || !password || !!busy}
+                  onPress={() => run('password', () => signInWithPassword(email.trim(), password))} />
+              </>
+            )}
           </>
         ) : (
           <>
