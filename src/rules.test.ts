@@ -302,3 +302,9 @@ test('isPayApp: apps open, meter-only values and empty do not', () => {
   assert.equal(isPayApp(null), false)
   assert.equal(isPayApp(''), false)
 })
+
+test('holiday lists run at least 60 days ahead (add next year from business.vic.gov.au / qld.gov.au)', async () => {
+  const { VIC_PUBLIC_HOLIDAYS, QLD_PUBLIC_HOLIDAYS } = await import('./holidays.ts')
+  const soon = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10)
+  for (const [name, s] of [['VIC', VIC_PUBLIC_HOLIDAYS], ['QLD', QLD_PUBLIC_HOLIDAYS]] as const) assert.ok([...s].sort().at(-1)! >= soon, name)
+})
