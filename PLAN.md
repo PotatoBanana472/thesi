@@ -43,3 +43,42 @@ Proposal for Thesi:
 
 ## Not now
 - Clustering, leaderboards, paid ads, iOS (until Q4 answered).
+
+## Feature review (15 Dec): Melbourne first
+From a codebase + web pass. Order = do in this order. S/M/L = effort.
+
+### A. Wrong answers in Melbourne (before the closed test)
+1. **Skipped sign codes** QP, FP15, SP (`parsePlate`, rules.ts). Those plates vanish from the answer. Decode or show "check the pole". S
+2. **Meter rate** hardcoded (`comRate`, rules.ts). Council proposed $7.00 → $7.30/h for 2026-27; confirm it was adopted, match app + 16 Dec reel. S
+3. **Holidays** end 2027 and skip part-day Christmas Eve (holidays.ts). S
+4. **Stale data**: schedule `import:com` weekly (see Fix) and show "council data from <date>" when > 14 days old. CoM warns its bay datasets may be disrupted. M
+5. **Delete test spot 666** before testers. S
+
+### B. Cheap wins (Melbourne)
+6. **Clearway tow alert while parked**: "Clearway starts in 15 min, you'll be towed." Engine already knows clearways (`TOWED`). All clearways within 20 km of the CBD are tow-away. #2 in research/driver-needs.md. S
+7. **"Proof I parked legally" log**: on Log my park, keep time, location, decoded answer, optional sign photo; export if fined. Hook: Ombudsman got ~1,200 CoM fines refunded. S
+8. **"Nearest street with free spots" button** (uses CBD sensors) and **"free after X" filter** (e.g. free after 10pm). S-M
+9. **Freshness + trust labels**: "updated 2 min ago" on sensor counts, "confirmed by N drivers" on signs (votes exist). S
+10. **Sign breakdown**: which plate wins and why, plus "plates conflict, check the pole". Matches the reels. S
+11. **Reopen the map legend** ("?" button; it's a one-time card now). S
+12. **Permit holder setting** ("I have an Area N permit") so resident permit zones stop reading as blocked. M
+13. **Pay app for CoM spots** (cross-reference, below): default CoM metered spots to EasyPark with the zone filled in; don't offer PayStay there. S
+
+### C. Bigger bets (after the closed test)
+14. **Auto "you parked"** when the car's Bluetooth disconnects: save spot, start timer from the sign (SpotAngels' main retention feature). Native build. M
+15. **Offline handling**: no network detection now (`_layout.tsx:25`), only last pins cached. M
+16. **Rewards decision**: PLAN.md proposal vs PRODUCT.md "no rewards". Decide, then update the loser.
+
+### D. Other cities (later, but live wrong answers if those cities stay in the app)
+17. **Gold Coast** "SAT, SUN & PUBLIC HOLS" parsed as Sat/Sun only (import-gc.ts): weekday holidays read as unrestricted. S
+18. **Brisbane** "any time" no-stopping signs ignored (import-bne.ts): some no-stopping stretches show parkable. S
+19. **Brisbane** uses the Gold Coast holiday list (no Ekka). S
+20. **Brisbane open data layers**: meters, clearways, permit areas, occupancy forecast (data.gov.au). M
+- Or: launch Melbourne-only and hide BNE/GC until 17-19 are fixed.
+
+### Cross-reference: CoM data × EasyPark × PayStay (15 Dec)
+- **EasyPark**: CoM's own fees page tells drivers to enter the 4-digit parking zone number printed by the sign. That is the `parkingzone` id in the CoM open data we import, already sent as `pay_zone` (0016) and checked on a phone (zone 7770). So every CoM spot already has its EasyPark zone. Next: spot-check 3 more zones on a phone; default `pay_app` to EasyPark for CoM metered spots (item 13).
+- **PayStay**: deprecated in the City of Melbourne. The old "Pay Stay zone" datasets on data.vic say so. We import the newer "parking zone" datasets (import-com.ts:174-175), so no change needed. PayStay is still used by other councils (e.g. Glen Eira, with sensors); relevant only if we add them.
+- **Not possible without partnerships**: live EasyPark/PayStay session or occupancy data. Neither publishes an open feed.
+
+Sources: melbourne.vic.gov.au kerbside-parking-fees and parking-tips pages; discover.data.vic.gov.au "Sign plates located in each Pay Stay zone"; ombudsman.vic.gov.au parking-fine-refunds; vic.gov.au how-clearway-fines-work; data.gov.au Brisbane meters/permit/clearway datasets; secretmelbourne.com 2026 budget draft.
