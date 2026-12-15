@@ -102,7 +102,11 @@ export async function signInWithProvider(provider: 'google' | 'apple') {
   await Linking.openURL(url);
 }
 
+/** Domains that can never receive mail (RFC 2606): a code sent there bounces, and bounces get the project's email cut off. */
+export const undeliverable = (email: string) => /@(example\.(com|net|org)|[^@]*\.(test|example|invalid|localhost))$/i.test(email.trim());
+
 export async function sendEmailCode(email: string) {
+  if (undeliverable(email)) throw new Error("That address can't get email. Check it and try again.");
   must(await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } }));
 }
 
