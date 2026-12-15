@@ -1,42 +1,41 @@
 # Handoff (2026-12-15)
 
 ## Goal
-Thesi (branch `design/premium`) heads for a Melbourne Google Play closed test. Next up: build the Melbourne-first fixes from the 15 Dec feature review in PLAN.md.
+Re-do Thesi's unposted reels so the hook holds (stakes or a question in frame 1, paid off in the video) and they don't look AI-made. The user posts them by hand.
 
 ## Done
-- 67348b2: PLAN.md "Feature review (15 Dec): Melbourne first" lists 20 items in groups A-D, plus the CoM × EasyPark × PayStay cross-reference.
-- 3567bb7: project agents (.claude/agents) and skills-lock.json committed. .gitignore now covers skills copies, Gradle build output, brag-output*/ and marketing/.
-- Marketing (untracked, by design):
-  - All 3 reels now have made-up sound effects. Each reel folder holds a `thesi-<name>-sound.mp4`. Generator: `python marketing/reels/sfx.py <reel-folder>`.
-  - The 15 Dec sign reel went up on IG + TikTok on 14 Dec. The user posts the 17 and 19 Dec reels by hand.
+- No app code changed. marketing/ is untracked (gitignored), so there's no commit.
+- Deleted the posted reels: quiz-2026-12-13 and sign-3-answers-2026-12-15 (the 15 Dec one went up 14 Dec).
+- **New style, approved direction** (pov-dinner v3: marketing/reels/pov-dinner-2026-12-14/thesi-pov-dinner-v3.mp4, 13 s):
+  - plain ffmpeg, no HyperFrames
+  - flat #24272B background with a phone mockup (phone.py → phone.png; screen hole 700x1517 at 190,300)
+  - real app screenshots from marketing/store-shots/raw
+  - captions in Arial Bold (font.ttf), black text on white boxes, TikTok "Classic" look
+  - status-bar notification icons (Snapchat etc.) painted out with drawbox x170 y15 205x62
+  - end card reused from park-flow-2026-12-14/endcard.png
+  - build command: see Gotchas
 
 ## State
-- `npm test`: 65/65 pass. Tree clean. No app code changed this session.
-- Analytics (14 Dec): quiz/"can you park here" posts win on both platforms (TikTok 188 views, IG 124). Viewers leave in 2-4 s; IG skip rate is about 70%. Five TikToks posted within 35 min on 9 Dec got 0 views. No PARK comments yet.
+- npm test passes.
+- Metricool: pov-dinner (old HyperFrames v1) was scheduled for 15 Dec 17:30 and has probably gone out; check before reusing that story. meter-7pm (old v1) is scheduled for 16 Dec 18:30. Neither was changed; swapping media needs the user's OK.
+- pov-dinner folder still has its old HyperFrames files (index.html, hyperframes.json…); they can go once the user is happy.
 
 ## Next
-1. PLAN.md group A, in order:
-   - Skipped CoM sign codes QP/FP15/SP (`parsePlate`).
-   - Confirm the $7.30 meter rate (`comRate`).
-   - Holidays after 2027 and part-day Christmas Eve.
-   - Scheduled `import:com` plus a stale-data label.
-   - Delete test spot 666 (prod DB: needs the user's OK).
-2. Group B: start with the clearway tow alert (#6) and the "proof I parked" log (#7).
-3. Item 13: default CoM metered spots to EasyPark. Spot-check 3 more zones on the phone.
-4. Ask the user: launch Melbourne-only, or fix the BNE/GC wrong answers (#17-19) first?
-5. Check the 15 Dec reel analytics. Metricool brand 8707894, tz Australia/Sydney. Metrics: IGRE*, TKPO*.
+1. Rebuild the rest in the pov-dinner v3 style. Planned hooks:
+   - meter-7pm: "Don't pay this meter yet."
+   - street-counts: "Only one of these streets has a free park. Pick one."
+   - testers: "We need 12 Melbourne drivers."
+   - park-flow: "Little Bourke St, 8pm. Free park or fine?" Re-cut from raw.mp4.
+   - note: "Someone left this on your car. Do you have to move?"
+2. Real screen recordings (adb screenrecord) beat stills. The phone was NOT on adb this session, so ask the user to plug it in.
+3. Ask whether to swap the 16 Dec meter-7pm media in Metricool.
 
 ## Gotchas
-- City of Melbourne `parkingzone` id = the EasyPark zone (pay_zone, 0016). PayStay is deprecated in CoM, so ignore it there.
-- Space TikTok posts hours apart.
-- The user posts reels to IG + TikTok manually; don't schedule them in Metricool.
-- Rules:
-  - Never `git add -A`.
-  - Push, eas build, prod DB and deploy need the user's OK.
-  - No founder name. Faceless reels, no voice.
-  - UI work goes to a `dev` agent that runs `impeccable` first.
-- A hook blocks heredoc file writes in Bash. Use the Write tool.
-- Phone, Metro and OTA recipes: see git show 82cf249:HANDOFF.md.
+- A hook blocks heredoc writes in Bash; use the Write tool.
+- Build: `ffmpeg -loop 1 -t 13 -i <shot>... -loop 1 -t 13 -i phone.png -/filter_complex filter.txt -map "[v]" -t 13 -c:v libx264 -pix_fmt yuv420p -crf 18 -r 30 out.mp4` (exact inputs: pov-dinner filter.txt, input order map, sheet, detail, tap, endcard, phone).
+- drawtext: escape colons as `\:`; avoid apostrophes.
+- Honesty: every number on screen must come from the real screenshot. The story was moved Lygon St → Collins St for this reason.
+- Captions stay above the phone; the platform UI covers the bottom.
 
 ## Key files
-PLAN.md (feature review at the bottom), src/rules.ts, src/holidays.ts, scripts/import-com.ts, src/features/actions.ts, supabase/migrations/0016_pay_zone.sql, research/driver-needs.md
+marketing/reels/pov-dinner-2026-12-14/{filter.txt,phone.py}, marketing/store-shots/raw/, marketing/reels/park-flow-2026-12-14/, marketing/hooks-test-2026-12-13.md
