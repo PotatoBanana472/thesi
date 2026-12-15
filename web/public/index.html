@@ -9,7 +9,7 @@
 <script>document.documentElement.className="js"</script>
 <style>
 @font-face{font-family:"Public Sans";src:url(/fonts/ps500.woff2) format("woff2");font-weight:500;font-display:swap}@font-face{font-family:"Public Sans";src:url(/fonts/ps700.woff2) format("woff2");font-weight:700;font-display:swap}@font-face{font-family:"Public Sans";src:url(/fonts/ps800.woff2) format("woff2");font-weight:800;font-display:swap}@font-face{font-family:"Overpass Mono";src:url(/fonts/mono600.woff2) format("woff2");font-weight:600;font-display:swap}
-:root{--bg:#F4F2EC;--panel:#E7E4DA;--card:#fff;--line:#C9C6BA;--ink:#1B1C1E;--muted:#4D5156;--yellow:#F2C200;--tint:rgba(47,163,95,.3);--green:#2FA35F;--green-ink:#17663A;--red:#C8372D;--out:cubic-bezier(.23,1,.32,1);--f:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--m:"Overpass Mono",ui-monospace,Consolas,monospace}
+:root{--bg:#F4F2EC;--panel:#E7E4DA;--card:#fff;--line:#C9C6BA;--ink:#1B1C1E;--muted:#4D5156;--yellow:#F2C200;--tint:rgba(47,163,95,.3);--green:#2FA35F;--green-ink:#17663A;--deep:#0E3B25;--red:#C8372D;--out:cubic-bezier(.23,1,.32,1);--f:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--m:"Overpass Mono",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%}
 body{font:500 17px/1.5 var(--f);color:var(--ink);background:var(--bg)}
@@ -17,173 +17,178 @@ body{font:500 17px/1.5 var(--f);color:var(--ink);background:var(--bg)}
 a{color:inherit;text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .m{font-family:var(--m);font-weight:600;font-variant-numeric:tabular-nums}
-.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
-.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:8px;background:var(--ink);color:#fff;font-weight:800;font-size:17px;text-decoration:none;transition:transform .16s var(--out)}
-.btn:active{transform:scale(.97)}
-@media (hover:hover) and (pointer:fine){.btn:hover{transform:translateY(-2px)}}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:8px;background:var(--ink);color:#fff;font-weight:800;font-size:17px;text-decoration:none}
 
-/* hero: paper field, the pain on the left resolves into one verdict */
-.hero{background:var(--bg);border-bottom:2px solid var(--ink);min-height:min(100svh,820px);display:flex;flex-direction:column;overflow:hidden}
-.top{padding:20px 0;font-weight:800;letter-spacing:.14em;font-size:20px;display:flex;align-items:center;gap:14px}
+/* hero: three real screens composed, notification floating over them */
+.hero{background:var(--bg);overflow:hidden;padding-bottom:0}
+.top{padding:18px 0;font-weight:800;letter-spacing:.14em;font-size:20px;display:flex;align-items:center;gap:14px}
 .top img{display:block;width:44px;height:44px;border-radius:11px}
-.hero .wrap{width:100%}
-.hero-body{flex:1;display:flex}
-.hero-in{flex:1;display:flex;flex-direction:column;gap:20px;padding-top:12px}
+.hero-in{display:flex;flex-direction:column;gap:12px}
 h1{font-weight:800;font-size:clamp(40px,12vw,48px);line-height:1.02;letter-spacing:-.03em;text-wrap:balance}
-.sub{margin-top:12px;font-size:17px;line-height:1.4}
-.cta{margin-top:24px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.sub{margin-top:12px;font-size:18px;line-height:1.4;max-width:34ch}
+.cta{margin-top:20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .gp{display:inline-block;line-height:0;border-radius:8px;transition:transform .16s var(--out)}
 .gp img{display:block;height:56px;width:auto;border-radius:8px}
 .gp:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){.gp:hover{transform:translateY(-2px)}}
 .note{font-size:13px;font-weight:700;line-height:1.3}
 .trust{font-size:12.5px;font-weight:600;opacity:.8;line-height:1.35;text-wrap:balance}
-.plate .gp{margin-top:6px}
-.hero-vis{flex:1;min-height:220px;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
-.hero-vis .ph.real{--w:270px;box-shadow:0 24px 50px rgba(27,28,30,.28);flex:none}
-.problem{max-width:560px;margin:0 auto 24px}
-.pain{display:grid;grid-template-columns:1fr 1.05fr;gap:12px;align-items:center}
-.signs{display:grid;gap:6px;position:relative}
-.sg{--r:0deg;background:#fff;border:3px solid var(--ink);border-radius:6px;padding:5px 8px;font-weight:800;font-size:12px;line-height:1.15;text-transform:uppercase;transform:rotate(0) scale(.96);opacity:1;display:flex;gap:8px;align-items:center}
-.sg b{font-size:22px;line-height:1;letter-spacing:-.02em}
-.sg.r{border-color:var(--red);color:var(--red)}
-.sg.g{border-color:var(--green-ink)}
-.verdict{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:12px 14px;box-shadow:8px 8px 0 var(--ink);position:relative}
-.verdict small{display:block;font-size:12px;font-weight:700;color:var(--muted)}
-.verdict .big{display:block;margin:2px 0 6px;font-size:21px;line-height:1.1;font-weight:800}
-.verdict .big .m{display:block;font-size:40px;line-height:1;letter-spacing:-.03em;margin-top:2px}
-.tag{display:inline-block;background:var(--green);color:var(--ink);font-weight:800;font-size:12px;padding:3px 8px;border-radius:4px}
+.stage{position:relative;height:350px;overflow:hidden;margin-top:6px}
+.stage:before{content:"";position:absolute;left:50%;top:40px;width:330px;height:330px;margin-left:-165px;border-radius:50%;background:var(--tint)}
+.stage .ph{position:absolute;top:10px;left:50%;margin-left:calc(var(--w)/-2)}
+.s-c{--w:196px!important;z-index:2}
+.s-l{--w:150px!important;top:46px!important;transform:translateX(-128px) rotate(-5deg)}
+.s-r{--w:150px!important;top:46px!important;transform:translateX(128px) rotate(5deg)}
+.stage .fl{position:absolute;z-index:3;left:50%;top:176px;width:min(290px,84%);height:auto;transform:translateX(-50%);filter:drop-shadow(0 .6em 1em rgba(0,0,0,.35))}
 
-/* story */
-.story{padding:80px 0 8px}
-.story h2{font-size:clamp(28px,7.4vw,44px);line-height:1.06;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
-.step{display:grid;gap:26px;padding:40px 0 56px;justify-items:center;text-align:left}
-.step .tx{max-width:520px;width:100%}
-.step p{margin-top:12px;font-size:18px;line-height:1.45;color:var(--muted);max-width:44ch}
-.step .lead{margin-top:14px;font-weight:800;color:var(--ink)}
-.step .lead span{background:linear-gradient(transparent 58%,var(--tint) 58%);padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.pre{display:block;color:var(--red);margin-bottom:.2em}
+/* proof strip */
+.proof{background:var(--ink);color:#fff}
+.proof ul{list-style:none;padding:18px 0;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;font-family:var(--m);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;line-height:1.3}
+.proof li:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--yellow);margin-right:9px}
 
 /* the phone: crafted from the app's own tokens; em-scaled */
 .ph{--w:260px;font-size:calc(var(--w)/26);width:var(--w);aspect-ratio:26/54;border:.7em solid var(--ink);border-radius:3.4em;overflow:hidden;position:relative;background:var(--panel);box-shadow:0 24px 50px rgba(27,28,30,.22);flex:none;font-weight:700;line-height:1.2}
-.ph>*{position:absolute}
-.ph.real{--w:290px;aspect-ratio:260/525.6;display:flex;flex-direction:column;background:var(--ink);box-shadow:0 24px 50px rgba(27,28,30,.22)}
-.ph.real>*{position:static}
+.ph.real{--w:290px;aspect-ratio:260/525.6;display:flex;flex-direction:column;background:var(--ink)}
 .ph.real img{display:block;width:100%;height:0;flex:1;object-fit:cover}
 .sb{flex:none;display:flex;align-items:center;justify-content:space-between;height:1.7em;padding:0 1.2em;background:var(--bg);color:var(--fg);font-size:1em;line-height:1}
 .sb b{font-size:1.1em;font-weight:700;letter-spacing:.01em}
 .sb svg{display:block;width:4.6em;height:1em;fill:currentColor}
 .ph.real .nt{position:absolute;top:2.2em;left:.5em;width:calc(100% - 1em);height:auto;flex:none;object-fit:contain;border-radius:1.6em;filter:drop-shadow(0 .5em 1em rgba(0,0,0,.45))}
 
+/* deep green band: how it works */
+.band{background:var(--deep);color:var(--bg);padding:52px 0 0;overflow:hidden}
+.band .kick{font:600 13px/1 var(--m);text-transform:uppercase;letter-spacing:.08em;color:var(--yellow)}
+.band h2.sec{margin-top:12px;font-size:clamp(30px,8vw,52px);line-height:1.04;letter-spacing:-.025em;font-weight:800;text-wrap:balance;max-width:20ch}
+.steps{display:grid;gap:44px;margin-top:36px}
+.step{display:flex;flex-direction:column;gap:22px}
+.step h3{font-size:clamp(23px,6vw,28px);line-height:1.1;letter-spacing:-.015em;font-weight:800;text-wrap:balance}
+.pre{display:block;color:var(--yellow);font:600 13px/1.2 var(--m);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.step p{margin-top:10px;font-size:17px;line-height:1.45;color:rgba(244,242,236,.8);max-width:42ch}
+.step .lead{font-weight:800;color:#fff}
+.step .lead span{background:linear-gradient(transparent 60%,rgba(242,194,0,.42) 60%);padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.crop{--cw:min(70vw,250px);height:calc(var(--cw)*1.32);overflow:hidden;margin-top:auto;display:flex;justify-content:center;align-items:flex-start}
+.crop .ph.real{--w:var(--cw);box-shadow:none;border-bottom:0}
+
 /* founding tester */
-.founder{padding:20px 0 80px}
+.founder{padding:44px 0 56px}
+.fgrid{display:grid;gap:20px}
 .plate{background:var(--panel);border:3px solid var(--ink);border-radius:14px;padding:26px 22px}
 .plate h2{font-size:clamp(28px,7vw,40px);line-height:1.08;letter-spacing:-.02em;font-weight:800}
 .plate p{margin-top:10px;color:var(--muted)}
 .perks{margin:16px 0 22px;padding:0;list-style:none;display:grid;gap:10px;font-weight:800;font-size:18px}
 .perks li{display:flex;gap:12px;align-items:baseline}.perks li:before{content:"";flex:none;width:12px;height:12px;background:var(--green);border:2px solid var(--ink);border-radius:50%;transform:translateY(1px)}
-.cap{font-size:13.5px;color:var(--muted);text-align:center;padding:0 0 28px}
+.fcard{background:var(--yellow);border:3px solid var(--ink);border-radius:14px;padding:26px 22px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.fcard img{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;filter:drop-shadow(0 .6em 1em rgba(0,0,0,.3))}
+.fcard p{font-weight:800;font-size:19px;line-height:1.25;text-align:center}
+.fcard .flogo{width:120px;border-radius:28px;filter:none}
+.cap{font-size:13.5px;color:var(--muted);text-align:center;padding-bottom:28px}
 footer{border-top:2px solid var(--ink);padding:26px 0 40px;font-size:14.5px;color:var(--muted)}
 footer .lg{display:block;width:32px;height:32px;border-radius:8px;margin-bottom:14px}
 footer nav{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:16px}footer nav a{color:var(--ink);font-weight:700}
 footer p{max-width:70ch}
 
-@media (min-width:860px){
-.wrap{padding:0 40px}
-.hero{min-height:min(100svh,720px)}
-.hero-in{display:grid;grid-template-columns:1fr 1fr;gap:56px;padding-top:0}
-.hero-in>div:first-child{align-self:center}
-.hero-vis{align-self:end;margin-bottom:-150px;min-height:0;overflow:visible}
-.hero-vis .ph.real{--w:320px}
-h1{font-size:60px}.sub{font-size:20px}.cta{margin-top:28px}
-.problem{max-width:640px;margin-bottom:40px}
-.pain{gap:20px}.sg{font-size:13px;padding:8px 12px}.sg b{font-size:30px}
-.verdict{padding:20px 22px}.verdict .big{font-size:26px}.verdict .big .m{font-size:60px}
-.story{padding-top:112px}.founder{padding-bottom:112px}
-.step{grid-template-columns:1fr 1fr;gap:64px;padding:64px 0;align-items:center;justify-items:stretch}
-.step:nth-of-type(even) .ph{order:-1}.step:nth-of-type(even) .ph.real{}
-.step .tx{justify-self:start}.step .ph{justify-self:center;--w:300px}
-.step:nth-of-type(even) .tx{justify-self:start}
-.plate{padding:44px 48px;max-width:760px}
+@media (min-width:640px){
+.stage{height:420px}.stage:before{width:420px;height:420px;margin-left:-210px}
+.s-c{--w:240px!important}.s-l,.s-r{--w:190px!important}.s-l{transform:translateX(-170px) rotate(-5deg)}.s-r{transform:translateX(170px) rotate(5deg)}
+.stage .fl{top:210px;width:340px}
+.proof ul{grid-template-columns:repeat(4,auto);justify-content:space-between;font-size:13px}
+}
+@media (min-width:960px){
+.wrap{padding:0 48px}
+.top{padding:24px 0}
+.hero-in{display:grid;grid-template-columns:1fr 1.1fr;gap:32px;align-items:center}
+.hero-in>div:first-child{padding:24px 0 56px}
+h1{font-size:68px}.sub{font-size:21px}.cta{margin-top:28px}
+.stage{height:600px;overflow:visible;margin:0 0 -110px}
+.stage:before{top:70px;width:560px;height:560px;margin-left:-280px}
+.stage .ph{top:30px}
+.s-c{--w:290px!important}.s-l,.s-r{--w:230px!important;top:90px!important}.s-l{transform:translateX(-215px) rotate(-5deg)}.s-r{transform:translateX(215px) rotate(5deg)}
+.stage .fl{top:310px;width:380px}
+.band{padding-top:80px}
+.steps{grid-template-columns:repeat(3,1fr);gap:48px;margin-top:48px}
+.step h3{font-size:30px}
+.crop{--cw:260px}
+.founder{padding:72px 0 80px}
+.fgrid{grid-template-columns:1.1fr 1fr;gap:28px}
+.plate{padding:44px 48px}
 }
 
-/* motion: authored, once. Default styles ARE the finished picture (reduced motion / no JS). */
+/* motion: authored, once. Default styles ARE the finished picture (reduced motion / no JS). Nothing is hidden waiting for scroll. */
 @media (prefers-reduced-motion:no-preference){
-.sg{animation:sg 2.6s var(--out) both;animation-delay:calc(var(--i)*90ms)}
-@keyframes sg{0%{opacity:0;transform:translateY(16px) rotate(var(--r))}22%{opacity:1;transform:translateY(0) rotate(var(--r))}68%{opacity:1;transform:rotate(var(--r))}100%{opacity:1;transform:rotate(0) scale(.96)}}
-.verdict{animation:vd .7s var(--out) 1.9s both}
-.hero .ph{animation:up 1.1s var(--out) .25s both}@keyframes up{from{opacity:0;transform:translateY(48px)}}
-.js .problem .sg,.js .problem .verdict,.js .problem .tag{animation-play-state:paused}.js .problem.in .sg,.js .problem.in .verdict,.js .problem.in .tag{animation-play-state:running}
-@keyframes vd{from{opacity:0;transform:translateY(18px) scale(.95)}}
-.tag{animation:pop .4s var(--out) 2.5s both}@keyframes pop{from{opacity:0;transform:scale(.8)}}
-.js .rv{opacity:0;transform:translateY(22px);transition:opacity .6s var(--out),transform .6s var(--out)}
-.js .rv.in{opacity:1;transform:none}
-.js .ph.rv{transition-duration:.8s}
-.js .ph.real.rv{transform:translateY(36px) rotate(-2.5deg) scale(.96)}.js .ph.real.rv.in{transform:none}
-.js .nt{opacity:0;transform:translateY(-24px);transition:opacity .5s var(--out) .9s,transform .5s var(--out) .9s}.js .in .nt{opacity:1;transform:none}
+.stage .s-c{animation:up 1s var(--out) .15s both}
+.stage .s-l,.stage .s-r{animation:fade .9s var(--out) .35s both}
+.stage .fl{animation:drop .6s var(--out) 1s both}
+@keyframes up{from{opacity:0;margin-top:40px}}
+@keyframes fade{from{opacity:0}}
+@keyframes drop{from{opacity:0;margin-top:-24px}}
 }
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sbi" viewBox="0 0 55 12"><path d="M0 12H12V0Z"/><path d="M26 12 18 3.4A11.4 11.4 0 0 1 34 3.4Z"/><path fill-rule="evenodd" d="M40 1.5Q40 1 40.5 1H50.5Q51 1 51 1.5V10.5Q51 11 50.5 11H40.5Q40 11 40 10.5ZM46.6 2.2V9.8H49.8V2.2Z"/><rect x="51.6" y="4" width="1.4" height="4" rx=".5"/></symbol></svg>
 <header class="hero">
-<div class="wrap"><div class="top"><img src="/img/logo.svg" width="44" height="44" alt="Thesi">THESI</div></div>
-<div class="wrap hero-body">
+<div class="wrap"><div class="top"><img src="/img/logo.svg" width="44" height="44" alt="Thesi">THESI</div>
 <div class="hero-in">
 <div>
-<h1>Know where you can park, and for how long.</h1>
-<p class="sub">Thesi reads the sign for you.</p>
+<h1>Stop circling. Start parking.</h1>
+<p class="sub">Thesi reads the sign for you. See which streets have room, and until when you can stay.</p>
 <div class="cta"><a class="gp" data-cta href="https://play.google.com/apps/testing/com.thesi.app"><img src="/img/google-play-badge.png" width="564" height="168" alt="Get it on Google Play"></a><span class="note">Free. Closed testing. Android.</span><span class="trust">Built on City of Melbourne, Brisbane and Gold Coast council data</span></div>
 </div>
-<div class="hero-vis"><div class="ph real"><div class="sb" style="--bg:#E7E6DD;--fg:#1B1C1E" aria-hidden="true"><b>21:45</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-map-wide.webp" width="560" height="1140" alt="Thesi map of the Melbourne CBD with green kerbs on Collins St, Russell St and other streets where parking is available."></div></div>
+<div class="stage">
+<div class="ph real s-l"><div class="sb" style="--bg:#E7E6DD;--fg:#1B1C1E" aria-hidden="true"><b>21:45</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-map-wide.webp" width="560" height="1140" alt="Thesi map of the Melbourne CBD with green kerbs on Collins St, Little Collins St and other streets where parking is available."></div>
+<div class="ph real s-r"><div class="sb" style="--bg:#F3F1EB;--fg:#1B1C1E" aria-hidden="true"><b>21:49</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-parked.webp" width="560" height="1140" alt="Thesi Parked screen: Collins St, 29 min until 10:17pm, with a reminder 30 mins before."></div>
+<div class="ph real s-c"><div class="sb" style="--bg:#E7E6DD;--fg:#1B1C1E" aria-hidden="true"><b>21:47</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-spot.webp" width="560" height="1140" alt="Thesi spot screen for Collins St between Russell St and Swanston St: pay to park until Wed 7am, when the loading zone starts, about 4 free here, $4.20/h meter, with Directions and Log my park."></div>
+<img class="fl" src="/img/light-notif.webp" width="1004" height="408" alt="Notification: Still parked? Collins Street between Russell Street and Swanston Street: your stay ends at 10:17pm. Add 30 min or I've left.">
+</div>
 </div>
 </div>
 </header>
 
+<div class="proof"><div class="wrap"><ul>
+<li>Melbourne, Brisbane, Gold Coast</li><li>Built on council open data</li><li>Free on Android</li><li>Ad-free for founding testers</li>
+</ul></div></div>
+
 <main>
-<section class="story"><div class="wrap">
-<div class="problem rv" role="img" aria-label="Four confusing parking signs, 2P, ticket parking, clearway and permit zone, resolve into one answer from Thesi: park here until 14:30, about 3 spots free.">
-<div class="pain" aria-hidden="true">
-<div class="signs">
-<div class="sg" style="--i:0;--r:-3deg"><b>2P</b>8:30-6pm Mon-Fri</div>
-<div class="sg g" style="--i:1;--r:2.5deg">Ticket<br>Parking</div>
-<div class="sg r" style="--i:2;--r:-2deg">Clearway<br>4-6pm</div>
-<div class="sg" style="--i:3;--r:3deg">Permit zone<br>except holders</div>
-</div>
-<div class="verdict"><small>Thesi says</small><span class="big">Park here until<span class="m">14:30</span></span><span class="tag">~3 free on this street</span></div>
-</div>
-</div>
+<section class="band"><div class="wrap">
+<p class="kick">How it works</p>
+<h2 class="sec">Pick a street. Read the answer. Get a nudge.</h2>
+<div class="steps">
 
 <div class="step">
-<div class="tx rv"><h2><span class="pre">Circling the block again?</span>See which streets have room, before you get there.</h2>
+<div><h3><span class="pre">Circling the block again?</span>See which streets have room, before you get there.</h3>
 <p>Roughly how many spots are free on each street, and when more free up. From council sensors and drivers who log their stay.</p>
 <p class="lead"><span>~12 free on Collins St.</span></p></div>
-<div class="ph real rv"><div class="sb" style="--bg:#E7E6DD;--fg:#1B1C1E" aria-hidden="true"><b>21:45</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-map.webp" width="560" height="1140" alt="Thesi map zoomed in on Collins St: about 12 free on Collins St and about 2 free on Little Collins St, with green kerbs on nearby streets." loading="lazy"></div>
+<div class="crop"><div class="ph real"><div class="sb" style="--bg:#E7E6DD;--fg:#1B1C1E" aria-hidden="true"><b>21:45</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-map.webp" width="560" height="1140" alt="Thesi map zoomed in on Collins St: about 12 free on Collins St and about 2 free on Little Collins St, with green kerbs on nearby streets." loading="lazy"></div></div>
 </div>
 
 <div class="step">
-<div class="tx rv"><h2><span class="pre">2P, meter, clearway, permit zone?</span>Four signs on one pole. One clear answer.</h2>
+<div><h3><span class="pre">Meter, clearway, loading zone?</span>Every sign on the pole. One clear answer.</h3>
 <p>Tap a street. Time limits, meters, loading zones and public holidays, worked out for the time you arrive.</p>
 <p class="lead"><span>Loading zone starts Wed 7am. Move before you get towed.</span></p></div>
-<div class="ph real rv"><div class="sb" style="--bg:#E7E6DD;--fg:#1B1C1E" aria-hidden="true"><b>21:47</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-spot.webp" width="560" height="1140" alt="Thesi spot screen for Collins St between Russell St and Swanston St: pay to park until Wed 7am, when the loading zone starts, about 4 free here, $4.20/h meter, with Directions and Log my park." loading="lazy"></div>
+<div class="crop"><div class="ph real"><div class="sb" style="--bg:#E7E6DD;--fg:#1B1C1E" aria-hidden="true"><b>21:47</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-spot.webp" width="560" height="1140" alt="Thesi spot screen for Collins St between Russell St and Swanston St: pay to park until Wed 7am, when the loading zone starts, about 4 free here, $4.20/h meter, with Directions and Log my park." loading="lazy"></div></div>
 </div>
 
 <div class="step">
-<div class="tx rv"><h2><span class="pre">Lunch ran long?</span>A nudge before your time runs out.</h2>
+<div><h3><span class="pre">Lunch ran long?</span>A nudge before your time runs out.</h3>
 <p>Log your stay in one step. Thesi reminds you before your time is up, so you can move your car or log more time.</p>
 <p class="lead"><span>Still parked? Your stay ends at 10:17pm.</span></p></div>
-<div class="ph real rv" role="group" aria-label="Thesi Parked screen for Collins St with a 'Still parked?' notification: your stay ends at 10:17pm, with Add 30 min and I've left buttons."><div class="sb" style="--bg:#F3F1EB;--fg:#1B1C1E" aria-hidden="true"><b>21:49</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-parked.webp" width="560" height="1140" alt="Thesi Parked screen: Collins St, 29 min until 10:17pm, with a reminder 30 mins before." loading="lazy"><img class="nt" src="/img/light-notif.webp" width="1004" height="408" alt="Notification: Still parked? Collins Street between Russell Street and Swanston Street: your stay ends at 10:17pm. Add 30 min or I've left." loading="lazy"></div>
+<div class="crop"><div class="ph real" role="group" aria-label="Thesi Parked screen for Collins St with a 'Still parked?' notification: your stay ends at 10:17pm, with Add 30 min and I've left buttons."><div class="sb" style="--bg:#F3F1EB;--fg:#1B1C1E" aria-hidden="true"><b>21:49</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-parked.webp" width="560" height="1140" alt="Thesi Parked screen: Collins St, 29 min until 10:17pm, with a reminder 30 mins before." loading="lazy"><img class="nt" src="/img/light-notif.webp" width="1004" height="408" alt="Notification: Still parked? Your stay ends at 10:17pm. Add 30 min or I've left." loading="lazy"></div></div>
 </div>
 
-</div></section>
+</div></div></section>
 
-<p class="cap wrap">The map, spot, parked and reminder screens are real app screenshots. The sign-to-answer card at the top of the page is an illustration.</p>
-
-<section class="founder"><div class="wrap"><div class="plate rv">
+<section class="founder"><div class="wrap">
+<div class="fgrid">
+<div class="plate">
 <h2>Join the beta, get in early.</h2>
 <p>Thesi is in closed testing on Google Play. Testers who join now get:</p>
 <ul class="perks"><li>Ad-free for life</li><li>Your name or handle in the app credits, if you want it</li><li>First access to new features and new cities</li></ul>
 <a class="gp" data-cta href="https://play.google.com/apps/testing/com.thesi.app"><img src="/img/google-play-badge.png" width="564" height="168" alt="Get it on Google Play"></a>
-</div></div></section>
+</div>
+<div class="fcard"><img class="flogo" src="/img/logo.svg" width="120" height="120" alt="" loading="lazy"><p>Park without watching the clock.</p></div>
+</div>
+</div></section>
+<p class="cap wrap">Every screen on this page is a real app screenshot. Counts are estimates.</p>
 </main>
 <footer><div class="wrap">
 <img class="lg" src="/img/logo.svg" width="32" height="32" alt="Thesi">
@@ -191,8 +196,6 @@ h1{font-size:60px}.sub{font-size:20px}.cta{margin-top:28px}
 <p>Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0), Brisbane City Council data (CC BY 4.0) and OpenStreetMap data (© OpenStreetMap contributors, ODbL). Rules change: always check the sign.</p>
 </div></footer>
 <script>
-(function(){var r=document.querySelectorAll(".rv");if(!("IntersectionObserver"in window)){r.forEach(function(e){e.classList.add("in")});return}
-var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");o.unobserve(e.target)}})},{threshold:.25});r.forEach(function(e){o.observe(e)})})();
 // ponytail: Hobby plan has no custom events, so a beta click is logged as a virtual pageview /click/join-beta. Swap to va("event") on Pro.
 window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
 document.querySelectorAll("[data-cta]").forEach(function(a){a.addEventListener("click",function(){window.va("pageview",{path:"/click/join-beta",route:"/click/join-beta"})})});
