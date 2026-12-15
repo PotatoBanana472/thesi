@@ -103,5 +103,5 @@ Limits: no credit toward the 12-testers/14-days rule, and Play Protect may warn.
 ## Backend/security reminders before strangers use it
 
 - The publishable key and URL ship in the app by design; data protection is Row Level Security and the RPCs in `supabase/migrations/`. Never put the service role key in an EAS env var for the app build.
-- Test data in production (test user, spot 666) should be deleted before inviting anyone.
+- Test data in production (test user, spot 666): removed 15 Dec 2026.
 - Sign-in on Android is email code/link (Apple sign-in is iOS only). Supabase default SMTP is heavily rate limited; with 15-20 testers consider custom SMTP first.

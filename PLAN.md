@@ -52,7 +52,7 @@ From a codebase + web pass. Order = do in this order. S/M/L = effort.
 2. ~~**Meter rate**~~ Checked 15 Dec: CoM kerbside fees page lists $7.30 peak / $4.20 off-peak; app (`comRate`) and the meter reel match. Recheck each July (new budget year).
 3. ~~**Holidays**~~ 15 Dec: Vic has no Christmas Eve holiday (part-day is QLD only, left out: a missing holiday only makes answers stricter). A test now fails 60 days before either list runs out (late Oct 2027): add 2028 then.
 4. **Stale data**: schedule `import:com` weekly (see Fix) and show "council data from <date>" when > 14 days old. CoM warns its bay datasets may be disrupted. M
-5. ~~**Delete test spot 666**~~ Checked 15 Dec: already gone (prod has 0 driver-made spots; no label matches 666). Test user from docs/beta.md not checked yet.
+5. ~~**Delete test spot 666**~~ Checked 15 Dec: already gone (prod has 0 driver-made spots; no label matches 666). Test user (+ticked alias) deleted 15 Dec; only the owner account remains.
 
 ### B. Cheap wins (Melbourne)
 6. **Clearway tow alert while parked**: "Clearway starts in 15 min, you'll be towed." Engine already knows clearways (`TOWED`). All clearways within 20 km of the CBD are tow-away. #2 in research/driver-needs.md. S
