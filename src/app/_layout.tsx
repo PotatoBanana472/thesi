@@ -1,3 +1,4 @@
+import '../devClock.ts'; // dev-only fake clock, must run first
 import { useEffect, useState } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
