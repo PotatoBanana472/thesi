@@ -375,7 +375,7 @@ export default function MapScreen() {
                 onFocus={() => setTyped('')}
                 onChangeText={(v) => setTyped(typedTime(v))}
                 onEndEditing={() => { const d = typed && nextAt(typed, now); if (d) setArrive(d); setTyped(null); }}
-                placeholder="HH:MM"
+                placeholder={formatUntil(now, now)}
                 placeholderTextColor={colors.textMuted}
                 keyboardType="number-pad"
                 maxLength={typed === null ? undefined : 5}
