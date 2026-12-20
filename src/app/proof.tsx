@@ -16,9 +16,9 @@ export default function ProofScreen() {
       <FlatList
         data={log}
         keyExtractor={(p) => p.at}
-        contentContainerStyle={{ padding: space(2), gap: space(1.5) }}
-        ListHeaderComponent={<T size="sm" color={colors.textMuted}>Each park you log is kept here, on this phone only, with what Thesi said at the time. Add a photo of the sign to back it up if you get a fine.</T>}
-        ListEmptyComponent={<T color={colors.textMuted} style={{ marginTop: space(2) }}>Nothing yet. Tap Log my park on a spot and it shows up here.</T>}
+        contentContainerStyle={{ paddingVertical: space(2), gap: space(1.5) }}
+        ListHeaderComponent={<T size="sm" color={colors.textMuted} style={{ marginHorizontal: space(2) }}>Each park you log is kept here, on this phone only, with what Thesi said at the time. Add a photo of the sign to back it up if you get a fine.</T>}
+        ListEmptyComponent={<T color={colors.textMuted} style={{ margin: space(2) }}>Nothing yet. Tap Log my park on a spot and it shows up here.</T>}
         renderItem={({ item }) => <Entry p={item} />}
       />
     </View>
@@ -40,7 +40,7 @@ function Entry({ p }: { p: Proof }) {
       <View style={s.row}>
         <Button small kind="secondary" label={p.photo ? 'Retake sign photo' : 'Add sign photo'} onPress={photo} />
         <Button small kind="secondary" label="Share" onPress={() => Share.share({ message: proofText(p) })} />
-        <Button small kind="secondary" label="Delete" onPress={() => Alert.alert('Delete this record?', undefined, [
+        <Button small kind="quiet" label="Delete" onPress={() => Alert.alert('Delete this record?', undefined, [
           { text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => deleteProof(p.at) }])} />
       </View>
     </Card>

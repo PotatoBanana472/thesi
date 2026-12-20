@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import type { SpotCard } from '../queries.ts';
 import { duration, evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
 import { freeState } from '../free.ts';
-import { colors, PAINT, family, font, leading, radius, rule, space, tracking } from '../theme.ts';
+import { colors, PAINT, family, font, leading, radius, rule, space, tracking, type } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
 import { usePresence, useReducedMotion } from '../hooks/motion.ts';
@@ -33,8 +33,9 @@ export function Appear({ show, presence, y = 0, scale = 1, inMs, outMs, style, c
 // ---------- text ----------
 
 type TProps = {
+  type?: keyof typeof type; // the type scale: display, title, body, label, caption. Sets size and weight; `size`/`bold`/`heavy` still override
   size?: keyof typeof font;
-  bold?: boolean;
+  bold?: boolean; // label weight (SemiBold) at sm/md, Bold from lg up
   heavy?: boolean; // counts, countdowns and button labels; headlines use bold
   mono?: boolean; // Overpass Mono: clock times and durations
   color?: string;
@@ -45,15 +46,20 @@ type TProps = {
   children: ReactNode;
 };
 
-/** The only text component: the font scale, 3 weights plus mono, tabular digits. */
-export function T({ size = 'md', bold, heavy, mono, color = colors.text, numberOfLines, maxScale, fit, style, children }: TProps) {
+/** The only text component: the type scale (display/title/body/label/caption), 4 weights plus mono, tabular digits. */
+export function T({ type: kind, size: sizeProp, bold: boldProp, heavy: heavyProp, mono, color = colors.text, numberOfLines, maxScale, fit, style, children }: TProps) {
+  const preset = kind ? type[kind] : null;
+  const size = sizeProp ?? preset?.size ?? 'md';
+  const heavy = heavyProp ?? preset?.weight === 'heavy';
+  const bold = boldProp ?? (preset?.weight === 'bold' || preset?.weight === 'semibold');
+  const weight = mono ? 'mono' : heavy ? 'heavy' : bold ? (font[size] >= font.lg ? 'bold' : 'semibold') : 'regular';
   return (
     <Text
       numberOfLines={numberOfLines}
       maxFontSizeMultiplier={maxScale}
       adjustsFontSizeToFit={fit}
       minimumFontScale={fit ? 0.7 : undefined}
-      style={[{ fontSize: font[size], lineHeight: Math.round(font[size] * leading[size]), letterSpacing: tracking[size], fontFamily: family[mono ? 'mono' : heavy ? 'heavy' : bold ? 'bold' : 'regular'], color, fontVariant: ['tabular-nums'] }, style]}
+      style={[{ fontSize: font[size], lineHeight: Math.round(font[size] * leading[size]), letterSpacing: tracking[size], fontFamily: family[weight], color, fontVariant: ['tabular-nums'] }, style]}
     >
       {children}
     </Text>
@@ -69,7 +75,7 @@ type ButtonProps = {
   label: string;
   icon?: ReactNode; // drawn left of the label, e.g. a provider logo
   onPress: () => void;
-  kind?: 'primary' | 'secondary';
+  kind?: 'primary' | 'secondary' | 'quiet'; // primary = filled; secondary = outlined; quiet = text only, for the third action beside them
   small?: boolean; // 44 dp, for secondary actions inside a card; full-size 56 dp is for the screen's main action
   loading?: boolean;
   disabled?: boolean;
@@ -91,7 +97,7 @@ export function Button({ label, icon, onPress, kind = 'primary', small, loading,
       style={({ pressed }) => [
         s.button,
         small && s.small,
-        primary ? s.primary : s.secondary,
+        primary ? s.primary : kind === 'quiet' ? s.quiet : s.secondary,
         brand && { backgroundColor: brand.bg, borderColor: brand.bg },
         { opacity: disabled ? 0.4 : 1 },
         pressedStyle(pressed),
@@ -102,7 +108,7 @@ export function Button({ label, icon, onPress, kind = 'primary', small, loading,
         ? <ActivityIndicator color={ink} />
         : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5), flexShrink: 1 }}>
             {icon}
-            <T heavy color={ink} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</T>
+            <T heavy={primary} type={primary ? undefined : 'label'} color={ink} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</T>
           </View>}
     </Pressable>
   );
@@ -321,17 +327,33 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-/** Pill toggle for votes and choices. */
-/** 40 dp visual, hitSlop keeps the 44 dp target. `floating`: lighter chip that sits on the map. */
+/** Filter/choice tile (radius 10, not a pill). On = filled + check, so state never rests on fill alone. 40 dp visual, hitSlop keeps the 44 dp target. `floating`: lighter chip that sits on the map. */
 export function Chip({ label, icon, selected, outline, onPress, color = colors.text, floating, style }: { label: string; icon?: keyof typeof ICONS; selected?: boolean; /** selected = text-coloured edge + check, not filled (form choices beside a primary button) */ outline?: boolean; onPress: () => void; color?: string; floating?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={() => { haptic.select(); onPress(); }}
       hitSlop={4}
       style={({ pressed }) => [s.chip, floating && [shared.edge, s.floating],
         selected && (outline ? { borderColor: colors.text } : { backgroundColor: colors.action, borderColor: colors.action }), pressedStyle(pressed), style]}>
-      {outline && selected ? <SymbolView name={ICONS.check} size={18} tintColor={colors.text} /> : icon && <SymbolView name={ICONS[icon]} size={18} tintColor={selected && !outline ? colors.onAction : color} />}
-      <T size="sm" bold color={selected && !outline ? colors.onAction : color}>{label}</T>
+      {selected ? <SymbolView name={ICONS.check} size={18} tintColor={outline ? colors.text : colors.onAction} /> : icon && <SymbolView name={ICONS[icon]} size={18} tintColor={selected && !outline ? colors.onAction : color} />}
+      <T type="label" color={selected && !outline ? colors.onAction : color}>{label}</T>
     </Pressable>
+  );
+}
+
+/** One-of-many choice that reads as a single connected bar, unlike the separate toggle tiles that toggle filters. */
+export function Segmented<V extends string | number | null>({ options, value, onChange }: { options: { value: V; label: string }[]; value: V; onChange: (v: V) => void }) {
+  return (
+    <View accessibilityRole="radiogroup" style={s.segs}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }}
+            onPress={() => { haptic.select(); onChange(o.value); }} style={({ pressed }) => [s.seg, on && { backgroundColor: colors.action }, pressedStyle(pressed)]}>
+            <T type="label" color={on ? colors.onAction : colors.text} style={{ textAlign: 'center' }}>{o.label}</T>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -396,7 +418,9 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1) },
   card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: rule, borderColor: colors.line, gap: space(1) },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: rule, borderBottomColor: colors.line },
-  chip: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip, borderWidth: rule, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', gap: space(0.75), alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', gap: space(0.75), alignItems: 'center', justifyContent: 'center' },
+  segs: { flexDirection: 'row', backgroundColor: colors.sunken, borderWidth: 1, borderColor: colors.line, borderRadius: radius.control - 4, padding: 3, gap: 2 },
+  seg: { flex: 1, minHeight: 44, borderRadius: radius.control - 7, alignItems: 'center', justifyContent: 'center' },
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge, borderRadius: radius.chip },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   payGlyphs: { flexDirection: 'row', gap: space(0.5), minWidth: 28 },
@@ -405,7 +429,8 @@ const s = StyleSheet.create({
   button: { minHeight: 56, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   small: { minHeight: 44 },
   primary: { backgroundColor: colors.action },
-  secondary: { backgroundColor: 'transparent', borderWidth: rule, borderColor: colors.text },
+  secondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
+  quiet: { backgroundColor: 'transparent' },
   plate: { width: 40, height: 48, borderWidth: 2, borderRadius: radius.plate, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 28, height: 28, borderRadius: radius.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   slash: { position: 'absolute', width: 3, height: 32, transform: [{ rotate: '45deg' }] },

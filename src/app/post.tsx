@@ -217,7 +217,7 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   movePin: {
-    position: 'absolute', bottom: space(1), right: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.button,
+    position: 'absolute', bottom: space(1), right: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.chip,
     backgroundColor: colors.surface, justifyContent: 'center',
   },
   note: { position: 'absolute', top: 0, left: 0, right: 0, padding: space(1), backgroundColor: colors.surface },

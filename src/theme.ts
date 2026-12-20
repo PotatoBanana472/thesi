@@ -143,11 +143,18 @@ export const leading = { sm: 1.35, md: 1.3, lg: 1.2, xl: 1.15, xxl: 1.1, count: 
 export const tracking = { sm: 0.1, md: 0, lg: -0.2, xl: -0.4, xxl: -0.8, count: -2.5 } as const;
 // Public Sans (civic, neutral, very legible) for UI; Overpass Mono for clock times and counts only. Loaded in _layout.tsx.
 // One family per weight: Android ignores fontWeight on custom fonts. Medium is the lightest: thin text washes out in sunlight.
-export const family = { regular: 'PublicSans_500Medium', bold: 'PublicSans_700Bold', heavy: 'PublicSans_800ExtraBold', mono: 'OverpassMono_600SemiBold' } as const;
+export const family = { regular: 'PublicSans_500Medium', semibold: 'PublicSans_600SemiBold', bold: 'PublicSans_700Bold', heavy: 'PublicSans_800ExtraBold', mono: 'OverpassMono_600SemiBold' } as const;
+// Type scale (T's `type` prop): display = the hero time/count (ExtraBold); title = sheet and screen titles (Bold); body = reading text (Medium);
+// label = controls, chips, field names (SemiBold, the lightest "emphasis"); caption = metadata (Medium, muted). Bold/heavy stay for the hero and primary actions.
+export const type = {
+  display: { size: 'xxl', weight: 'heavy' }, title: { size: 'lg', weight: 'bold' }, body: { size: 'md', weight: 'regular' },
+  label: { size: 'sm', weight: 'semibold' }, caption: { size: 'sm', weight: 'regular' },
+} as const;
 export const space = (n: number) => n * 8;
-// Soft everywhere (2026-12-12, user: "too sharp"), Material 3 / iOS 26 scale: buttons, chips and the search bar are pills,
-// cards 20, sheet tops 28. Plates (sign glyphs) keep a small radius like a real pressed-metal sign.
-export const radius = { plate: 6, thumb: 8, chip: 999, control: 16, button: 999, card: 20, sheet: 28, pill: 999 } as const;
+// Soft everywhere (2026-12-12, user: "too sharp"), but shape = kind (2026-12-20, user: "everything is a pill"):
+// buttons and filter tiles 10 (modest, squarer than a pill), segmented bar 12 around 9 segments, cards 20, sheet tops 28.
+// Only the search bar and round FABs/avatar stay pills. Plates (sign glyphs) keep a small radius like a real pressed-metal sign.
+export const radius = { plate: 6, thumb: 8, chip: 10, control: 16, button: 10, card: 20, sheet: 28, pill: 999 } as const;
 export const rule = 2; // painted line width
 
 /** Paint for a free tone (src/free.ts). Map plates are asphalt in both themes, so `ink` is the tone as text on asphalt;

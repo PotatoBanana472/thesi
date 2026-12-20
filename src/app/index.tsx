@@ -17,7 +17,7 @@ import { compareStay, freeState, longEnough, type Free, type Tone } from '../fre
 import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, paint, PAINT, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
-import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, shared, SpotRow, StateView, T } from '../ui/index.tsx';
+import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, Segmented, shared, SpotRow, StateView, T } from '../ui/index.tsx';
 import { SymbolView } from 'expo-symbols';
 import 'expo-sqlite/localStorage/install';
 import { allowFor, usePermits } from '../permits.ts';
@@ -366,7 +366,7 @@ export default function MapScreen() {
         {searchFocused && <Suggestions items={suggestions} onPick={pick} />}
         {/* Grows out of the filter button (top right); exits faster than it enters. */}
         <Appear show={panelShown} presence={panel} scale={0.97} y={-4} style={[shared.edge, s.panel, { transformOrigin: 'top right' }]}>
-            <T size="sm" bold>Arriving</T>
+            <T size="sm" color={colors.textMuted}>Arriving</T>
             <View style={s.needs}>
               <Chip label="Now" selected={arrive === null} onPress={() => setArrive(null)} color={arrive === null ? colors.accentInk : colors.text} />
               <IconButton icon="minus" label="15 minutes earlier" color={arrive ? colors.text : colors.textMuted} onPress={() => setArrive(stepArrival(arrive, now, -1))} />
@@ -385,14 +385,9 @@ export default function MapScreen() {
               />
               <IconButton icon="plus" label="15 minutes later" onPress={() => setArrive(stepArrival(arrive, now, 1))} />
             </View>
-            <T size="sm" bold>How long do you need?</T>
-            <View style={s.needs}>
-              <Chip label="Any" selected={need === null} onPress={() => setNeed(null)} color={need === null ? colors.accentInk : colors.text} />
-              {NEEDS.map((n) => (
-                <Chip key={n.min} label={n.label} selected={need === n.min} onPress={() => setNeed(n.min)} color={need === n.min ? colors.accentInk : colors.text} />
-              ))}
-            </View>
-            <T size="sm" bold>Show only</T>
+            <T size="sm" color={colors.textMuted} style={s.sect}>How long do you need?</T>
+            <Segmented value={need} onChange={setNeed} options={[{ value: null, label: 'Any time' }, ...NEEDS.map((n) => ({ value: n.min as number | null, label: n.label }))]} />
+            <T size="sm" color={colors.textMuted} style={s.sect}>Show only</T>
             {/* Two even columns: the toggles fill the panel's width instead of a ragged wrap. */}
             <View style={s.needs}>
               <Chip label="Free spaces" selected={freeOnly} onPress={() => setFreeOnly((f) => !f)} color={freeOnly ? colors.accentInk : colors.text} style={s.half} />
@@ -403,13 +398,13 @@ export default function MapScreen() {
               <Chip label="Free after 10pm" selected={late} onPress={() => { setNoMeter(!late); setArrive(late ? null : lateAt); }} color={late ? colors.accentInk : colors.text} style={s.half} />
               <Chip label="Car parks" selected={carParks} onPress={() => setCarParks((f) => !f)} color={carParks ? colors.accentInk : colors.text} style={s.half} />
             </View>
-            <Button label="Go to nearest free spaces" kind="secondary" onPress={goNearestFree} />
+            <Button small label="Go to nearest free spaces" kind="secondary" onPress={goNearestFree} style={s.sect} />
             <View style={s.panelFoot}>
               <Pressable accessibilityRole="button" hitSlop={8} style={s.link}
                 onPress={() => { setFilterOpen(false); setSelected(null); setLegendSeen(false); }}>
                 <T size="sm" bold color={colors.accentInk}>What the colours mean</T>
               </Pressable>
-              <Button label="Done" kind="secondary" onPress={() => setFilterOpen(false)} style={{ paddingHorizontal: space(3) }} />
+              <Button small label="Done" onPress={() => setFilterOpen(false)} style={{ paddingHorizontal: space(4) }} />
             </View>
         </Appear>
         {/* Fades while the map moves so the pins underneath stay readable. */}
@@ -577,6 +572,7 @@ const s = StyleSheet.create({
   input: { flex: 1, fontSize: font.md, fontFamily: family.regular, color: colors.text, paddingVertical: space(1.5) },
   needs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1), alignItems: 'center' },
   time: { flex: 1, textAlign: 'center', fontFamily: family.bold, borderBottomWidth: 1, borderColor: colors.border },
+  sect: { marginTop: space(0.5) },
   half: { flexBasis: '45%', flexGrow: 1, alignItems: 'center' },
   panelFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
   fading: { gap: space(1), alignItems: 'flex-start' },

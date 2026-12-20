@@ -157,13 +157,13 @@ Single source: `PAINT` and the `dark`/`light` objects in `src/theme.ts`. Values 
 
 ## Typography
 
-**Family:** Overpass, one family file per weight (Android ignores `fontWeight` on custom fonts). Roles map to weights: regular = 600 SemiBold, bold = 800 ExtraBold, heavy = 900 Black. **Overpass Mono 600** is for times and counts only (stay end "14:00", the count-bar key).
+**Family (code is authoritative):** Public Sans, one family file per weight (Android ignores `fontWeight` on custom fonts): Medium 500 (regular), SemiBold 600, Bold 700, ExtraBold 800 (heavy). Medium is the lightest: thin text washes out in sunlight. **Overpass Mono 600** is for times and counts only. Public Sans stays: civic and neutral like road signage, very legible, and it gives four usable weights. (The Overpass tokens in the front matter predate the 2026-12-12 change and are stale.)
 
-Ramp (`font`, `leading`, `tracking`): 84 count / 44 display / 28 headline / 20 title / 16 body / 13 label. Leading tightens and tracking goes negative as size grows; small text gets a little air. Digits are tabular.
+Type scale (`type` in `src/theme.ts`, applied by `T type=...`): **display** 44 ExtraBold (hero time; the 84 count is the same role) / **title** 20 Bold / **body** 16 Medium / **label** 13 SemiBold (controls, chips, field names; `bold` on `T` resolves to this at 13 and 16, Bold from 20 up) / **caption** 13 Medium, muted. Bold and heavy are reserved for the hero and primary actions. Leading tightens and tracking goes negative as size grows. Digits are tabular.
 
 ### Named Rules
 **The Count Is the Page.** On the spot sheet the free count is 84 px Black in tone ink, with "free" in 20 px beside it. Nothing else on the sheet competes.
-**No Lighter Than 600.** There is no 400 weight in the system.
+**No Lighter Than Medium.** Thin text washes out in sunlight; body is Medium, emphasis is SemiBold, not Bold.
 **Mono for Clock and Count Only.** Do not use mono for prose or labels.
 
 ## Elevation
@@ -172,8 +172,8 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, 
 
 ## Components
 
-- **Button** (`Button`): 56 dp, 8 dp corners. Primary = `action` fill (white dark / ink light), `on-action` heavy label. Secondary = transparent with a 2 dp `text`-coloured outline. Pressed state via shared `pressedStyle`; disabled is 0.4 opacity.
-- **Chip** (`Chip`): 48 dp, 4 dp corners, 2 dp `border` outline on surface. **Selected = `action` fill and edge with `on-action` text.** Exception: chips used as form choices next to a primary button (Report reasons) use `outline`: selected = `text`-coloured edge and a check, so the primary button is the only filled control. A `floating` chip sits on the map: 40 dp ink fill with a white painted edge, 44 dp hit target via `hitSlop`.
+- **Shape = kind** (`radius` in `src/theme.ts`): **Primary** `Button`: 56 dp, radius 10, solid `action` fill, heavy label. **Secondary** `Button kind="secondary"`: same shape, 1 dp `border` outline, label weight. **Quiet** `Button kind="quiet"` or a text link (Report, Delete): text only, 44 dp target. **Filter/choice tile** `Chip`: 40 dp, radius 10, 1 dp outline; on = filled plus a check icon, so state never rests on fill alone. **Segmented** `Segmented`: connected bar, radius 12 around 9 segments, selected = filled. Only the search bar, FABs, avatar and map status pills are pills. Pressed state via shared `pressedStyle`; disabled is 0.4 opacity.
+- **Chip** details: **Selected = `action` fill and edge with `on-action` text, plus a check.** Chips used as form choices next to a primary button (Report reasons, the permit toggle) use `outline`: selected = `text`-coloured edge and a check, so the primary button is the only filled control. A `floating` chip sits on the map: 40 dp ink fill with a white painted edge, 44 dp hit target via `hitSlop`.
 - **Card / list row**: surface fill, 2 dp `line` border or bottom rule, 12 dp corners on cards.
 - **Search slab and map chrome**: `float` (ink in dark, white in light) fill with a `float-edge` painted outline.
 - **Sign glyph** (`SignGlyph`): 40x48 plate, 2 dp edge, "P" or the stay length; prohibitions are a ring with a 45-degree slash. The glyph mirrors a physical sign, so its text does not scale.
@@ -187,7 +187,7 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (asphalt, 
 ## Do's and Don'ts
 
 **Do**
-- Use the radius tokens in `src/theme.ts`: plates 0, chrome 4/8/12/16, `pill` for genuinely round things (user dot, stay ring) and capsule status pills on the map (the Parked pill).
+- Use the radius tokens in `src/theme.ts`: plate 6, thumb 8, button and chip 10, control 16, card 20, sheet 28; `pill` only for the search bar, FABs, user dot, stay ring and map status pills (the Parked pill).
 - On the spot sheet, the tone (free green, soon yellow, no red) paints a 4 dp stripe on the sheet's top edge and tints the count block.
 - Show counts as "~N" and say they come from logged stays.
 - Check text contrast on the actual fill, light and dark.

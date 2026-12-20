@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { PublicSans_500Medium } from '@expo-google-fonts/public-sans/500Medium';
+import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBold';
 import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
 import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
 import { OverpassMono_600SemiBold } from '@expo-google-fonts/overpass-mono/600SemiBold';
@@ -36,7 +37,7 @@ export default function RootLayout() {
   useNotificationTaps();
   useAuthLink();
   // Keys must match theme.ts `family`. On a load error, render anyway with the system font.
-  const [loaded, fontError] = useFonts({ PublicSans_500Medium, PublicSans_700Bold, PublicSans_800ExtraBold, OverpassMono_600SemiBold });
+  const [loaded, fontError] = useFonts({ PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold, OverpassMono_600SemiBold });
   const ready = loaded || !!fontError;
   useEffect(() => { if (ready) SplashScreen.hide(); }, [ready]);
   if (!ready) return null;

@@ -79,7 +79,7 @@ export default function SpotScreen() {
         <RulesCard spot={sp} v={v} now={now} photo={photo} onPhoto={() => setPhotoOpen(true)} vote={vote} onVote={(k) => { if (requireAuth('fix')) castVote.mutate(k); }}>
           {sp.rules.some((r) => r.type === 'metered') && <PriceCard spot={sp} now={now} />}
           {sp.rules.some((r) => r.type === 'permit') && (
-            <Chip outline icon="check" label="My resident permit covers this spot" selected={myPermit} onPress={() => setPermit(sp.id, !myPermit)} />
+            <Chip outline label="My resident permit covers this spot" selected={myPermit} onPress={() => setPermit(sp.id, !myPermit)} />
           )}
         </RulesCard>
         <Card>
@@ -152,9 +152,9 @@ function RulesCard({ spot: sp, v, now, photo, onPhoto, vote, onVote, children }:
             <Chip label={`Still right • ${sp.accurate}`} selected={vote === 'accurate'} onPress={() => onVote('accurate')} />
             <Chip label={`Outdated • ${sp.outdated}`} selected={vote === 'outdated'} onPress={() => onVote('outdated')} />
             <View style={{ flex: 1 }} />
-            <Pressable accessibilityRole="link" hitSlop={12}
+            <Pressable accessibilityRole="link" hitSlop={12} style={s.linkBtn}
               onPress={() => { if (requireAuth('fix')) router.push({ pathname: '/report', params: { spotId: String(sp.id), poster: sp.official || sp.mine ? undefined : '1' } }); }}>
-              <T size="sm" color={colors.textMuted}>Report</T>
+              <T type="label" color={colors.textMuted}>Report</T>
             </Pressable>
             {sp.mine && <DeleteLink id={sp.id} />}
           </View>
@@ -176,8 +176,8 @@ function DeleteLink({ id }: { id: number }) {
     }) },
   ]);
   return (
-    <Pressable accessibilityRole="button" hitSlop={12} onPress={confirm} disabled={del.isPending}>
-      <T size="sm" color={colors.textMuted}>{del.isPending ? 'Deleting…' : 'Delete'}</T>
+    <Pressable accessibilityRole="button" hitSlop={12} style={s.linkBtn} onPress={confirm} disabled={del.isPending}>
+      <T type="label" color={colors.signNo}>{del.isPending ? 'Deleting…' : 'Delete'}</T>
     </Pressable>
   );
 }
@@ -288,6 +288,7 @@ const s = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   votes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) },
+  linkBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(0.5) },
   nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
   fullRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) },
   full: { flex: 1, backgroundColor: colors.shadow },
