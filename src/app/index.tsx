@@ -511,7 +511,8 @@ function Suggestions({ items, onPick }: { items: Suggestion[]; onPick: (p: Sugge
 const LEGEND_KEY = 'legendSeen';
 const LEGEND: { tone: Tone; sample: string; text: string }[] = [
   { tone: 'free', sample: '~3 FREE', text: 'Spaces free now' },
-  { tone: 'soon', sample: 'FREE 14:30', text: 'Full, a stay ends soon' },
+  // getter: follows the 12/24h clock setting, which can change after import
+  { tone: 'soon', get sample() { const d = new Date(2000, 0, 1, 14, 30); return `FREE ${formatUntil(d, d).toUpperCase()}`; }, text: 'Full, a stay ends soon' },
   { tone: 'soon', sample: 'ONLY 1h', text: 'Free, but shorter than you need' },
   { tone: 'full', sample: 'FULL', text: 'Full for now' },
   { tone: 'no', sample: 'NO STOPPING', text: "Can't park now" },
@@ -531,7 +532,7 @@ function Legend({ onDismiss, compact }: { onDismiss?: () => void; compact?: bool
   );
   return (
     <Card>
-      <T bold>Roughly how many spaces are free, from stays drivers log</T>
+      <T bold>Roughly how many spaces are free, from council sensors and drivers</T>
       {LEGEND.map((l) => (
         <View key={l.text} style={s.legendRow}>
           <View style={[s.swatch, { borderColor: paint(l.tone).fill }]}>
