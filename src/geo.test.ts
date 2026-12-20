@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, matchPlaces, splitLabel, walkMin } from './geo.ts'
+import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, matchPlaces, splitLabel, stretch, walkMin } from './geo.ts'
 
 test('matchPlaces: word-start match, nearest first, 2+ chars', () => {
   const p = [
@@ -54,4 +54,17 @@ test('bboxOf: covers the view, and a small pan or pinch keeps the same (cached) 
   assert.ok(b.minLat <= -37.805 && b.maxLat >= -37.795 && b.minLng <= 144.955 && b.maxLng >= 144.965)
   assert.ok(b.maxLat - b.minLat < 0.03) // at most view + a cell each side
   assert.deepEqual(bboxOf({ lat: -37.8001, lng: 144.9601 }, 0.0105, 0.0105), b)
+})
+
+test('stretch: line, midpoint, bays at ~6 m a car, 5 to 300 m allowed', () => {
+  const a = { lat: -37.8, lng: 144.96 }, b = { lat: -37.8, lng: 144.9606 } // ~53 m east
+  const s = stretch(a, b)
+  assert.deepEqual(s.kerb, [[[-37.8, 144.96], [-37.8, 144.9606]]])
+  assert.ok(Math.abs(s.mid.lng - 144.9603) < 1e-9 && s.mid.lat === -37.8)
+  assert.equal(s.bays, 9)
+  assert.equal(s.ok, true)
+  assert.equal(stretch(a, a).ok, false)
+  const far = stretch(a, { lat: -37.8, lng: 144.97 }) // ~880 m
+  assert.equal(far.bays, 50)
+  assert.equal(far.ok, false)
 })

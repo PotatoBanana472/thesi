@@ -274,10 +274,11 @@ export function useCreateSpot() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (v: { label: string; lat: number; lng: number; approxBays: number; signPhotoPath: string | null; rules: Rule[]; kind: SpotKind;
-      cents?: number | null; app?: string }) => {
+      cents?: number | null; app?: string; kerb?: [number, number][][] | null }) => {
       const id = must(await supabase.rpc('create_spot', {
         p_label: v.label, p_lat: v.lat, p_lng: v.lng, p_approx_bays: v.approxBays,
         p_sign_photo_path: v.signPhotoPath, p_rules: v.rules, p_kind: v.kind,
+        ...(v.kerb && { p_kerb: v.kerb }), // only with a line: the server before 0021 has no p_kerb
       })) as number;
       // Meter price/app ride on report_price (0012). The spot already exists, so a failure here only loses the price: don't fail the post.
       if (v.cents != null || v.app) {

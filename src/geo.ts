@@ -20,6 +20,19 @@ export function distanceM(a: LatLng, b: LatLng): number {
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h))
 }
 
+/** A posted kerb stretch from two taps: the line in spots.kerb shape, its midpoint (the spot's point), length, and
+ *  a bays guess at ~6 m a car (as import-bne), 1 to 50. The server allows 5 to 300 m (migration 0021). */
+export function stretch(a: LatLng, b: LatLng) {
+  const metres = distanceM(a, b)
+  return {
+    kerb: [[[a.lat, a.lng], [b.lat, b.lng]]] as [number, number][][],
+    mid: { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 },
+    metres,
+    ok: metres >= 5 && metres <= 300,
+    bays: Math.max(1, Math.min(50, Math.round(metres / 6))),
+  }
+}
+
 /** "180 m", "1.4 km" */
 export const distanceLabel = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : m < 10_000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 1000)} km`)
 
