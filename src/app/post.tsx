@@ -8,7 +8,7 @@ import { errorText, takePhoto, uploadSignPhoto } from '../features/actions.ts';
 import { Map, MELBOURNE, type LatLng } from '../features/Map.tsx';
 import { NEW_RULE, RuleEditor } from '../features/RuleEditor.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
-import { bboxOf, distanceLabel, distanceM } from '../geo.ts';
+import { bboxOf, distanceLabel, distanceM, stretch } from '../geo.ts';
 import { haptic } from '../haptics.ts';
 import { useCreateSpot, useSession, useSpots, type SpotKind } from '../queries.ts';
 import { formatRule, parsePrice, sortRules, type Rule } from '../rules.ts';
@@ -25,6 +25,8 @@ export default function PostScreen() {
   const [pin, setPin] = useState<LatLng | null>(null);
   const [guessed, setGuessed] = useState(false); // no location: pin starts in the CBD and must be moved
   const [mapOpen, setMapOpen] = useState(false);
+  const [a, setA] = useState<LatLng | null>(null); // kerb stretch start and end taps
+  const [b, setB] = useState<LatLng | null>(null);
   const [label, setLabel] = useState('');
   const [kind, setKind] = useState<SpotKind>('kerb');
   // Name starts as the nearest street to the pin; follows the pin until the driver types their own.
@@ -70,15 +72,31 @@ export default function PostScreen() {
     ? nearby.map((sp) => ({ sp, m: distanceM(pin, sp) })).sort((a, b) => a.m - b.m).slice(0, 3)
     : [];
 
-  const pins = pin ? [{ id: 'new', ...pin, label: 'HERE', plate: PAINT.yellow, text: PAINT.ink, kerb: PAINT.yellow }] : [];
+  // Kerb stretch: two taps (a, b). Only a valid stretch becomes a line; a car park is always a single pin.
+  const st = a && b ? stretch(a, b) : null;
+  const line = st?.ok ? st.kerb : undefined;
+  const pins = pin ? [{ id: 'new', ...pin, label: 'HERE', plate: PAINT.yellow, text: PAINT.ink, kerb: PAINT.yellow, lines: line }] : [];
+  const tap = (c: LatLng) => {
+    if (kind !== 'kerb') return placePin(c);
+    if (a && !b) {
+      const t = stretch(a, c);
+      setB(c);
+      if (t.ok) { placePin(t.mid); setBays(t.bays); }
+      return;
+    }
+    setA(c); setB(null); placePin(c);
+  };
+  const mapTitle = kind !== 'kerb' ? 'Tap where the spot is' : !a ? 'Tap where parking starts' : !b ? 'Tap where it ends'
+    : st!.ok ? `${Math.round(st!.metres)} m. Tap to redo` : 'Needs 5 to 300 m. Tap again';
 
   if (mapOpen && pin) {
     return (
       <View style={{ flex: 1 }}>
-        <Header onBack={() => setMapOpen(false)} title="Tap where the spot is" />
-        <Map center={pin} zoom={guessed ? 15 : 18} pins={pins} showUser={!guessed} onPress={placePin} />
-        <Footer>
-          <Button label="Done" onPress={() => setMapOpen(false)} />
+        <Header onBack={() => setMapOpen(false)} title={mapTitle} />
+        <Map center={pin} zoom={guessed ? 15 : kind === 'kerb' ? 19 : 18} pins={pins} showUser={!guessed} onPress={tap} />
+        <Footer row={kind === 'kerb'}>
+          {kind === 'kerb' && <Button kind="secondary" label="Just a pin" style={{ flex: 1 }} onPress={() => { setA(null); setB(null); setMapOpen(false); }} />}
+          <Button label="Done" style={kind === 'kerb' ? { flex: 1 } : undefined} disabled={!!st && !st.ok} onPress={() => setMapOpen(false)} />
         </Footer>
       </View>
     );
@@ -98,7 +116,7 @@ export default function PostScreen() {
     setBusy(true);
     try {
       const path = photo ? await uploadSignPhoto(photo, userId) : null;
-      const id = await create.mutateAsync({ label: name, lat: pin.lat, lng: pin.lng, approxBays: bays, signPhotoPath: path, rules, kind, cents, app });
+      const id = await create.mutateAsync({ label: name, lat: pin.lat, lng: pin.lng, approxBays: bays, signPhotoPath: path, rules, kind, cents, app, kerb: line });
       router.replace({ pathname: '/spot/[id]', params: { id: String(id) } });
     } catch (e) {
       setError(errorText(e));
@@ -138,7 +156,7 @@ export default function PostScreen() {
         <Card>
           <View style={s.stepper}>
             <Chip label="Kerb" outline selected={kind === 'kerb'} onPress={() => { setKind('kerb'); setBays((b) => Math.min(50, b)); }} />
-            <Chip label="Car park" outline selected={kind === 'car_park'} onPress={() => { setKind('car_park'); setBays((b) => Math.max(b, 20)); }} />
+            <Chip label="Car park" outline selected={kind === 'car_park'} onPress={() => { setKind('car_park'); setA(null); setB(null); setBays((b) => Math.max(b, 20)); }} />
           </View>
           <Input value={label} onChangeText={setLabel} maxLength={120} placeholder={kind === 'car_park' ? 'e.g. Box Hill station car park' : 'e.g. Rathdowne St, east side, near Faraday'}
             accessibilityLabel="Spot name" />

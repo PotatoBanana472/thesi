@@ -56,6 +56,6 @@ Two taps; the line is optional ("Just a pin" stays).
 
 ## Progress
 
-Done (uncommitted): step 1 (`supabase/migrations/0021_posted_kerb_line.sql`, NOT applied to prod), step 2 (`stretch()` in
-`src/geo.ts` + test), step 4 (`useCreateSpot` takes `kerb`, sends `p_kerb` only when set). Left: step 3 (post.tsx UI,
-via the impeccable design agent) and step 5's emulator check.
+Done (1f4dfef): step 1 (`supabase/migrations/0021_posted_kerb_line.sql`, NOT applied to prod), step 2 (`stretch()` in
+`src/geo.ts` + test), step 4 (`useCreateSpot` takes `kerb`, sends `p_kerb` only when set). Step 3 (post.tsx two-tap UI)
+done and emulator-checked up to Post. Left: posting a line, which needs 0019 + 0021 on prod.
