@@ -228,7 +228,11 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   const pending = useRef<{ coordinates: Coordinates; zoom: number } | null>(null);
   const pendingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(pendingTimer.current), []);
+  // A move before the Google map has loaded is dropped (the first location fix lands then), so hold it until onMapLoaded.
+  const loaded = useRef(Platform.OS !== 'android');
+  const early = useRef<{ coordinates: Coordinates; zoom: number } | null>(null);
   const centre = (pos: { coordinates: Coordinates; zoom: number }) => {
+    if (!loaded.current) { early.current = pos; return; }
     // A newer move cancels the running one, which rejects its promise: expected, so ignored.
     Promise.resolve(apple.current?.setCameraPosition(pos)).catch(() => {});
     Promise.resolve(google.current?.setCameraPosition({ ...pos, duration: 300 })).catch(() => {});
@@ -310,6 +314,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
         onPolylineClick={(l) => pinPress(l.id)}
         onCameraMove={onCameraMove}
         onMapClick={onMapClick}
+        onMapLoaded={() => { loaded.current = true; if (early.current) centre(early.current); }}
         // colorScheme alone is ignored by the legacy renderer, so dark mode also needs an explicit style.
         properties={{ isMyLocationEnabled: myLocation, mapStyleOptions: { json: scheme === 'dark' ? DARK_STYLE : LIGHT_STYLE } }}
         uiSettings={{ myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false }}
