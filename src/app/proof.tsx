@@ -40,7 +40,7 @@ function Entry({ p }: { p: Proof }) {
       <View style={s.row}>
         <Button small kind="secondary" label={p.photo ? 'Retake sign photo' : 'Add sign photo'} onPress={photo} />
         <Button small kind="secondary" label="Share" onPress={() => Share.share({ message: proofText(p) })} />
-        <Button small kind="quiet" label="Delete" style={s.delete} onPress={() => Alert.alert('Delete this record?', undefined, [
+        <Button small kind="destructive" label="Delete" style={s.delete} onPress={() => Alert.alert('Delete this record?', undefined, [
           { text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => deleteProof(p.at) }])} />
       </View>
     </Card>

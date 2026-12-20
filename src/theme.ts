@@ -19,6 +19,7 @@ const dark = {
 
   accent: PAINT.green, // fills: count bar, switches, spinners
   accentTint: '#2C4536',
+  pressed: '#4A4E52', // neutral pressed row tint (green means free parking)
   accentInk: '#5FC98B', // green text on surface: 5.1:1
   accentInkMuted: '#8FD3AB',
   // Parked! hero: asphalt field, yellow paint ring.
@@ -70,6 +71,7 @@ const light: typeof dark = {
 
   accent: PAINT.green,
   accentTint: '#CFE5D6',
+  pressed: '#ECE9E1',
   accentInk: '#17663A', // 6.4:1 on surface
   accentInkMuted: '#2F6E49',
   hero: '#26282A', // Parked! stays asphalt in daylight: the yellow ring needs the dark field

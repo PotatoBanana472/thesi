@@ -134,14 +134,16 @@ export default function PostScreen() {
       <Header onBack={() => router.back()} close title="Post a spot" />
       <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(1) }} keyboardShouldPersistTaps="handled">
         <View style={s.tiles}>
-          <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Retake sign photo' : 'Photograph the sign'}
-            onPress={() => pickPhoto()} style={s.tile}>
-            {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <T color={colors.textMuted} style={{ marginBottom: space(4) }}>Sign photo</T>}
+          <View style={s.tile}>
+            <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Retake sign photo' : 'Photograph the sign'}
+              onPress={() => pickPhoto()} style={[StyleSheet.absoluteFill, s.photoHit]}>
+              {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <T color={colors.textMuted} style={{ marginBottom: space(4) }}>Sign photo</T>}
+            </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Choose sign photo from gallery" hitSlop={4}
               onPress={() => pickPhoto('library')} style={s.movePin}>
               <T size="sm" bold>Gallery</T>
             </Pressable>
-          </Pressable>
+          </View>
           <View style={s.tile}>
             {pin
               ? <Map key={`${pin.lat},${pin.lng}`} center={pin} zoom={17} pins={pins} style={StyleSheet.absoluteFill} />
@@ -234,6 +236,7 @@ const s = StyleSheet.create({
     flex: 1, height: 96, borderRadius: radius.card, backgroundColor: colors.sunken, overflow: 'hidden', borderWidth: rule, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center',
   },
+  photoHit: { alignItems: 'center', justifyContent: 'center' },
   movePin: {
     position: 'absolute', bottom: space(1), right: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.chip,
     backgroundColor: colors.surface, justifyContent: 'center',

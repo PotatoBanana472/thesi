@@ -18,7 +18,7 @@ const FEEDBACK_URL = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('The
 
 function Row({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.accentTint }]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.pressed }]}>
       <T style={{ flex: 1 }}>{label}</T>
       <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
     </Pressable>
@@ -98,10 +98,7 @@ export default function SettingsScreen() {
           <Disclaimer text={OPEN_DATA_CREDIT} />
         </View>
         {session && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Delete account" disabled={busy} onPress={confirmDelete}
-            style={({ pressed }) => [s.danger, { opacity: busy ? 0.4 : pressed ? 0.6 : 1 }]}>
-            <T bold color={colors.signNo}>Delete account</T>
-          </Pressable>
+          <Button kind="destructive" label="Delete account" disabled={busy} onPress={confirmDelete} style={s.danger} />
         )}
       </ScrollView>
       <Footer>
@@ -132,5 +129,5 @@ const s = StyleSheet.create({
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   pref: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) }, // wraps at large font sizes
   prefLabel: { width: space(8) },
-  danger: { minHeight: 48, marginTop: space(3), alignItems: 'center', justifyContent: 'center' }, // far from Sign out, away from the thumb's rest zone
+  danger: { marginTop: space(3) }, // far from Sign out, away from the thumb's rest zone
 });

@@ -75,7 +75,7 @@ type ButtonProps = {
   label: string;
   icon?: ReactNode; // drawn left of the label, e.g. a provider logo
   onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'quiet'; // primary = filled; secondary = outlined; quiet = text only, for the third action beside them
+  kind?: 'primary' | 'secondary' | 'quiet' | 'destructive'; // primary = filled; secondary = outlined; quiet = text only, for the third action beside them; destructive = quiet in red, for delete
   small?: boolean; // 44 dp, for secondary actions inside a card; full-size 56 dp is for the screen's main action
   loading?: boolean;
   disabled?: boolean;
@@ -85,7 +85,7 @@ type ButtonProps = {
 
 export function Button({ label, icon, onPress, kind = 'primary', small, loading, disabled, style, brand }: ButtonProps) {
   const primary = kind === 'primary';
-  const ink = brand ? brand.ink : primary ? colors.onAction : colors.text;
+  const ink = brand ? brand.ink : primary ? colors.onAction : kind === 'destructive' ? colors.signNo : colors.text;
   const off = disabled || loading;
   return (
     <Pressable
@@ -97,7 +97,7 @@ export function Button({ label, icon, onPress, kind = 'primary', small, loading,
       style={({ pressed }) => [
         s.button,
         small && s.small,
-        primary ? s.primary : kind === 'quiet' ? s.quiet : s.secondary,
+        primary ? s.primary : kind === 'quiet' || kind === 'destructive' ? s.quiet : s.secondary,
         brand && { backgroundColor: brand.bg, borderColor: brand.bg },
         { opacity: disabled ? 0.4 : 1 },
         pressedStyle(pressed),
@@ -285,7 +285,7 @@ export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onP
   const free = v.canPark ? freeState(spot, true, now).label : '';
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}${free ? `, ${free}` : ''}`} onPress={onPress}
-      style={({ pressed }) => [s.listRow, pressed && { backgroundColor: colors.accentTint }]}>
+      style={({ pressed }) => [s.listRow, pressed && { backgroundColor: colors.pressed }]}>
       <SignGlyph rule={rule} />
       <View style={{ flex: 1 }}>
         <SpotName label={spot.label} />
@@ -349,7 +349,7 @@ export function Segmented<V extends string | number | null>({ options, value, on
         return (
           <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }}
             onPress={() => { haptic.select(); onChange(o.value); }} style={({ pressed }) => [s.seg, on && { backgroundColor: colors.action }, pressedStyle(pressed)]}>
-            <T type="label" color={on ? colors.onAction : colors.text} style={{ textAlign: 'center' }}>{o.label}</T>
+            <T type="label" numberOfLines={1} color={on ? colors.onAction : colors.text} style={{ textAlign: 'center' }}>{o.label}</T>
           </Pressable>
         );
       })}
@@ -367,7 +367,7 @@ export function Select<V extends string | number | null>({ label, value, options
   return (
     <View>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((o) => !o)} style={({ pressed }) => [s.select, pressed && { backgroundColor: colors.accentTint }]}>
+        onPress={() => setOpen((o) => !o)} style={({ pressed }) => [s.select, pressed && { backgroundColor: colors.pressed }]}>
         <T bold style={{ flex: 1 }}>{label}</T>
         {picked?.icon}
         <T color={colors.accentInk} bold>{current}</T>
@@ -376,7 +376,7 @@ export function Select<V extends string | number | null>({ label, value, options
       <Appear show={open} y={-4} inMs={180} outMs={120}>{options.map((o) => (
         <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityState={{ checked: o.value === value }}
           onPress={() => { haptic.select(); onChange(o.value); setOpen(false); }}
-          style={({ pressed }) => [s.option, (pressed || o.value === value) && { backgroundColor: colors.accentTint }]}>
+          style={({ pressed }) => [s.option, pressed ? { backgroundColor: colors.pressed } : o.value === value && { backgroundColor: colors.sunken }]}>
           {o.icon}
           <T bold={o.value === value}>{o.label}</T>
         </Pressable>
@@ -420,7 +420,7 @@ const s = StyleSheet.create({
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: rule, borderBottomColor: colors.line },
   chip: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', gap: space(0.75), alignItems: 'center', justifyContent: 'center' },
   segs: { flexDirection: 'row', backgroundColor: colors.sunken, borderWidth: 1, borderColor: colors.line, borderRadius: radius.control - 4, padding: 3, gap: 2 },
-  seg: { flex: 1, minHeight: 44, borderRadius: radius.control - 7, alignItems: 'center', justifyContent: 'center' },
+  seg: { flexGrow: 1, paddingHorizontal: space(1), minHeight: 44, borderRadius: radius.control - 7, alignItems: 'center', justifyContent: 'center' },
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge, borderRadius: radius.chip },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   payGlyphs: { flexDirection: 'row', gap: space(0.5), minWidth: 28 },
