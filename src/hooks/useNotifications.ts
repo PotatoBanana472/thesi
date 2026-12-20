@@ -81,6 +81,32 @@ export async function scheduleMoveCarReminder(until: Date, spotLabel: string, le
   return true;
 }
 
+// Tow alert: separate from the "Still parked?" toggle, since a tow costs far more than a fine. Off only if notifications are.
+const TOW_KEY = 'towAlert';
+export const TOW_LEAD_MIN = 15;
+
+export async function cancelTowAlert() {
+  const id = localStorage.getItem(TOW_KEY);
+  if (!id) return;
+  localStorage.removeItem(TOW_KEY);
+  await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+}
+
+/** "Clearway in 15 min" before `tow` (from nextTow), if it starts while the car is still checked in (before `expires`). */
+export async function scheduleTowAlert(tow: Date | null, expires: Date, spotLabel: string): Promise<void> {
+  await cancelTowAlert();
+  const at = tow && tow < expires ? reminderAt(tow, new Date(), TOW_LEAD_MIN) : null;
+  if (!at || !(await allowed())) return;
+  const id = await Notifications.scheduleNotificationAsync({
+    content: {
+      title: `Clearway starts at ${formatUntil(tow!)}`, body: `${spotLabel}: move your car before then or it can be towed.`,
+      data: { url: '/parked' },
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
+  });
+  localStorage.setItem(TOW_KEY, id);
+}
+
 /** Lock-screen countdown for the whole check-in (Android only; separate from the reminder toggle). */
 export async function showParkTimer(until: Date, expires: Date, spotLabel: string) {
   if (await allowed()) startParkTimer(until, expires, 'Parked', `${spotLabel} • move by ${formatUntil(until)}`);

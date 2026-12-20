@@ -8,7 +8,7 @@ import { SymbolView } from 'expo-symbols';
 import { notificationStatus } from '../hooks/useNotifications.ts';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { agoLabel, countAge, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
-import type { SpotCard } from '../queries.ts';
+import { useStaleDataDate, type SpotCard } from '../queries.ts';
 import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, stepsFor, verdictRule, verdictText, type RuleType, type Step, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
 import { Button, Chip, Disclaimer, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, spotSource, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
@@ -45,6 +45,7 @@ const stayLabel = (m: number, now: Date) =>
 
 export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn, onClose, checkingIn, error, allow }: Props) {
   const bottom = useSafeAreaInsets().bottom;
+  const stale = useStaleDataDate(now);
   const [asking, setAsking] = useState(false);
   const swap = useSwapFade(spot.id, 0.6);  // a new pin swaps the text in place: ease it in, no hard cut
   const [sheetSpot, setSheetSpot] = useState(spot.id); // a new pin closes the stay picker
@@ -73,7 +74,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
     spot.kind === 'car_park' ? 'Car park' : null,
     age && !age.drop && count ? age.text : null,
     spot.last_confirmed_at ? confirmedLabel(new Date(spot.last_confirmed_at), now) : null,
-    spotSource(spot),
+    spotSource(spot, stale),
     'Check the sign',
   ].filter(Boolean).join(' · ');
 

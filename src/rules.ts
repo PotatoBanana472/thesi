@@ -276,6 +276,13 @@ export function duration(until: Date, now: Date = new Date()): string {
 /** Rule types where the car is towed, not just fined. Only clearways: the council data has no separate tow-away type. */
 export const TOWED: readonly RuleType[] = ['clearway']
 
+/** Start of the next tow-away window (clearway) after `from`, or one in force at `from` (then `from` itself). Null if none within a week. */
+export function nextTow(rules: Rule[], from: Date, region: Region = 'VIC'): Date | null {
+  const t = from.getTime()
+  const w = windows(rules, t, region).find((x) => TOWED.includes(x.rule.type))
+  return w ? new Date(Math.max(w.start, t)) : null
+}
+
 /** "2-hour limit", "30-min limit": the sign's "2P" in words. */
 const limitText = (r: Rule) => (r.max_stay_min! % 60 === 0 ? `${r.max_stay_min! / 60}-hour limit` : `${r.max_stay_min}-min limit`)
 

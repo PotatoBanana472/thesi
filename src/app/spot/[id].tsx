@@ -1,6 +1,6 @@
 // Spot detail: how free it is, capacity and car-park reports, the sign's rules, price and votes scroll; the verdict and Log my park stay in a bottom card.
 import { useState, type ReactNode } from 'react';
-import { LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Alert, LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { Image } from 'expo-image'; // downsamples the 1280 px sign photo to the 48x56 thumb
 import { router, useLocalSearchParams } from 'expo-router';
@@ -10,11 +10,12 @@ import { FreeCount, StayPicker, staysFor, VerdictRow } from '../../features/Spot
 import { freeState, reportChoices } from '../../free.ts';
 import { useLocation } from '../../hooks/useLocation.ts';
 import { useNow } from '../../hooks/useNow.ts';
-import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useSpot, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
+import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useDeleteSpot, useSpot, useStaleDataDate, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
 import { colors, radius, space } from '../../theme.ts';
 import { reminderLead } from '../../hooks/useNotifications.ts';
 import { useReducedMotion } from '../../hooks/motion.ts';
+import { allowFor, setPermit, usePermits } from '../../permits.ts';
 import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, ICONS, PayAppSelect, PayButton, RuleRow, shared, SpotName, spotSource, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
@@ -23,6 +24,8 @@ export default function SpotScreen() {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const insets = useSafeAreaInsets();
   const now = useNow();
+  const permits = usePermits();
+  const stale = useStaleDataDate(now);
   const { userId } = useSession();
   const spot = useSpot(id);
   const vote = useMyVote(id, userId).data ?? null;
@@ -50,7 +53,8 @@ export default function SpotScreen() {
     );
   }
 
-  const v = evaluate(sp.rules, now, regionAt(sp));
+  const myPermit = permits.has(sp.id);
+  const v = evaluate(sp.rules, now, regionAt(sp), allowFor(permits, sp.id));
   const here = myCheckIn?.spot_id === sp.id;
   const photo = sp.sign_photo_path ? signPhotoUrl(sp.sign_photo_path) : null;
 
@@ -74,6 +78,9 @@ export default function SpotScreen() {
 
         <RulesCard spot={sp} v={v} now={now} photo={photo} onPhoto={() => setPhotoOpen(true)} vote={vote} onVote={(k) => { if (requireAuth('fix')) castVote.mutate(k); }}>
           {sp.rules.some((r) => r.type === 'metered') && <PriceCard spot={sp} now={now} />}
+          {sp.rules.some((r) => r.type === 'permit') && (
+            <Chip outline icon="check" label="My resident permit covers this spot" selected={myPermit} onPress={() => setPermit(sp.id, !myPermit)} />
+          )}
         </RulesCard>
         <Card>
           {(v.canPark || sp.kind === 'car_park') && <FullnessCard spot={sp} />}
@@ -92,7 +99,7 @@ export default function SpotScreen() {
               loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else setAsking(true); }} />
           </View>
         )}
-        {!here && <Disclaimer text={fineprint(v.canPark, spotSource(sp), reminderLead())} />}
+        {!here && <Disclaimer text={fineprint(v.canPark, spotSource(sp, stale), reminderLead())} />}
       </View>
 
       {photo && (
@@ -149,6 +156,7 @@ function RulesCard({ spot: sp, v, now, photo, onPhoto, vote, onVote, children }:
               onPress={() => { if (requireAuth('fix')) router.push({ pathname: '/report', params: { spotId: String(sp.id), poster: sp.official || sp.mine ? undefined : '1' } }); }}>
               <T size="sm" color={colors.textMuted}>Report</T>
             </Pressable>
+            {sp.mine && <DeleteLink id={sp.id} />}
           </View>
         </>
       )}
@@ -157,6 +165,23 @@ function RulesCard({ spot: sp, v, now, photo, onPhoto, vote, onVote, children }:
 }
 
 /** "How full is it?" from someone there. Tapping the current answer agrees with it. */
+/** Only on spots you posted: for one logged by accident. */
+function DeleteLink({ id }: { id: number }) {
+  const del = useDeleteSpot();
+  const confirm = () => Alert.alert('Delete this spot?', 'It disappears from the map for everyone. This can\'t be undone.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Delete', style: 'destructive', onPress: () => del.mutate(id, {
+      onSuccess: () => router.back(),
+      onError: (e) => Alert.alert("Couldn't delete", errorText(e)),
+    }) },
+  ]);
+  return (
+    <Pressable accessibilityRole="button" hitSlop={12} onPress={confirm} disabled={del.isPending}>
+      <T size="sm" color={colors.textMuted}>{del.isPending ? 'Deleting…' : 'Delete'}</T>
+    </Pressable>
+  );
+}
+
 function FullnessCard({ spot }: { spot: SpotCard }) {
   const { locate } = useLocation();
   const { send, err, sent } = useSendFullness(spot.id, locate);

@@ -20,6 +20,7 @@ import { haptic } from '../haptics.ts';
 import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, shared, SpotRow, StateView, T } from '../ui/index.tsx';
 import { SymbolView } from 'expo-symbols';
 import 'expo-sqlite/localStorage/install';
+import { allowFor, usePermits } from '../permits.ts';
 
 /** Minutes the sign lets you stay from `at`; null = can't park, Infinity = no limit. */
 function minutesLeft(v: Verdict, at: Date): number | null {
@@ -61,10 +62,14 @@ export default function MapScreen() {
   const [typed, setTyped] = useState<string | null>(null); // the time field while editing
   // Map work (rules for every spot, pins, kerb lines) reads deferred filters: a chip tap paints the chip first, and
   // quick taps in a row skip the in-between map redraws.
-  const f = useDeferredValue(useMemo(() => ({ need, noMeter, freeOnly, carParks, bay, arrive }), [need, noMeter, freeOnly, carParks, bay, arrive]));
+  const permits = usePermits();
+  const f = useDeferredValue(useMemo(() => ({ need, noMeter, freeOnly, carParks, bay, arrive, permits }), [need, noMeter, freeOnly, carParks, bay, arrive, permits]));
+  // "Free after 10pm" = arrive at the next 10pm + no meter; selected while both still hold.
+  const lateAt = nextAt('22:00', now);
+  const late = noMeter && !!arrive && !!lateAt && arrive.getTime() === lateAt.getTime();
   const fAtKey = (f.arrive ?? now).getTime();
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterLabel = [arrive && `Arrive ${formatUntil(arrive, now)}`, need !== null && `Need ${need / 60} h`, noMeter && 'No meter', freeOnly && 'Free spaces', carParks && 'Car parks', bay && BAYS[bay]].filter(Boolean).join(' • ');
+  const filterLabel = [late ? 'Free after 10pm' : arrive && `Arrive ${formatUntil(arrive, now)}`, need !== null && `Need ${need / 60} h`, !late && noMeter && 'No meter', freeOnly && 'Free spaces', carParks && 'Car parks', bay && BAYS[bay]].filter(Boolean).join(' • ');
 
   // Controls under the search bar fade out while the map pans and come back when it settles.
   const [moving, setMoving] = useState(false);
@@ -116,7 +121,7 @@ export default function MapScreen() {
     const t = new Date(fAtKey), later = f.arrive !== null;
     const m = new globalThis.Map<number, { v: Verdict; f: Free; short: boolean; keep: boolean; ok: boolean }>();
     for (const sp of data ?? []) {
-      const v = evaluate(sp.rules, t, regionAt(sp), f.bay ? [f.bay] : []);
+      const v = evaluate(sp.rules, t, regionAt(sp), allowFor(f.permits, sp.id, f.bay));
       const fr: Free = later ? { tone: v.canPark ? 'free' : 'no', label: pinLabel(v, t), count: null, capacity: sp.approx_bays, soonAt: null } : freeState(sp, v.canPark, now);
       const meterOk = !f.noMeter || (v.canPark && !v.metered);
       const long = longEnough(minutesLeft(v, t), f.need);
@@ -229,6 +234,7 @@ export default function MapScreen() {
     setSearchError(null);
     setHiddenToast(null);
     if (!q) return;
+    if (suggestions[0]) { pick(suggestions[0]); return; } // Enter takes the top match, like autofill
     try {
       const [hit] = await Location.geocodeAsync(`${q}, Melbourne VIC`);
       if (!hit) { setSearchError(`No match for "${q}".`); return; }
@@ -240,19 +246,34 @@ export default function MapScreen() {
   }
 
   // First location fix: centre on the driver once, unless they've already moved the map or searched.
-  // Only near Melbourne (the one launch city): elsewhere an empty map would read as "no parking here".
   const [touched, setTouched] = useState(false);
   const centred = useRef(false);
   useEffect(() => {
     if (!coords || centred.current) return;
     centred.current = true;
-    if (!touched && distanceM(MELBOURNE, coords) < 50_000) map.current?.moveTo(coords, 16);
+    if (!touched) map.current?.moveTo(coords, 16); // anywhere: Gold Coast and Brisbane have data too
   }, [coords, touched]);
 
   function onRegion(b: Bbox, c: LatLng) {
     setBbox(b);
     setCenter(c);
-    if (distanceM(MELBOURNE, c) > 50) setTouched(true); // moved off the launch view
+    if (distanceM(MELBOURNE, c) > 500) setTouched(true); // moved off the launch view (the map's own settle/insets nudge it a little)
+  }
+
+  // Nearest loaded spot showing free spaces, from the driver (or the map centre if no fix).
+  function goNearestFree() {
+    const from = coords ?? center;
+    let best: SpotCard | null = null, bestD = Infinity;
+    for (const sp of data ?? []) {
+      if (states.get(sp.id)?.f.tone !== 'free') continue;
+      const d = distanceM(from, { lat: sp.lat, lng: sp.lng });
+      if (d < bestD) { best = sp; bestD = d; }
+    }
+    setFilterOpen(false);
+    if (!best) { setSearchError('No free spaces showing here. Zoom out or move the map.'); return; }
+    setTouched(true);
+    map.current?.moveTo({ lat: best.lat, lng: best.lng }, 17);
+    setSelected(best.id);
   }
 
   async function onLocate() {
@@ -379,8 +400,10 @@ export default function MapScreen() {
               {(['disabled', 'loading'] as const).map((b) => (
                 <Chip key={b} label={BAYS[b]} icon={b === 'disabled' ? 'accessible' : 'truck'} selected={bay === b} onPress={() => setBay(bay === b ? null : b)} color={bay === b ? colors.accentInk : colors.text} style={s.half} />
               ))}
+              <Chip label="Free after 10pm" selected={late} onPress={() => { setNoMeter(!late); setArrive(late ? null : lateAt); }} color={late ? colors.accentInk : colors.text} style={s.half} />
               <Chip label="Car parks" selected={carParks} onPress={() => setCarParks((f) => !f)} color={carParks ? colors.accentInk : colors.text} style={s.half} />
             </View>
+            <Button label="Go to nearest free spaces" kind="secondary" onPress={goNearestFree} />
             <View style={s.panelFoot}>
               <Pressable accessibilityRole="button" hitSlop={8} style={s.link}
                 onPress={() => { setFilterOpen(false); setSelected(null); setLegendSeen(false); }}>
@@ -442,6 +465,7 @@ export default function MapScreen() {
           </Appear>
           <View style={s.side}>
             {(!spot || listOpen) && <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} style={[shared.edge, s.fab]} />}
+            {!listOpen && legendSeen && <IconButton icon="help" label="What the colours mean" color={colors.textMuted} onPress={() => { setSelected(null); setLegendSeen(false); }} style={[shared.edge, s.fab]} />}
             {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[shared.edge, s.fab]} />}
           </View>
         </View>
@@ -454,9 +478,9 @@ export default function MapScreen() {
           <SpotSheet
             spot={sheetSpot}
             // Always now: the sheet checks you in, whatever arrival the map is showing.
-            verdict={arrive === null && states.get(sheetSpot.id)?.v || evaluate(sheetSpot.rules, now, regionAt(sheetSpot))}
+            verdict={arrive === null && states.get(sheetSpot.id)?.v || evaluate(sheetSpot.rules, now, regionAt(sheetSpot), allowFor(permits, sheetSpot.id))}
             now={now}
-            allow={arrive === null && f.bay ? [f.bay] : undefined}
+            allow={allowFor(permits, sheetSpot.id, arrive === null ? f.bay : null)}
             here={coords}
             locate={locate}
             checkingIn={checkIn.busy}

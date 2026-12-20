@@ -40,8 +40,9 @@ export function useLocation() {
   }, [permission, requestPermission]);
 
   // Already granted from a previous run: show the user dot without prompting. Fetching a fix is the external sync this effect exists for.
+  // First open: ask once, so the map can open on the driver instead of the CBD.
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
-  useEffect(() => { if (permission?.granted && !coords) locate(); }, [permission?.granted]);
+  useEffect(() => { if (permission && !coords && (permission.granted || permission.status === 'undetermined')) locate(); }, [permission?.granted, permission?.status]);
 
   // Keep coords current while the screen is mounted (sheet distance, walk minutes). Foreground only.
   useEffect(() => {

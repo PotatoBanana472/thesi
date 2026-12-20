@@ -111,9 +111,13 @@ const StreetSchema = z.object({ street: z.string(), lat: z.number(), lng: z.numb
 export type StreetHit = z.infer<typeof StreetSchema>;
 
 /** Streets with spots whose name has a word starting with `q` (fetched 250 ms after the last keystroke); `near` ranks the closest first. */
+// Street-type short forms -> the spelling in council labels ("smith rd" finds Smith Road). st/ave already prefix-match.
+const ABBR: Record<string, string> = { rd: 'road', pde: 'parade', hwy: 'highway', cres: 'crescent', ct: 'court', dr: 'drive', pl: 'place', tce: 'terrace', bvd: 'boulevard', blvd: 'boulevard', esp: 'esplanade', gr: 'grove', cct: 'circuit', ln: 'lane', sq: 'square' };
+export const expandStreet = (q: string) => q.trim().toLowerCase().replace(/ ([a-z]+)\.?$/, (w, a: string) => ABBR[a] ? ` ${ABBR[a]}` : w);
+
 export function useStreetSearch(q: string, near: { lat: number; lng: number }) {
   const [term, setTerm] = useState('');
-  useEffect(() => { const t = setTimeout(() => setTerm(q.trim().toLowerCase()), 250); return () => clearTimeout(t); }, [q]);
+  useEffect(() => { const t = setTimeout(() => setTerm(expandStreet(q)), 250); return () => clearTimeout(t); }, [q]);
   return useQuery({
     queryKey: ['streets', term], // ponytail: centre left out of the key, so results rank by where the map was on the first fetch
     enabled: term.length >= 2,
@@ -121,6 +125,18 @@ export function useStreetSearch(q: string, near: { lat: number; lng: number }) {
     staleTime: 5 * 60_000,
     queryFn: async () => z.array(StreetSchema).parse(must(await supabase.rpc('search_streets', { q: term, p_lat: near.lat, p_lng: near.lng }))),
   });
+}
+
+/** Oldest official import date, only once it's over 14 days old (else null: no need to mention it). */
+export function useStaleDataDate(now: Date) {
+  const q = useQuery({
+    queryKey: ['officialImports'],
+    staleTime: 6 * 3600_000,
+    retry: false, // table missing (0020 not applied) = say nothing
+    queryFn: async () => z.array(z.object({ imported_at: z.string() })).parse(must(await supabase.from('official_imports').select('imported_at'))),
+  });
+  const oldest = Math.min(...(q.data ?? []).map((r) => Date.parse(r.imported_at)));
+  return Number.isFinite(oldest) && now.getTime() - oldest > 14 * 86400_000 ? new Date(oldest) : null;
 }
 
 export function useSpot(id: number) {
@@ -295,6 +311,16 @@ export function useReportPrice(spotId: number) {
       must(await supabase.rpc('report_price', { p_spot_id: spotId, p_cents: v.cents, ...(v.app !== undefined && { p_app: v.app }) }));
     },
     onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
+  });
+}
+
+/** Delete a spot you posted (RLS "delete own spot"; its rules, votes and stays cascade). */
+// ponytail: the sign photo stays in storage; sweep orphans if storage cost matters.
+export function useDeleteSpot() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => { must(await supabase.from('spots').delete().eq('id', id).select('id').single()); },
+    onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots', 'saved-cards')),
   });
 }
 

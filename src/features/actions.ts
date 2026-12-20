@@ -11,11 +11,12 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { haptic } from '../haptics.ts';
 import { useLocation } from '../hooks/useLocation.ts';
-import { cancelMoveCarReminder, hideParkTimer, scheduleMoveCarReminder, showParkTimer } from '../hooks/useNotifications.ts';
+import { cancelMoveCarReminder, cancelTowAlert, hideParkTimer, scheduleMoveCarReminder, scheduleTowAlert, showParkTimer } from '../hooks/useNotifications.ts';
 import { clearParked, setParked } from '../parked.ts';
+import { addProof } from '../parkLog.ts';
 import { useCheckIn, useCheckOut, useExtendStay, useReportFullness, useSession, type CheckIn, type SpotCard } from '../queries.ts';
 import { extendBy } from '../free.ts';
-import { evaluate, formatUntil, moveBy, regionAt } from '../rules.ts';
+import { evaluate, formatUntil, moveBy, nextTow, regionAt, verdictText } from '../rules.ts';
 import { must, supabase } from '../supabase.ts';
 
 /** Readable text for a Supabase/JS error. RPCs raise user-facing messages (e.g. the 150 m check-in rule). */
@@ -135,6 +136,7 @@ export function useAuthLink() {
 
 export async function signOut() {
   await cancelMoveCarReminder();
+  await cancelTowAlert();
   hideParkTimer();
   must(await supabase.auth.signOut());
 }
@@ -146,6 +148,7 @@ export async function deleteAccount(userId: string) {
   if (data?.length) must(await bucket.remove(data.map((f) => `${userId}/${f.name}`)));
   must(await supabase.rpc('delete_account'));
   await cancelMoveCarReminder();
+  await cancelTowAlert();
   hideParkTimer();
   clearParked();
   await supabase.auth.signOut();
@@ -173,9 +176,14 @@ export function useCheckInFlow() {
       if (!here) { haptic.error(); setError('Turn on location to check in.'); return false; }
       const ci = await checkIn.mutateAsync({ spotId: spot.id, lat: here.lat, lng: here.lng, minutes });
       setParked({ lat: here.lat, lng: here.lng, spotId: spot.id });
+      const start = new Date(ci.started_at);
+      const v = evaluate(spot.rules, start, regionAt(spot));
+      const said = verdictText(v, start);
+      addProof({ at: ci.started_at, lat: here.lat, lng: here.lng, spotId: spot.id, label: spot.label, answer: `${said.head}. ${said.sub}`, rules: spot.rules });
       // A refused notification permission shouldn't fail the check-in.
       const until = checkInUntil(ci, spot);
       await scheduleMoveCarReminder(until, spot.label).catch(() => false);
+      await scheduleTowAlert(nextTow(spot.rules, start, regionAt(spot)), new Date(ci.expires_at), spot.label).catch(() => {});
       await showParkTimer(until, new Date(ci.expires_at), spot.label).catch(() => {});
       haptic.success();
       return true;
@@ -203,6 +211,7 @@ export function useExtendFlow() {
       const until = checkInUntil(next, spot);
       await scheduleMoveCarReminder(until, spot.label).catch(() => false);
       await showParkTimer(until, new Date(next.expires_at), spot.label).catch(() => {});
+      await scheduleTowAlert(nextTow(spot.rules, new Date(), regionAt(spot)), new Date(next.expires_at), spot.label).catch(() => {});
       haptic.success();
       return mins;
     },
@@ -216,6 +225,7 @@ export function useCheckOutFlow() {
     run: async () => {
       await checkOut.mutateAsync();
       await cancelMoveCarReminder();
+      await cancelTowAlert();
       hideParkTimer();
       clearParked();
     },

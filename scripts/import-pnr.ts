@@ -68,6 +68,7 @@ async function main() {
   const { createClient } = await import('@supabase/supabase-js')
   const db = createClient(url, key, { auth: { persistSession: false } })
   const { data, error } = await db.rpc('import_official', { p_spots: spots, p_source: 'pnr' })
+  if (!error) await db.from('official_imports').upsert({ source: 'pnr', imported_at: new Date().toISOString() }).throwOnError()
   if (error) throw error
   console.log('imported', data)
 }

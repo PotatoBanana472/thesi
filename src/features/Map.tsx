@@ -3,7 +3,6 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } f
 import { PixelRatio, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { Image, type ImageRef } from 'expo-image';
-import * as Location from 'expo-location';
 import { bboxOf, declutter, DOT, pillWidth, PILL_H } from '../geo.ts';
 import type { Bbox } from '../queries.ts';
 import { colors, scheme, space } from '../theme.ts';
@@ -139,9 +138,9 @@ function pillSvg(p: Pick<Pin, 'label' | 'plate' | 'text' | 'kerb'> & { more?: nu
 export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, showUser, onPinPress, onRegion, onMoving, onPress, topInset = 0, bottomInset = 0, style }: Props) {
   const apple = useRef<AppleMaps.MapView>(null);
   const google = useRef<GoogleMaps.MapView>(null);
-  // Google Maps throws a native SecurityException if my-location is on without the permission.
-  const [permission] = Location.useForegroundPermissions();
-  const myLocation = !!showUser && !!permission?.granted;
+  // Google Maps throws a native SecurityException if my-location is on without the permission: callers pass showUser only
+  // once they hold a fix (which needs the permission). A second useForegroundPermissions here never saw a grant made elsewhere, so the dot went missing.
+  const myLocation = !!showUser;
   const [camera] = useState(() => ({ coordinates: toCoords(center), zoom })); // initial only; moveTo after that
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);

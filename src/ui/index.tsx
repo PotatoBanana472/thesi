@@ -192,8 +192,10 @@ export const DISCLAIMER = 'Posted by users. May be wrong or out of date. Always 
 // CC BY 4.0 attribution for imported spots (scripts/import-com.ts).
 export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0), Brisbane City Council data (CC BY 4.0) and OpenStreetMap data (© OpenStreetMap contributors, ODbL).';
 /** Where a spot came from: imported car parks are OpenStreetMap park-and-rides (scripts/import-pnr.ts), other imports are council data. */
-export const spotSource = (sp: { official: boolean; kind: string }) =>
-  !sp.official ? 'Posted by drivers' : sp.kind === 'car_park' ? 'OpenStreetMap data' : 'City data';
+/** stale: the council import date, shown once it's over 2 weeks old (useStaleDataDate). */
+export const spotSource = (sp: { official: boolean; kind: string }, stale?: Date | null) =>
+  !sp.official ? 'Posted by drivers' : sp.kind === 'car_park' ? 'OpenStreetMap data'
+    : stale ? `Council data from ${stale.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : 'City data';
 export const fineprint = (canPark: boolean, source: string, lead = 10) =>
   `${canPark ? `Reminder ${lead} mins before you must move • ` : ''}${source}, may be out of date. Check the sign.`;
 
@@ -238,6 +240,7 @@ export const ICONS = {
   walk: sym('figure.walk', 'directions_walk'),
   street: sym('signpost.right', 'signpost'),
   directions: sym('arrow.triangle.turn.up.right.diamond', 'directions'),
+  help: sym('questionmark.circle', 'help'),
 };
 
 /** 44 pt square tap target with a platform icon. */

@@ -1,0 +1,24 @@
+# Weekly council data refresh. Needs repo secrets EXPO_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+name: Import official parking data
+on:
+  schedule:
+    - cron: '0 16 * * 0' # Monday 3am Melbourne (AEDT)
+  workflow_dispatch:
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # one source failing doesn't stop the others
+      matrix:
+        source: [com, gc, bne, pnr]
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run import:${{ matrix.source }}

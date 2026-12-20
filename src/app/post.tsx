@@ -1,5 +1,6 @@
 // Post a spot: kerb or car park, sign photo, pin, label, roughly how many spaces, the sign's rules.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import * as Location from 'expo-location';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -26,6 +27,22 @@ export default function PostScreen() {
   const [mapOpen, setMapOpen] = useState(false);
   const [label, setLabel] = useState('');
   const [kind, setKind] = useState<SpotKind>('kerb');
+  // Name starts as the nearest street to the pin; follows the pin until the driver types their own.
+  const autoLabel = useRef('');
+  useEffect(() => {
+    if (!pin || guessed) return;
+    let dead = false;
+    Location.reverseGeocodeAsync({ latitude: pin.lat, longitude: pin.lng })
+      .then(([a]) => {
+        const street = a?.street;
+        if (dead || !street) return;
+        const prev = autoLabel.current;
+        autoLabel.current = street;
+        setLabel((cur) => (cur === '' || cur === prev ? street : cur));
+      })
+      .catch(() => {}); // offline: the driver types it
+    return () => { dead = true; };
+  }, [pin, guessed]);
   const [bays, setBays] = useState(4);
   // Car parks are counted in tens; a kerb stretch holds at most 50.
   const step = kind === 'car_park' ? 10 : 1;
