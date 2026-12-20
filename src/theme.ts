@@ -101,7 +101,7 @@ const light: typeof dark = {
 
   float: '#FBFAF6',
   floatEdge: '#A8A59B', // soft kerb grey: no black outline on a light map
-  casing: '#8C8A82', // under map paint: separates green/white from pale streets without a black outline
+  casing: '#78766E', // under map paint: 3.6:1 on the light map (WCAG 1.4.11), 4.3:1 on roads; warm grey, not a black outline
   parked: PAINT.yellow,
   onParked: PAINT.ink,
 };
