@@ -114,7 +114,7 @@ export default function PostScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Header onBack={() => router.back()} close title="Post a spot" />
-      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(3) }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(1) }} keyboardShouldPersistTaps="handled">
         <View style={s.tiles}>
           <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Retake sign photo' : 'Photograph the sign'}
             onPress={() => pickPhoto()} style={s.tile}>
@@ -137,8 +137,8 @@ export default function PostScreen() {
 
         <Card>
           <View style={s.stepper}>
-            <Chip label="Kerb" selected={kind === 'kerb'} onPress={() => { setKind('kerb'); setBays((b) => Math.min(50, b)); }} />
-            <Chip label="Car park" selected={kind === 'car_park'} onPress={() => { setKind('car_park'); setBays((b) => Math.max(b, 20)); }} />
+            <Chip label="Kerb" outline selected={kind === 'kerb'} onPress={() => { setKind('kerb'); setBays((b) => Math.min(50, b)); }} />
+            <Chip label="Car park" outline selected={kind === 'car_park'} onPress={() => { setKind('car_park'); setBays((b) => Math.max(b, 20)); }} />
           </View>
           <Input value={label} onChangeText={setLabel} maxLength={120} placeholder={kind === 'car_park' ? 'e.g. Box Hill station car park' : 'e.g. Rathdowne St, east side, near Faraday'}
             accessibilityLabel="Spot name" />
