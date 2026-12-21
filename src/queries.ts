@@ -315,12 +315,12 @@ export function useReportPrice(spotId: number) {
   });
 }
 
-/** Delete a spot you posted (RLS "delete own spot"; its rules, votes and stays cascade). */
+/** Delete a spot you posted (refused once 3 other drivers confirmed it; its rules, votes and stays cascade). */
 // ponytail: the sign photo stays in storage; sweep orphans if storage cost matters.
 export function useDeleteSpot() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: number) => { must(await supabase.from('spots').delete().eq('id', id).select('id').single()); },
+    mutationFn: async (id: number) => { must(await supabase.rpc('delete_spot', { p_spot_id: id })); },
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots', 'saved-cards')),
   });
 }

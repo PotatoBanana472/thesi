@@ -252,7 +252,6 @@ export const ICONS = {
   walk: sym('figure.walk', 'directions_walk'),
   street: sym('signpost.right', 'signpost'),
   directions: sym('arrow.triangle.turn.up.right.diamond', 'directions'),
-  help: sym('questionmark.circle', 'help'),
 };
 
 /** 44 pt square tap target with a platform icon. */

@@ -465,7 +465,6 @@ export default function MapScreen() {
           </Appear>
           <View style={s.side}>
             {(!spot || listOpen) && <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} style={[shared.edge, s.fab]} />}
-            {!listOpen && legendSeen && <IconButton icon="help" label="What the colours mean" color={colors.textMuted} onPress={() => { setSelected(null); setLegendSeen(false); }} style={[shared.edge, s.fab]} />}
             {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[shared.edge, s.fab]} />}
           </View>
         </View>

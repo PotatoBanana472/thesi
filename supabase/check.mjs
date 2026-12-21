@@ -117,6 +117,18 @@ assert.equal((await as(B, `select * from public.reports`)).length, 0, 'reports n
 await as(A, `update public.spots set status = 'active' where id = $1`, [id]).catch(() => {})
 assert.equal((await db.query(`select status from public.spots where id = $1`, [id])).rows[0].status, 'hidden')
 
+// delete your own spot: only the poster, and not once 3 other drivers have confirmed it
+const [{ create_spot: wrong }] = await as(A, `select public.create_spot('Wrong spot', $1, $2, 1::smallint, null, $3::jsonb)`, [LYGON.lat, LYGON.lng, rules])
+await fails(as(null, `select public.delete_spot($1)`, [wrong]), /permission denied/)
+await fails(as(B, `select public.delete_spot($1)`, [wrong]), /only delete spots you posted/)
+for (const u of [A, B, C, D]) await as(u, `insert into public.spot_votes (spot_id, vote) values ($1, 'accurate')`, [wrong])
+await fails(as(A, `select public.delete_spot($1)`, [wrong]), /confirmed this spot/)
+await as(A, `delete from public.spots where id = $1`, [wrong]) // no delete policy, so this can't get round the lock
+await as(D, `update public.spot_votes set vote = 'outdated' where spot_id = $1`, [wrong])
+assert.equal((await db.query(`select 1 from public.spots where id = $1`, [wrong])).rows.length, 1)
+await as(A, `select public.delete_spot($1)`, [wrong]) // 2 others plus the poster's own vote: still deletable
+assert.equal((await db.query(`select 1 from public.spots where id = $1`, [wrong])).rows.length, 0)
+
 // ban blocks writes
 await db.query(`update public.profiles set banned = true where id = $1`, [D])
 await fails(as(D, `select public.create_spot('Banned user', $1, $2, 1::smallint, null, $3::jsonb)`, [LYGON.lat, LYGON.lng, rules]), /not allowed|banned/i)
