@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import { Image } from 'expo-image';
 import type { SpotCard } from '../queries.ts';
-import { duration, evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type Verdict } from '../rules.ts';
+import { duration, evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type RuleType, type Verdict } from '../rules.ts';
+import { allowFor, usePermits } from '../permits.ts';
 import { freeState } from '../free.ts';
 import { colors, PAINT, family, font, leading, radius, rule, space, tracking, type } from '../theme.ts';
 import { haptic } from '../haptics.ts';
@@ -140,9 +141,14 @@ export function PayButton({ app, label, onPress, style }: { app: string; label: 
 // Prohibitions draw as a ring with a slash; the rest as text on a plate. The row text beside it names the type.
 // The plate is a white sign in both themes, like the real one on the pole, so its inks are the sign's own (>= 6:1 on white).
 const SIGN = { permit: '#17663A', no: '#B3261E', disabled: '#1E5AA8' };
+/** Quarter-hour stays as the pole writes them ("¼P", "1½P"), so "15min" doesn't wrap in the 40 px plate. */
+const plateStay = (r: Rule) => {
+  const m = r.max_stay_min;
+  return m && m % 15 === 0 && m % 60 ? `${Math.floor(m / 60) || ''}${'¼½¾'[(m % 60) / 15 - 1]}P` : stayLabel(r);
+};
 const PLATE: Record<Rule['type'], { color: string; big: (r: Rule) => string; ring?: boolean; filled?: boolean; icon?: keyof typeof ICONS }> = {
-  timed: { color: SIGN.permit, big: (r) => stayLabel(r) },
-  metered: { color: SIGN.permit, big: (r) => stayLabel(r) || 'P' },
+  timed: { color: SIGN.permit, big: plateStay },
+  metered: { color: SIGN.permit, big: (r) => plateStay(r) || 'P' },
   permit: { color: SIGN.permit, big: () => 'P' },
   disabled: { color: SIGN.disabled, big: () => 'P', filled: true },
   loading: { color: SIGN.no, big: () => '', icon: 'truck' },
@@ -170,7 +176,7 @@ export function SignGlyph({ rule }: { rule?: Rule }) {
           <View style={[s.slash, { backgroundColor: p.color }]} />
         </View>
       ) : (
-        <T size={text.length > 3 ? 'sm' : 'lg'} bold maxScale={1} color={p.filled ? PAINT.white : p.color}>{text}</T>
+        <T size={text.length > 3 ? 'sm' : 'lg'} bold maxScale={1} numberOfLines={1} fit color={p.filled ? PAINT.white : p.color}>{text}</T>
       )}
     </View>
   );
@@ -276,13 +282,15 @@ export function SpotName({ label, big, style }: { label: string; big?: boolean; 
 }
 
 /** Sign glyph + name + verdict, for spot lists (saved, map list view). Flat row with a divider; the list adds no gap. */
-export function SpotRow({ spot, now, onPress }: { spot: SpotCard; now: Date; onPress: () => void }) {
-  const v = evaluate(spot.rules, now, regionAt(spot));
-  const rule = verdictRule(v, spot.rules, now, regionAt(spot));
-  const base = verdictText(v, now).head;
-  // Lead with the stay: "Up to 2h" (or "No time limit"), then how free it is.
-  const head = v.canPark && v.until ? `Up to ${duration(v.until, now)}` : base;
-  const free = v.canPark ? freeState(spot, true, now).label : '';
+export function SpotRow({ spot, now, at, bay, onPress }: { spot: SpotCard; now: Date; at?: Date; bay?: RuleType | null; onPress: () => void }) {
+  // Read as at the arrival time (if later) with the driver's permit, like the pins.
+  const t = at ?? now;
+  const v = evaluate(spot.rules, t, regionAt(spot), allowFor(usePermits(), spot.id, bay));
+  const rule = verdictRule(v, spot.rules, t, regionAt(spot));
+  const base = verdictText(v, t).head;
+  // Lead with the stay: "Up to 2h" (or "No time limit"), then how free it is (live counts say nothing about later).
+  const head = v.canPark && v.until ? `Up to ${duration(v.until, t)}` : base;
+  const free = v.canPark && !at ? freeState(spot, true, now).label : '';
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}${free ? `, ${free}` : ''}`} onPress={onPress}
       style={({ pressed }) => [s.listRow, pressed && { backgroundColor: colors.pressed }]}>

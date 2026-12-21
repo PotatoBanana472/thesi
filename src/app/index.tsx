@@ -87,13 +87,15 @@ export default function MapScreen() {
   const [searchBottom, setSearchBottom] = useState(0);
   const [topH, setTopH] = useState(0); // top bar incl. toast + parked chip; the list starts below it
   const spots = useSpots(bbox, useIsFocused());
+  // Offline, React Query pauses the fetch instead of failing it: treat both as "couldn't load".
+  const offline = !!spots.error || spots.fetchStatus === 'paused';
   // Last session's pins show at once on launch, until the first fetch replaces them.
   // Last good pins stay up when a fetch fails (an empty map reads as "no parking here").
   const [saved] = useState(readSavedSpots);
   const [data, setData] = useState(saved?.spots);
   const [savedAt, setSavedAt] = useState<Date | null>(null); // set while the pins are last session's, opened offline
   if (spots.data && spots.data !== data) { setData(spots.data); setSavedAt(null); }
-  else if (spots.error && saved && data === saved.spots && !savedAt) setSavedAt(new Date(saved.at));
+  else if (offline && saved && data === saved.spots && !savedAt) setSavedAt(new Date(saved.at));
   // Saved once the viewport has settled for 2 s, not on every pan (it's ~300 spots of JSON).
   useEffect(() => {
     const d = spots.data;
@@ -205,10 +207,11 @@ export default function MapScreen() {
   }, [panelShown, rowFade]);
 
   // Toast hides after 5 s or on tap; a new message shows again.
-  const toast = searchError ?? locError ?? (spots.error && !savedAt ? "Couldn't load spots. Check your connection." : null);
+  const toast = searchError ?? locError ?? (offline && !savedAt ? "Couldn't load spots. Check your connection." : null);
   const [hiddenToast, setHiddenToast] = useState<string | null>(null);
   const [lastToast, setLastToast] = useState(toast); // kept while the toast fades out after its error clears
   if (toast && toast !== lastToast) setLastToast(toast);
+  if (!toast && hiddenToast) setHiddenToast(null); // the same error later (offline again) shows again
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setHiddenToast(toast), 5000);
@@ -236,8 +239,10 @@ export default function MapScreen() {
     if (!q) return;
     if (suggestions[0]) { pick(suggestions[0]); return; } // Enter takes the top match, like autofill
     try {
-      const [hit] = await Location.geocodeAsync(`${q}, Melbourne VIC`);
-      if (!hit) { setSearchError(`No match for "${q}".`); return; }
+      const [[hit], [city]] = await Promise.all([Location.geocodeAsync(`${q}, Melbourne VIC`), Location.geocodeAsync('Melbourne VIC')]);
+      // Unknown text falls back to the city itself: that's no match, not a jump to the CBD.
+      const cityOnly = hit && city && !/melbourne/i.test(q) && distanceM({ lat: hit.latitude, lng: hit.longitude }, { lat: city.latitude, lng: city.longitude }) < 50;
+      if (!hit || cityOnly) { setSearchError(`No match for "${q}".`); return; }
       setTouched(true);
       map.current?.moveTo({ lat: hit.latitude, lng: hit.longitude });
     } catch {
@@ -325,7 +330,7 @@ export default function MapScreen() {
                 ? <T size="sm" color={colors.textMuted} style={{ padding: space(2) }}>{`${tooShort} ${tooShort === 1 ? 'spot' : 'spots'} hidden: stay under ${need / 60} h`}</T> : undefined}
               contentContainerStyle={{ paddingTop: space(1), paddingBottom: insets.bottom + space(11) }} // clears the 72 dp Post row with room to spare
               renderItem={({ item }) => (
-                <SpotRow spot={item} now={now} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
+                <SpotRow spot={item} now={now} at={f.arrive ?? undefined} bay={f.bay} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
               )}
             />
           </StateView>
@@ -410,9 +415,9 @@ export default function MapScreen() {
         {/* Fades while the map moves so the pins underneath stay readable. */}
         <Animated.View style={[s.fading, { opacity: fade }]} pointerEvents={moving ? 'none' : 'box-none'}>
           {/* Waits for the panel's exit, else it shows under the closing panel and jumps up when that unmounts. */}
-          {!listOpen && !panel.mounted && filterLabel && (
+          {!panel.mounted && filterLabel && (
             <View style={s.needs}>
-              <Chip floating selected label={filterLabel} onPress={() => setFilterOpen(true)} />
+              <Chip floating selected label={filterLabel} onPress={() => { setListOpen(false); setFilterOpen(true); }} />
               <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setNoMeter(false); setArrive(null); setFreeOnly(false); setCarParks(false); setBay(null); }} style={[shared.edge, s.clear]} />
             </View>
           )}
@@ -425,7 +430,7 @@ export default function MapScreen() {
             <T size="sm" color={colors.textMuted}>Loading spots…</T>
           </View>
         </Appear>
-        <Appear show={!listOpen && !panelShown && !spots.isFetching && !spots.error && (data?.length === 0 || allFiltered)} y={-8}>
+        <Appear show={!listOpen && !panelShown && !spots.isFetching && !offline && (data?.length === 0 || allFiltered)} y={-8}>
           <View style={[shared.edge, s.loading]} accessibilityLiveRegion="polite">
             <T size="sm" color={colors.textMuted} style={{ flexShrink: 1 }}>{allFiltered ? 'No spots here fit your filters.' : 'No spots here yet. Zoom out, or be the first to add one.'}</T>
           </View>
