@@ -369,14 +369,14 @@ export function Chip({ label, icon, selected, outline, onPress, color = colors.t
 }
 
 /** One-of-many choice that reads as a single connected bar, unlike the separate toggle tiles that toggle filters. */
-export function Segmented<V extends string | number | null>({ options, value, onChange }: { options: { value: V; label: string }[]; value: V; onChange: (v: V) => void }) {
+export function Segmented<V extends string | number | null>({ options, value, onChange, equal }: { options: readonly { value: V; label: string }[]; value: V; onChange: (v: V) => void; /** fill the row with same-width segments, for stacked controls that must line up */ equal?: boolean }) {
   return (
-    <View accessibilityRole="radiogroup" style={s.segs}>
+    <View accessibilityRole="radiogroup" style={[s.segs, equal && s.segsEqual]}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }}
-            onPress={() => { haptic.select(); onChange(o.value); }} style={({ pressed }) => [s.seg, on && { backgroundColor: colors.action }, pressedStyle(pressed)]}>
+            onPress={() => { haptic.select(); onChange(o.value); }} style={({ pressed }) => [s.seg, equal && s.segEqual, on && { backgroundColor: colors.action }, pressedStyle(pressed)]}>
             <T type="label" numberOfLines={1} color={on ? colors.onAction : colors.text} style={{ textAlign: 'center' }}>{o.label}</T>
           </Pressable>
         );
@@ -489,6 +489,8 @@ const s = StyleSheet.create({
   chipMark: { paddingLeft: space(1) }, // the leading glyph has its own side bearing: less padding keeps the label centred
   segs: { flexDirection: 'row', backgroundColor: colors.sunken, borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 3, gap: 2 },
   seg: { flexGrow: 1, paddingHorizontal: space(1), minHeight: 44, borderRadius: radius.control - 3, alignItems: 'center', justifyContent: 'center' },
+  segsEqual: { flex: 1 },
+  segEqual: { flexBasis: 0, paddingHorizontal: 2 }, // narrow padding: "System" must fit at 360 dp and 1.3x font
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge, borderRadius: radius.chip },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   payGlyphs: { flexDirection: 'row', gap: space(0.5), minWidth: 28 },

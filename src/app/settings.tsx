@@ -10,7 +10,7 @@ import { colors, radius, space, themePref } from '../theme.ts';
 import { isClock24 } from '../rules.ts';
 
 import { SymbolView } from 'expo-symbols';
-import { Button, Card, Chip, ErrorText, Disclaimer, Footer, Header, ICONS, MilestoneBays, OPEN_DATA_CREDIT, T } from '../ui/index.tsx';
+import { Button, Card, ErrorText, Disclaimer, Footer, Header, ICONS, MilestoneBays, OPEN_DATA_CREDIT, Segmented, T } from '../ui/index.tsx';
 
 // Public app address (not personal).
 const FEEDBACK_EMAIL = 'thesi.parking.app@gmail.com';
@@ -28,6 +28,7 @@ function Row({ icon, label, onPress }: { icon: keyof typeof ICONS; label: string
 }
 
 const APPEARANCE = [{ label: 'System', value: null }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }] as const;
+const CLOCK = [{ label: '12-hour', value: '12' }, { label: '24-hour', value: '24' }];
 const clock24 = isClock24(); // set at launch; choosing reloads the JS
 
 export default function SettingsScreen() {
@@ -89,13 +90,12 @@ export default function SettingsScreen() {
         </Card>
         <Card>
           <View style={s.pref}>
-            <T bold style={s.prefLabel}>Theme</T>
-            {APPEARANCE.map((o) => <Chip key={o.label} label={o.label} selected={o.value === themePref} onPress={() => setAppearance(o.value)} />)}
+            <T type="label" style={s.prefLabel}>Theme</T>
+            <Segmented equal options={APPEARANCE} value={themePref} onChange={setAppearance} />
           </View>
           <View style={s.pref}>
-            <T bold style={s.prefLabel}>Clock</T>
-            <Chip label="12-hour" selected={!clock24} onPress={() => setClock(false)} />
-            <Chip label="24-hour" selected={clock24} onPress={() => setClock(true)} />
+            <T type="label" style={s.prefLabel}>Clock</T>
+            <Segmented equal options={CLOCK} value={clock24 ? '24' : '12'} onChange={(v) => setClock(v === '24')} />
           </View>
         </Card>
         <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
@@ -137,7 +137,7 @@ export default function SettingsScreen() {
 const s = StyleSheet.create({
   // Inset tint with soft corners: a full-bleed square looked like a glitch.
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space(1.5), marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
-  pref: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) }, // wraps at large font sizes
-  prefLabel: { minWidth: space(8) },
+  pref: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  prefLabel: { width: space(8) }, // fixed, so both controls start and end on the same edges
   danger: { marginTop: space(3) }, // far from Sign out, away from the thumb's rest zone
 });
