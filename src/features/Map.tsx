@@ -231,6 +231,13 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   // A move before the Google map has loaded is dropped (the first location fix lands then), so hold it until onMapLoaded.
   const loaded = useRef(Platform.OS !== 'android');
   const early = useRef<{ coordinates: Coordinates; zoom: number } | null>(null);
+  // Google shows a cream surface until its styled tiles draw (a white flash in dark mode), so it stays covered until then.
+  // onMapLoaded may never come offline, so the cover also lifts on a timer.
+  const [covered, setCovered] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setCovered(false), 2000);
+    return () => clearTimeout(t);
+  }, []);
   const centre = (pos: { coordinates: Coordinates; zoom: number }) => {
     if (!loaded.current) { early.current = pos; return; }
     // A newer move cancels the running one, which rejects its promise: expected, so ignored.
@@ -302,24 +309,27 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   }
   if (Platform.OS === 'android') {
     return (
-      <GoogleMaps.View
-        ref={google}
-        style={[{ flex: 1 }, style]}
-        cameraPosition={camera}
-        colorScheme={scheme === 'dark' ? GoogleMaps.MapColorScheme.DARK : GoogleMaps.MapColorScheme.LIGHT}
-        // A pin waits for its plate icon: the default marker is red, which reads as can't-park.
-        markers={markers}
-        onMarkerClick={(m) => pinPress(m.id)}
-        polylines={polylines}
-        onPolylineClick={(l) => pinPress(l.id)}
-        onCameraMove={onCameraMove}
-        onMapClick={onMapClick}
-        onMapLoaded={() => { loaded.current = true; if (early.current) centre(early.current); }}
-        // colorScheme alone is ignored by the legacy renderer, so dark mode also needs an explicit style.
-        properties={{ isMyLocationEnabled: myLocation, mapStyleOptions: { json: scheme === 'dark' ? DARK_STYLE : LIGHT_STYLE } }}
-        uiSettings={{ myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false }}
-        contentPadding={{ top: topInset, bottom: bottomInset }} // compass under the search bar, logo above the bottom controls
-      />
+      <View style={[{ flex: 1 }, style]}>
+        <GoogleMaps.View
+          ref={google}
+          style={{ flex: 1 }}
+          cameraPosition={camera}
+          colorScheme={scheme === 'dark' ? GoogleMaps.MapColorScheme.DARK : GoogleMaps.MapColorScheme.LIGHT}
+          // A pin waits for its plate icon: the default marker is red, which reads as can't-park.
+          markers={markers}
+          onMarkerClick={(m) => pinPress(m.id)}
+          polylines={polylines}
+          onPolylineClick={(l) => pinPress(l.id)}
+          onCameraMove={onCameraMove}
+          onMapClick={onMapClick}
+          onMapLoaded={() => { loaded.current = true; setCovered(false); if (early.current) centre(early.current); }}
+          // colorScheme alone is ignored by the legacy renderer, so dark mode also needs an explicit style.
+          properties={{ isMyLocationEnabled: myLocation, mapStyleOptions: { json: scheme === 'dark' ? DARK_STYLE : LIGHT_STYLE } }}
+          uiSettings={{ myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false }}
+          contentPadding={{ top: topInset, bottom: bottomInset }} // compass under the search bar, logo above the bottom controls
+        />
+        {covered && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.map }]} />}
+      </View>
     );
   }
   return (

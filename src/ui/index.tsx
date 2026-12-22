@@ -276,26 +276,33 @@ export function Input({ style, ...props }: TextInputProps) {
   return <TextInput placeholderTextColor={colors.textMuted} {...props} style={[s.input, style]} />;
 }
 
-/** The contribution milestones as numbered painted bays: filled = reached, outlined = next. */
-export function MilestoneBays({ reports }: { reports: number }) {
+/** The contribution milestones as numbered painted bays: filled = reached, outlined = next.
+ *  `fill` (0→1, just after a post): a milestone just hit stamps down, else the next bay's paint line grows by this report. */
+export function MilestoneBays({ reports, fill }: { reports: number; fill?: Animated.Value }) {
   const next = nextMilestone(reports);
+  const prev = MILESTONES.filter((m) => m <= reports).pop() ?? 0;
+  const part = (n: number) => (next === null ? 0 : n / (next - prev));
   return (
     <View accessible accessibilityLabel={next === null ? 'All milestones reached' : `Next milestone: ${next} ${next === 1 ? 'report' : 'reports'}`} style={s.bays}>
       {MILESTONES.map((m) => (
-        <View key={m} style={[s.bay, m <= reports ? s.bayDone : m === next && s.bayNext]}>
+        <Animated.View key={m} style={[s.bay, m <= reports ? s.bayDone : m === next && s.bayNext,
+          fill && m === reports && { transform: [{ scale: fill.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1.7, 0.92, 1] }) }] }]}>
           <T size="sm" mono maxScale={1.3} color={m <= reports ? colors.onAction : m === next ? colors.text : colors.textMuted}>{String(m)}</T>
-        </View>
+          {fill && m === next && reports > prev && (
+            <Animated.View style={[s.bayPaint, { transform: [{ scaleX: fill.interpolate({ inputRange: [0, 1], outputRange: [part(reports - prev - 1), part(reports - prev)] }) }] }]} />
+          )}
+        </Animated.View>
       ))}
     </View>
   );
 }
 
 /** Spot label as street (bold) over cross-streets (muted). Screen readers get the full, unabbreviated label. */
-export function SpotName({ label, big, style }: { label: string; big?: boolean; style?: StyleProp<ViewStyle> }) {
+export function SpotName({ label, big, center, style }: { label: string; big?: boolean; center?: boolean; style?: StyleProp<ViewStyle> }) {
   const { title, sub } = splitLabel(label);
   return (
     <View accessible accessibilityLabel={label} style={style}>
-      <T size={big ? 'lg' : 'md'} bold numberOfLines={big ? undefined : 2}>{title}</T>
+      <T size={big ? 'lg' : 'md'} bold numberOfLines={big ? undefined : 2} style={center && { textAlign: 'center' }}>{title}</T>
       {sub && <T size="sm" color={colors.textMuted} numberOfLines={1}>{sub}</T>}
     </View>
   );
@@ -516,6 +523,7 @@ const s = themed(() => StyleSheet.create({
   bay: { flex: 1, minHeight: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radius.plate, borderWidth: rule, borderColor: colors.sunken, backgroundColor: colors.sunken },
   bayDone: { borderColor: colors.action, backgroundColor: colors.action },
   bayNext: { borderColor: colors.text },
+  bayPaint: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: PAINT.green, transformOrigin: 'left' },
   input: {
     minHeight: 48, borderWidth: rule, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
     fontSize: font.md, fontFamily: family.regular, color: colors.text, backgroundColor: colors.surface,
