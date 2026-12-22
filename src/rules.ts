@@ -323,6 +323,10 @@ export function stepsFor(rules: Rule[], v: Verdict, region: Region = 'VIC', allo
   return out.slice(0, 4)
 }
 
+/** Whether the sheet's timeline adds anything over the hero: not for the plain "now, then the limit ends" pair. */
+export const timelineAdds = (steps: Step[]) =>
+  steps.length > 2 || (steps.length === 2 && steps.some((x) => x.tone === 'stop' || x.label.startsWith('Meter') || x.label === 'You can park again'))
+
 /** Parked screen, under "Staying until": why the time is what it is, and what follows ("Clearway starts at 4:30pm. You can be towed.",
  *  "After 6:30pm: you can park again."). Overdue: warns if a clearway is in force now. */
 export function stayNotes(rules: Rule[], start: Date, until: Date, now: Date, region: Region = 'VIC'): string[] {

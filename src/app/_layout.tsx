@@ -14,6 +14,7 @@ import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-
 import { useAuthLink } from '../features/actions.ts';
 import { SessionProvider } from '../queries.ts';
 import { setupNotifications, useNotificationTaps } from '../hooks/useNotifications.ts';
+import { useReducedMotion } from '../hooks/motion.ts';
 import { colors, scheme } from '../theme.ts';
 import { setClock24 } from '../rules.ts';
 import 'expo-sqlite/localStorage/install';
@@ -30,7 +31,7 @@ focusManager.setEventListener((setFocused) => {
   return () => sub.remove();
 });
 
-const modal = { presentation: 'modal' } as const;
+const modal = { presentation: 'modal', animation: 'slide_from_bottom' } as const;
 
 export default function RootLayout() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }));
@@ -40,13 +41,15 @@ export default function RootLayout() {
   const [loaded, fontError] = useFonts({ PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold, OverpassMono_600SemiBold });
   const ready = loaded || !!fontError;
   useEffect(() => { if (ready) SplashScreen.hide(); }, [ready]);
+  const reduce = useReducedMotion();
   if (!ready) return null;
   return (
     <QueryClientProvider client={client}>
       <SessionProvider>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack screenOptions={{ headerShown: false, animation: reduce ? 'fade' : 'ios_from_right', contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="post" options={modal} />
+        <Stack.Screen name="posted" options={{ presentation: 'modal', animation: 'fade' }} />
         <Stack.Screen name="sign-in" options={modal} />
         <Stack.Screen name="report" options={modal} />
       </Stack>

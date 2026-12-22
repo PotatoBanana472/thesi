@@ -6,7 +6,7 @@ import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { checkInUntil, useCheckInFlow, useRequireAuth } from '../features/actions.ts';
 import { Map, MELBOURNE, type LatLng, type MapHandle, type Pin } from '../features/Map.tsx';
-import { bboxOf, distanceM, matchPlaces } from '../geo.ts';
+import { bboxOf, distanceM, matchPlaces, parsePoint } from '../geo.ts';
 import stationRows from '../stations.json';
 import { SpotSheet } from '../features/SpotSheet.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
@@ -17,10 +17,14 @@ import { compareStay, freeState, longEnough, type Free, type Tone } from '../fre
 import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, paint, PAINT, radius, space } from '../theme.ts';
 import { haptic } from '../haptics.ts';
-import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, Segmented, shared, SpotRow, StateView, T } from '../ui/index.tsx';
+import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, Segmented, shared, SIGN, SpotRow, StateView, T } from '../ui/index.tsx';
 import { SymbolView } from 'expo-symbols';
 import 'expo-sqlite/localStorage/install';
 import { allowFor, usePermits } from '../permits.ts';
+
+/** The last place the map was used, on this phone only: opening there saves loading central Melbourne first. */
+const LAST_KEY = 'lastPlace';
+const saveLast = (c: LatLng) => localStorage.setItem(LAST_KEY, `${c.lat},${c.lng}`);
 
 /** Minutes the sign lets you stay from `at`; null = can't park, Infinity = no limit. */
 function minutesLeft(v: Verdict, at: Date): number | null {
@@ -43,10 +47,11 @@ export default function MapScreen() {
   const now = useNow(60_000);
   const { userId, session } = useSession();
   const initial = (session?.user.user_metadata?.full_name || session?.user.email || '').trim().charAt(0).toUpperCase();
-  const { coords, locate, error: locError } = useLocation();
+  const { coords, locate, locating, error: locError } = useLocation();
   // Google Maps fires no camera event for the first frame, so seed the starting view (~zoom 16) or no pins load until a pan.
-  const [bbox, setBbox] = useState<Bbox | null>(() => bboxOf(MELBOURNE, 0.02, 0.02));
-  const [center, setCenter] = useState<LatLng>(MELBOURNE);
+  const [launch] = useState<LatLng>(() => parsePoint(localStorage.getItem(LAST_KEY)) ?? MELBOURNE);
+  const [bbox, setBbox] = useState<Bbox | null>(() => bboxOf(launch, 0.02, 0.02));
+  const [center, setCenter] = useState<LatLng>(launch);
   const [listOpen, setListOpen] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState('');
@@ -162,6 +167,7 @@ export default function MapScreen() {
   // Spots the "How long do you need?" filter keeps off the list: say so instead of hiding them silently.
   const tooShort = useMemo(() => shown.filter((sp) => states.get(sp.id)!.short && states.get(sp.id)!.keep).length, [shown, states]);
   const allFiltered = !!data?.length && shown.length === 0;
+  const noneHere = !spots.isFetching && !offline && data?.length === 0;
 
   const spot: SpotCard | undefined = data?.find((sp) => sp.id === selected);
 
@@ -198,7 +204,7 @@ export default function MapScreen() {
   const lift = reduce ? drag.interpolate({ inputRange: [0, 1], outputRange: sheetUp ? [-rise, 0] : [0, 0] })
     : open.interpolate({ inputRange: [0, 1], outputRange: [0, -rise], extrapolate: 'clamp' });
   const slide = open.interpolate({ inputRange: [0, 1], outputRange: [sheetH, 0], extrapolate: 'clamp' });
-  const panelShown = !listOpen && filterOpen;
+  const panelShown = filterOpen;
   const panel = usePresence(panelShown, 150, 120);
   // The bottom row fades out under the filter panel (never unmounted: see the `lift` note below).
   const [rowFade] = useState(() => new Animated.Value(1));
@@ -224,7 +230,10 @@ export default function MapScreen() {
     ...(query.trim().length >= 2 ? streets.data ?? [] : []).map((x) => ({ key: `r:${x.street}`, icon: 'street' as const, title: x.street, lat: x.lat, lng: x.lng })),
   ];
 
+  // The searched place: its name leaves the box once the map has been there and moved on.
+  const found = useRef<{ at: LatLng; there: boolean } | null>(null);
   function pick(p: Suggestion) {
+    found.current = { at: { lat: p.lat, lng: p.lng }, there: false };
     setQuery(p.title);
     setSearchError(null);
     Keyboard.dismiss();
@@ -243,6 +252,7 @@ export default function MapScreen() {
       // Unknown text falls back to the city itself: that's no match, not a jump to the CBD.
       const cityOnly = hit && city && !/melbourne/i.test(q) && distanceM({ lat: hit.latitude, lng: hit.longitude }, { lat: city.latitude, lng: city.longitude }) < 50;
       if (!hit || cityOnly) { setSearchError(`No match for "${q}".`); return; }
+      found.current = { at: { lat: hit.latitude, lng: hit.longitude }, there: false };
       setTouched(true);
       map.current?.moveTo({ lat: hit.latitude, lng: hit.longitude });
     } catch {
@@ -250,19 +260,36 @@ export default function MapScreen() {
     }
   }
 
-  // First location fix: centre on the driver once, unless they've already moved the map or searched.
+  // Changing theme or clock restarts the app from Menu: go back there.
+  useEffect(() => {
+    if (!localStorage.getItem('reopenMenu')) return;
+    localStorage.removeItem('reopenMenu');
+    router.push('/settings');
+  }, []);
+
+  // Centre on the driver at launch, unless they've already moved the map or searched.
+  // The first fixes can be old: centre again on the fresh one, and on any later fix over 1 km from there.
   const [touched, setTouched] = useState(false);
   const centred = useRef(false);
+  const home = useRef(launch); // where the app itself last put the map
   useEffect(() => {
-    if (!coords || centred.current) return;
-    centred.current = true;
+    if (!coords || (centred.current && distanceM(home.current, coords) < 1000)) return;
+    centred.current = !locating;
+    home.current = coords;
+    saveLast(coords);
     if (!touched) map.current?.moveTo(coords, 16); // anywhere: Gold Coast and Brisbane have data too
-  }, [coords, touched]);
+  }, [coords, touched, locating]);
 
   function onRegion(b: Bbox, c: LatLng) {
     setBbox(b);
     setCenter(c);
-    if (distanceM(MELBOURNE, c) > 500) setTouched(true); // moved off the launch view (the map's own settle/insets nudge it a little)
+    const p = found.current;
+    if (p && distanceM(p.at, c) <= 500) p.there = true;
+    else if (p?.there) { found.current = null; setQuery(''); }
+    if (distanceM(launch, c) > 500 && distanceM(home.current, c) > 500) { // moved off where the app put it (the map's own settle/insets nudge it a little)
+      setTouched(true);
+      if (!coords) saveLast(c);
+    }
   }
 
   // Nearest loaded spot showing free spaces, from the driver (or the map centre if no fix).
@@ -276,6 +303,7 @@ export default function MapScreen() {
     }
     setFilterOpen(false);
     if (!best) { setSearchError('No free spaces showing here. Zoom out or move the map.'); return; }
+    setListOpen(false);
     setTouched(true);
     map.current?.moveTo({ lat: best.lat, lng: best.lng }, 17);
     setSelected(best.id);
@@ -295,6 +323,7 @@ export default function MapScreen() {
     <View style={{ flex: 1, backgroundColor: colors.map }}>
       <Map
         ref={map}
+        center={launch}
         pins={pins}
         showUser={!!coords}
         onRegion={onRegion}
@@ -337,13 +366,13 @@ export default function MapScreen() {
       </Appear>
 
       <View style={[s.top, { paddingTop: insets.top + space(1) }]} pointerEvents="box-none"
-        onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
+        onLayout={(e) => { if (!panel.mounted) setTopH(e.nativeEvent.layout.height); }}>
         <View style={s.topRow}>
         <View style={[shared.edge, s.search]} onLayout={(e) => { const l = e.nativeEvent.layout; setSearchBottom(insets.top + space(1) + l.height); }}>
           <IconButton icon="search" label="Search" color={colors.textMuted} onPress={search} />
           <TextInput
             value={query}
-            onChangeText={setQuery}
+            onChangeText={(t) => { found.current = null; setQuery(t); }}
             onSubmitEditing={search}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
@@ -353,13 +382,11 @@ export default function MapScreen() {
             accessibilityLabel="Search a street or suburb"
             style={s.input}
           />
-          {!listOpen && (
-            <View>
-              <IconButton icon="filter" label={filterLabel ? `Filters: ${filterLabel}` : 'Filters'} color={filterLabel ? colors.accentInk : colors.textMuted}
-                onPress={() => { setSelected(null); setFilterOpen((o) => !o); }} />
-              {!!filterLabel && <View style={s.dot} pointerEvents="none" />}
-            </View>
-          )}
+          <View>
+            <IconButton icon="filter" label={filterLabel ? `Filters: ${filterLabel}` : 'Filters'} color={filterLabel ? colors.accentInk : colors.textMuted}
+              onPress={() => { setSelected(null); setFilterOpen((o) => !o); }} />
+            {!!filterLabel && <View style={s.dot} pointerEvents="none" />}
+          </View>
         </View>
         {initial ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Menu: parked car, saved spots, account" onPress={() => router.push('/settings')}
@@ -374,7 +401,7 @@ export default function MapScreen() {
             <T size="sm" color={colors.textMuted}>Arriving</T>
             <View style={s.needs}>
               <Chip label="Now" selected={arrive === null} onPress={() => setArrive(null)} color={arrive === null ? colors.accentInk : colors.text} />
-              <IconButton icon="minus" label="15 minutes earlier" color={arrive ? colors.text : colors.textMuted} onPress={() => setArrive(stepArrival(arrive, now, -1))} />
+              <IconButton icon="minus" label="15 minutes earlier" disabled={!arrive} color={arrive ? colors.text : colors.textMuted} onPress={() => setArrive(stepArrival(arrive, now, -1))} />
               <TextInput
                 value={typed ?? (arrive ? formatUntil(arrive, now) : '')}
                 onFocus={() => setTyped('')}
@@ -406,7 +433,7 @@ export default function MapScreen() {
             <Button small label="Go to nearest free spaces" kind="secondary" onPress={goNearestFree} style={s.sect} />
             <View style={s.panelFoot}>
               <Pressable accessibilityRole="button" hitSlop={8} style={s.link}
-                onPress={() => { setFilterOpen(false); setSelected(null); setLegendSeen(false); }}>
+                onPress={() => { setFilterOpen(false); setListOpen(false); setSelected(null); setLegendSeen(false); }}>
                 <T size="sm" bold color={colors.accentInk}>What the colours mean</T>
               </Pressable>
               <Button small label="Done" onPress={() => setFilterOpen(false)} style={{ paddingHorizontal: space(4) }} />
@@ -417,7 +444,7 @@ export default function MapScreen() {
           {/* Waits for the panel's exit, else it shows under the closing panel and jumps up when that unmounts. */}
           {!panel.mounted && filterLabel && (
             <View style={s.needs}>
-              <Chip floating selected label={filterLabel} onPress={() => { setListOpen(false); setFilterOpen(true); }} />
+              <Chip floating selected label={filterLabel} onPress={() => setFilterOpen(true)} />
               <IconButton icon="close" label="Clear filters" onPress={() => { setNeed(null); setNoMeter(false); setArrive(null); setFreeOnly(false); setCarParks(false); setBay(null); }} style={[shared.edge, s.clear]} />
             </View>
           )}
@@ -430,9 +457,20 @@ export default function MapScreen() {
             <T size="sm" color={colors.textMuted}>Loading spots…</T>
           </View>
         </Appear>
-        <Appear show={!listOpen && !panelShown && !spots.isFetching && !offline && (data?.length === 0 || allFiltered)} y={-8}>
+        <Appear show={!listOpen && !panelShown && !spots.isFetching && !offline && allFiltered} y={-8}>
           <View style={[shared.edge, s.loading]} accessibilityLiveRegion="polite">
-            <T size="sm" color={colors.textMuted} style={{ flexShrink: 1 }}>{allFiltered ? 'No spots here fit your filters.' : 'No spots here yet. Zoom out, or be the first to add one.'}</T>
+            <T size="sm" color={colors.textMuted} style={{ flexShrink: 1 }}>No spots here fit your filters.</T>
+          </View>
+        </Appear>
+        <Appear show={!listOpen && !panelShown && noneHere} y={-8} style={{ alignSelf: 'stretch' }}>
+          <View style={[shared.edge, s.noneHere]} accessibilityLiveRegion="polite">
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.noneSign}>
+              <T heavy maxScale={1} color={SIGN.permit} style={{ fontSize: 28, lineHeight: 34 }}>P</T>
+            </View>
+            <View style={{ flex: 1 }}>
+              <T size="lg" bold>No spots logged here yet</T>
+              <T size="sm" color={colors.textMuted}>Parked nearby? Log this street for the next driver.</T>
+            </View>
           </View>
         </Appear>
         <Appear show={!!savedAt && !listOpen && !panelShown} y={-8}>
@@ -457,10 +495,10 @@ export default function MapScreen() {
         <View style={[s.fabs, { paddingBottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           <View style={s.side} />
           <Appear show={!spot || listOpen} inMs={160} outMs={100}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Post a spot" style={({ pressed }) => [shared.edge, s.pill, pressedStyle(pressed)]}
+            <Pressable accessibilityRole="button" accessibilityLabel={noneHere ? 'Log the first spot' : 'Post a spot'} style={({ pressed }) => [shared.edge, s.pill, pressedStyle(pressed)]}
               onPress={() => { if (requireAuth('post')) router.push('/post'); }}>
               <SymbolView name={ICONS.plus} size={22} tintColor={colors.onAction} />
-              <T bold color={colors.onAction}>Post a spot</T>
+              <T bold color={colors.onAction}>{noneHere ? 'Log the first spot' : 'Post a spot'}</T>
             </Pressable>
           </Appear>
           <View style={s.side}>
@@ -516,8 +554,7 @@ const LEGEND_KEY = 'legendSeen';
 const LEGEND: { tone: Tone; sample: string; text: string }[] = [
   { tone: 'free', sample: '~3 FREE', text: 'Spaces free now' },
   // getter: follows the 12/24h clock setting, which can change after import
-  { tone: 'soon', get sample() { const d = new Date(2000, 0, 1, 14, 30); return `FREE ${formatUntil(d, d).toUpperCase()}`; }, text: 'Full, a stay ends soon' },
-  { tone: 'soon', sample: 'ONLY 1h', text: 'Free, but shorter than you need' },
+  { tone: 'soon', get sample() { const d = new Date(2000, 0, 1, 14, 30); return `FREE ${formatUntil(d, d).toUpperCase()}`; }, text: 'Free soon, or only for a short stay' },
   { tone: 'full', sample: 'FULL', text: 'Full for now' },
   { tone: 'no', sample: 'NO STOPPING', text: "Can't park now" },
 ];
@@ -582,7 +619,7 @@ const s = StyleSheet.create({
   panelFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
   fading: { gap: space(1), alignItems: 'flex-start' },
   panel: {
-    alignSelf: 'stretch', gap: space(1), backgroundColor: colors.float, padding: space(1.5), borderRadius: radius.card,
+    alignSelf: 'stretch', gap: space(1), backgroundColor: colors.float, padding: space(2), borderRadius: radius.card,
   },
   suggest: { gap: 0, paddingVertical: space(0.5) },
   suggestRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), minHeight: 48, paddingHorizontal: space(0.5) },
@@ -595,14 +632,16 @@ const s = StyleSheet.create({
   swatch: { minWidth: 112, paddingHorizontal: space(1.5), paddingVertical: space(0.5), backgroundColor: PAINT.ink, borderRadius: radius.pill, borderWidth: 2, borderBottomWidth: 5, alignItems: 'center' },
   toast: { alignSelf: 'stretch', backgroundColor: colors.float, padding: space(1.5), borderRadius: radius.card },
   link: { minHeight: 44, justifyContent: 'center', marginRight: 'auto' },
-  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.pill, backgroundColor: colors.parked },
+  parked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2), borderRadius: radius.control, backgroundColor: colors.parked },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fabs: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: space(2) },
   side: { width: 56, gap: space(1) },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accentInk },
-  pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.action, borderRadius: radius.pill },
+  pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: space(2), paddingRight: space(2.5), backgroundColor: colors.action, borderRadius: radius.control },
+  noneHere: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: space(1.5), padding: space(2), backgroundColor: colors.float, borderRadius: radius.card },
+  noneSign: { width: 40, height: 48, borderRadius: radius.plate, borderWidth: 3, borderColor: SIGN.permit, backgroundColor: PAINT.white, alignItems: 'center', justifyContent: 'center' },
   loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), paddingVertical: space(1), maxWidth: '100%', backgroundColor: colors.float, borderRadius: radius.pill },
   fab: { width: 56, height: 56, backgroundColor: colors.float, borderRadius: radius.pill },
 });

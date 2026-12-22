@@ -9,9 +9,9 @@ import { notificationStatus } from '../hooks/useNotifications.ts';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { agoLabel, countAge, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
 import { useStaleDataDate, type SpotCard } from '../queries.ts';
-import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, stepsFor, verdictRule, verdictText, type RuleType, type Step, type Verdict } from '../rules.ts';
+import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, stepsFor, timelineAdds, verdictRule, verdictText, type RuleType, type Step, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
-import { Button, Chip, Disclaimer, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, spotSource, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
+import { Appear, Button, Chip, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, spotSource, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
 import { openDirections, useSendFullness } from './actions.ts';
 
@@ -64,7 +64,8 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const metered = verdict.canPark && verdict.metered && price;
   const countText = f.tone === 'no' ? null : age?.drop ? 'No recent count' : count ? `~${count} free` : f.label;
   const stat = [
-    f.tone !== 'no' && !age?.drop && !count ? (age?.text ?? (f.count === null ? 'no report yet' : 'from logged stays')) : null,
+    age && !age.drop && f.report ? (f.report.sensors ? 'council sensors' : f.report.n > 1 ? `${f.report.n} drivers` : '1 driver') : null, // who the count comes from, next to the count
+    f.tone !== 'no' && !age?.drop ? (age?.text ?? (count ? null : f.count === null ? 'no report yet' : 'from logged stays')) : null,
     f.tone !== 'no' && !age?.drop && f.soonAt && f.soonAt > now ? `more free by ${formatUntil(f.soonAt, now)}` : null,
     metered ? formatPrice(price.cents) : apart,
   ].filter(Boolean).join(' · ');
@@ -72,10 +73,8 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const foot = [
     metered ? apart : null, // the stat line shows the price, so distance goes here
     spot.kind === 'car_park' ? 'Car park' : null,
-    age && !age.drop && count ? age.text : null,
     spot.last_confirmed_at ? confirmedLabel(new Date(spot.last_confirmed_at), now) : null,
-    spotSource(spot, stale),
-    'Check the sign',
+    `Signs: ${spotSource(spot, stale)}`,
   ].filter(Boolean).join(' · ');
 
   return (
@@ -103,7 +102,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
         </View>
       )}
 
-      {steps.length > 1 && <Timeline steps={steps} now={now} />}
+      {timelineAdds(steps) && <Timeline steps={steps} now={now} />}
 
       {/* keyed: a new pin must not inherit the last spot's "Thanks" or error */}
       {verdict.canPark && near && <HereNow key={spot.id} spot={spot} locate={locate} />}
@@ -115,12 +114,14 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
         <View style={s.actions}>
           <Button kind="secondary" label="Directions" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }}
             icon={<SymbolView name={ICONS.directions} size={20} tintColor={colors.text} />} />
-          <Button label="Log my park" onPress={() => { setAsking(true); }} loading={checkingIn} disabled={!stays.length}
-            style={{ flex: 1.2 }} />
+          {verdict.canPark && (
+            <Button label="Log my park" onPress={() => { setAsking(true); }} loading={checkingIn} disabled={!stays.length}
+              style={{ flex: 1.2 }} />
+          )}
         </View>
       )}
       {/* Fix path ("Wrong?") and the reminder note live on the detail screen, one tap away via the name. */}
-      <Disclaimer text={foot} />
+      <T size="sm" color={colors.textMuted}>{foot ? `${foot} · ` : ''}<T size="sm" bold color={colors.text}>Check the sign</T></T>
     </Animated.View>
   );
 }
@@ -145,7 +146,7 @@ function Timeline({ steps, now }: { steps: Step[]; now: Date }) {
         const ink = x.tone === 'go' ? colors.accent : x.tone === 'stop' ? colors.signNo : colors.border;
         return (
           <View key={i} style={s.step}>
-            <T size="sm" mono bold={i === 0} numberOfLines={1} color={i === 0 ? colors.text : colors.textMuted} style={s.stepTime}>{x.at ? formatUntil(x.at, now) : 'Now'}</T>
+            <T size="sm" mono bold={i === 0} numberOfLines={1} fit color={i === 0 ? colors.text : colors.textMuted} style={s.stepTime}>{x.at ? formatUntil(x.at, now) : 'Now'}</T>
             <View style={s.rail}>
               <View style={[s.dot, i === 0 ? { backgroundColor: ink, borderColor: ink } : { borderColor: ink }]} />
               {i < steps.length - 1 && <View style={s.railLine} />}
@@ -165,7 +166,11 @@ function HereNow({ spot, locate }: { spot: SpotCard; locate: () => Promise<LatLn
   return (
     <View style={{ gap: space(0.5) }}>
       <View style={s.stays}>
-        <T size="sm" color={colors.textMuted} style={{ alignSelf: 'center' }}>{sent !== null ? 'Thanks. Others will see it.' : pending ? 'Sending…' : 'Here now?'}</T>
+        {sent === null && <T size="sm" color={colors.textMuted} style={{ alignSelf: 'center' }}>{pending ? 'Sending…' : 'Here now?'}</T>}
+        <Appear show={sent !== null} y={6} style={s.thanks}>
+          <SymbolView name={ICONS.check} size={20} tintColor={colors.accentInk} />
+          <T size="sm" color={colors.textMuted}>Thanks. Others will see it.</T>
+        </Appear>
         {reportChoices(spot.kind).map((c) => (
           <Chip key={c.level} label={c.label} selected={current === c.level} onPress={() => send(c.level)} />
         ))}
@@ -205,7 +210,7 @@ export function FreeCount({ f, verdict, now, compact }: { f: Free; verdict: Verd
   const word = f.tone === 'no' ? verdictText(verdict, now).head : big ? 'free' : f.label;
   const taken = f.count === null ? null : f.capacity - f.count;
   return (
-    <View style={[s.countBlock, compact && { padding: space(1), gap: space(0.5) }, { backgroundColor: toneTint(f) }]} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : word}>
+    <View style={[s.countBlock, compact && { gap: space(0.5) }, { backgroundColor: toneTint(f) }]} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : word}>
       <View style={s.countRow}>
         {big && <T heavy color={ink} style={compact ? s.countSm : s.count}>{big}</T>}
         <T size={big ? 'lg' : 'xl'} heavy color={ink}>{word}</T>
@@ -226,7 +231,7 @@ export function FreeCount({ f, verdict, now, compact }: { f: Free; verdict: Verd
               ? Array.from({ length: f.capacity }, (_, i) => <View key={i} style={{ flex: 1, backgroundColor: i < (f.count ?? 0) ? PAINT.green : colors.line }} />)
               : <><View style={{ flex: f.count ?? 0, backgroundColor: PAINT.green }} /><View style={{ flex: taken, backgroundColor: colors.line }} /></>}
           </View>
-          <T size="sm" mono color={colors.textMuted}>{taken ? `NOW ~${f.count} FREE OF ~${f.capacity}` : `ALL ~${f.capacity} FREE`}</T>
+          <T size="sm" mono color={colors.textMuted}>{taken ? `NOW ~${f.count} FREE OF ~${f.capacity}` : `~${f.capacity} OF ~${f.capacity} FREE`}</T>
         </View>
       )}
     </View>
@@ -254,16 +259,17 @@ const s = StyleSheet.create({
   verdict: { flex: 1, borderRadius: radius.plate, borderWidth: rule, paddingVertical: space(1), paddingHorizontal: space(1.5) },
   stay: { flex: 1, minHeight: 48, paddingHorizontal: space(0.5) },
   cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  thanks: { flexDirection: 'row', alignItems: 'center', gap: space(0.5) },
   stays: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(1), rowGap: space(0.5) },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.5), minHeight: 44 },
   actions: { flexDirection: 'row', gap: space(1) },
   step: { flexDirection: 'row', gap: space(1.5), minHeight: 28 },
-  stepTime: { minWidth: 72, flexShrink: 0, paddingTop: 2 },
+  stepTime: { width: 104, flexShrink: 0, paddingTop: 2 },
   rail: { width: 14, alignItems: 'center' },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: rule, marginTop: 3 },
   railLine: { flex: 1, width: rule, backgroundColor: colors.line },
   nameTap: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
-  countBlock: { gap: space(1), borderRadius: radius.control, padding: space(1.5) },
+  countBlock: { gap: space(1), borderRadius: radius.control, padding: space(2) },
   countRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(1), flexWrap: 'wrap' },
   count: { fontSize: font.count, lineHeight: font.count, letterSpacing: -2.5 },
   countSm: { fontSize: font.xxl, lineHeight: font.xxl, letterSpacing: -0.8 },

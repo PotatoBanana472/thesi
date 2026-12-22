@@ -287,7 +287,7 @@ export function useCreateSpot() {
       }
       return id;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['spots'] }),
+    onSuccess: () => qc.invalidateQueries(touches('spots', 'stats')),
   });
 }
 

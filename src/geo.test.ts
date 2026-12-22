@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, matchPlaces, splitLabel, stretch, walkMin } from './geo.ts'
+import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, matchPlaces, parsePoint, splitLabel, stretch, walkMin } from './geo.ts'
 
 test('matchPlaces: word-start match, nearest first, 2+ chars', () => {
   const p = [
@@ -67,4 +67,9 @@ test('stretch: line, midpoint, bays at ~6 m a car, 5 to 300 m allowed', () => {
   const far = stretch(a, { lat: -37.8, lng: 144.97 }) // ~880 m
   assert.equal(far.bays, 50)
   assert.equal(far.ok, false)
+})
+
+test('parsePoint: only a real saved point opens the map there', () => {
+  assert.deepEqual(parsePoint('-27.47,153.026'), { lat: -27.47, lng: 153.026 })
+  for (const bad of [null, '', ',', '-27.47', '-27.47,', '1,2,3', 'x,y', '91,0', '0,181']) assert.equal(parsePoint(bad), null)
 })

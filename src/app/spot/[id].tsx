@@ -12,7 +12,7 @@ import { useLocation } from '../../hooks/useLocation.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useDeleteSpot, useSpot, useStaleDataDate, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
-import { colors, radius, space } from '../../theme.ts';
+import { colors, PAINT, radius, space } from '../../theme.ts';
 import { reminderLead } from '../../hooks/useNotifications.ts';
 import { useReducedMotion } from '../../hooks/motion.ts';
 import { allowFor, setPermit, usePermits } from '../../permits.ts';
@@ -106,8 +106,8 @@ export default function SpotScreen() {
         <Modal visible={photoOpen} animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
           <View style={s.full}>
             <Image source={{ uri: photo }} style={{ flex: 1 }} contentFit="contain" accessibilityLabel="Sign photo" />
-            <IconButton icon="close" label="Close" color={colors.onAccent} onPress={() => setPhotoOpen(false)}
-              style={{ position: 'absolute', top: insets.top + space(1), left: space(1) }} />
+            <IconButton icon="close" label="Close" color={PAINT.white} onPress={() => setPhotoOpen(false)}
+              style={{ position: 'absolute', top: insets.top + space(1), left: space(1), backgroundColor: PAINT.ink, borderRadius: radius.pill }} />
           </View>
         </Modal>
       )}
@@ -122,7 +122,7 @@ function RulesCard({ spot: sp, v, now, photo, onPhoto, vote, onVote, children }:
 }) {
   const requireAuth = useRequireAuth();
   const reduce = useReducedMotion();
-  const [open, setOpen] = useState(sp.rules.length <= 1);
+  const [open, setOpen] = useState(false);
   const toggle = () => { if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity')); setOpen((o) => !o); };
   return (
     <Card>
@@ -149,9 +149,10 @@ function RulesCard({ spot: sp, v, now, photo, onPhoto, vote, onVote, children }:
           })}
           {children}
           <View style={s.votes}>
-            <Chip label={`Still right • ${sp.accurate}`} selected={vote === 'accurate'} onPress={() => onVote('accurate')} />
-            <Chip label={`Outdated • ${sp.outdated}`} selected={vote === 'outdated'} onPress={() => onVote('outdated')} />
-            <View style={{ flex: 1 }} />
+            <Chip outline label={`Still right • ${sp.accurate}`} selected={vote === 'accurate'} onPress={() => onVote('accurate')} />
+            <Chip outline label={`Outdated • ${sp.outdated}`} selected={vote === 'outdated'} onPress={() => onVote('outdated')} />
+          </View>
+          <View style={s.votes}>
             <Pressable accessibilityRole="link" hitSlop={12} style={s.linkBtn}
               onPress={() => { if (requireAuth('fix')) router.push({ pathname: '/report', params: { spotId: String(sp.id), poster: sp.official || sp.mine ? undefined : '1' } }); }}>
               <T type="label" color={colors.textMuted}>Report</T>
@@ -211,7 +212,7 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
       <View style={s.cardHead}>
         <View style={{ flex: 1 }}>
           <T bold>About {spot.approx_bays} spaces</T>
-          <T size="sm" color={colors.textMuted}>{estimate.isSuccess ? 'Thanks. Your count is in.' : "Drivers' estimate"}</T>
+          <T size="sm" color={colors.textMuted}>{estimate.isSuccess ? 'Thanks. Your count is in.' : spot.official ? 'Estimate from council data and drivers' : "Drivers' estimate"}</T>
         </View>
         {draft === null
           ? <Button kind="secondary" small label="Correct" onPress={() => { if (requireAuth('fix')) setDraft(spot.approx_bays); }} />
@@ -284,7 +285,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
 
 const s = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
-  thumb: { width: 48, height: 56, borderRadius: radius.thumb, backgroundColor: colors.sunken },
+  thumb: { width: 44, height: 44, borderRadius: radius.thumb, backgroundColor: colors.sunken },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   votes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) },

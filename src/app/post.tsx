@@ -1,19 +1,22 @@
 // Post a spot: kerb or car park, sign photo, pin, label, roughly how many spaces, the sign's rules.
 import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { SymbolView } from 'expo-symbols';
 import { errorText, takePhoto, uploadSignPhoto } from '../features/actions.ts';
 import { Map, MELBOURNE, type LatLng } from '../features/Map.tsx';
 import { NEW_RULE, RuleEditor } from '../features/RuleEditor.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { bboxOf, distanceLabel, distanceM, stretch } from '../geo.ts';
 import { haptic } from '../haptics.ts';
-import { useCreateSpot, useSession, useSpots, type SpotKind } from '../queries.ts';
+import { firstAround } from '../milestones.ts';
+import { useCreateSpot, useSession, useSpots, type Bbox, type SpotCard, type SpotKind } from '../queries.ts';
 import { formatRule, parsePrice, sortRules, type Rule } from '../rules.ts';
 import { colors, PAINT, radius, rule, space } from '../theme.ts';
-import { Button, Card, Chip, ErrorText, Footer, Header, IconButton, Input, PayAppSelect, RuleRow, SpotName, T } from '../ui/index.tsx';
+import { Button, Card, Chip, ErrorText, Footer, Header, IconButton, ICONS, Input, PayAppSelect, RuleRow, SpotName, T } from '../ui/index.tsx';
 
 const MAX_RULES = 10;
 
@@ -21,6 +24,7 @@ export default function PostScreen() {
   const { userId } = useSession();
   const { locate, error: locError } = useLocation();
   const create = useCreateSpot();
+  const qc = useQueryClient();
   const [photo, setPhoto] = useState<string | null>(null);
   const [pin, setPin] = useState<LatLng | null>(null);
   const [guessed, setGuessed] = useState(false); // no location: pin starts in the CBD and must be moved
@@ -89,6 +93,22 @@ export default function PostScreen() {
   const mapTitle = kind !== 'kerb' ? 'Tap where the spot is' : !a ? 'Tap where parking starts' : !b ? 'Tap where it ends'
     : st!.ok ? `${Math.round(st!.metres)} m. Tap to redo` : 'Needs 5 to 300 m. Tap again';
 
+  // Leaving throws the form away: ask first once anything has been entered.
+  const close = () => {
+    const dirty = !!photo || !!a || kind !== 'kerb' || bays !== 4 || rules.length > 0 || editing !== null || !!price || !!app || label !== autoLabel.current;
+    if (!dirty) return router.back();
+    Alert.alert('Discard this spot?', "What you've entered will be lost.", [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: () => router.back() },
+    ]);
+  };
+  const focused = useIsFocused(); // sign-in on top handles its own Back
+  useEffect(() => {
+    if (!focused) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (mapOpen) setMapOpen(false); else close(); return true; });
+    return () => sub.remove();
+  });
+
   if (mapOpen && pin) {
     return (
       <View style={{ flex: 1 }}>
@@ -116,8 +136,11 @@ export default function PostScreen() {
     setBusy(true);
     try {
       const path = photo ? await uploadSignPhoto(photo, userId) : null;
+      // Read before posting: afterwards the refetched pins include this spot.
+      const first = firstAround(pin, qc.getQueriesData<SpotCard[]>({ queryKey: ['spots'] })
+        .flatMap(([key, spots]) => (spots ? [{ bbox: key[1] as Bbox, spots }] : [])));
       const id = await create.mutateAsync({ label: name, lat: pin.lat, lng: pin.lng, approxBays: bays, signPhotoPath: path, rules, kind, cents, app, kerb: line });
-      router.replace({ pathname: '/spot/[id]', params: { id: String(id) } });
+      router.replace({ pathname: '/posted', params: { id: String(id), label: name, ...(first && { first: '1' }) } });
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -131,16 +154,21 @@ export default function PostScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <Header onBack={() => router.back()} close title="Post a spot" />
+      <Header onBack={close} close title="Post a spot" />
       <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(1) }} keyboardShouldPersistTaps="handled">
         <View style={s.tiles}>
           <View style={s.tile}>
             <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Retake sign photo' : 'Photograph the sign'}
-              onPress={() => pickPhoto()} style={[StyleSheet.absoluteFill, s.photoHit]}>
-              {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <T color={colors.textMuted} style={{ marginBottom: space(4) }}>Sign photo</T>}
+              onPress={() => pickPhoto()} style={s.photoHit}>
+              {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : (
+                <View style={{ alignItems: 'center' }}>
+                  <SymbolView name={ICONS.camera} size={28} tintColor={colors.text} />
+                  <T bold>Snap the sign</T>
+                </View>
+              )}
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Choose sign photo from gallery" hitSlop={4}
-              onPress={() => pickPhoto('library')} style={s.movePin}>
+              onPress={() => pickPhoto('library')} style={[s.movePin, s.gallery]}>
               <T size="sm" bold>Gallery</T>
             </Pressable>
           </View>
@@ -149,9 +177,9 @@ export default function PostScreen() {
               ? <Map key={`${pin.lat},${pin.lng}`} center={pin} zoom={17} pins={pins} style={StyleSheet.absoluteFill} />
               : <T color={colors.textMuted}>Locating…</T>}
             {guessed && <View style={s.note}><T size="sm">{locError ?? 'Location is off.'} Move the pin to the spot.</T></View>}
-            <Pressable accessibilityRole="button" disabled={!pin} hitSlop={4} onPress={() => setMapOpen(true)} style={s.movePin}>
+            {pin && <Pressable accessibilityRole="button" hitSlop={4} onPress={() => setMapOpen(true)} style={s.movePin}>
               <T size="sm" bold>Move pin</T>
-            </Pressable>
+            </Pressable>}
           </View>
         </View>
 
@@ -210,7 +238,7 @@ export default function PostScreen() {
             <RuleEditor initial={NEW_RULE} onCancel={() => setEditing(null)}
               onDone={(nr) => { setRules(sortRules([...rules, nr])); setEditing(null); setError(null); }} />
           ) : rules.length < MAX_RULES && editing === null && (
-            <Button small kind="secondary" label="Add a rule" onPress={() => setEditing('new')} />
+            <Button small kind="secondary" label="Add a rule" icon={<SymbolView name={ICONS.plus} size={20} tintColor={colors.text} />} onPress={() => setEditing('new')} />
           )}
         </Card>
 
@@ -233,10 +261,11 @@ export default function PostScreen() {
 const s = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: space(1), paddingHorizontal: space(2), paddingTop: space(1) },
   tile: {
-    flex: 1, height: 96, borderRadius: radius.card, backgroundColor: colors.sunken, overflow: 'hidden', borderWidth: rule, borderColor: colors.border,
+    flex: 1, minHeight: 112, borderRadius: radius.card, backgroundColor: colors.sunken, overflow: 'hidden', borderWidth: rule, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center',
   },
-  photoHit: { alignItems: 'center', justifyContent: 'center' },
+  photoHit: { flex: 1, paddingTop: space(1), alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  gallery: { position: 'relative', bottom: 0, right: 0, alignSelf: 'flex-end', margin: space(1) }, // in flow, under the text
   movePin: {
     position: 'absolute', bottom: space(1), right: space(1), minHeight: 36, paddingHorizontal: space(1.5), borderRadius: radius.chip,
     backgroundColor: colors.surface, justifyContent: 'center',

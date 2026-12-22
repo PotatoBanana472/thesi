@@ -112,8 +112,8 @@ const LIGHT_STYLE = JSON.stringify(quiet({
   label: '#5C6166', faint: '#7A7F84', strong: '#1B1C1E',
 }));
 const DARK_STYLE = JSON.stringify(quiet({
-  base: '#1C1F24', road: '#2D3238', major: '#383E45', park: '#1D2A25', water: '#141A20', // bluestone: cool, not blue
-  label: '#8A9097', faint: '#5F656B', strong: '#D5D6D0',
+  base: '#14213A', road: '#283A5E', major: '#364C74', park: '#153430', water: '#070E1E', // night navy, matches theme dark
+  label: '#93A3C4', faint: '#7686A9', strong: '#DCE2EF',
 }));
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function pillSvg(p: Pick<Pin, 'label' | 'plate' | 'text' | 'kerb'> & { more?: number }) {
@@ -250,7 +250,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     onPinPress?.(p.id);
     if (!onPinPress) return;
     const pos = { coordinates: toCoords(p), zoom: zoomNow + (stacked?.more ? 1 : 0) };
-    centre(pos);
+    if (allPins.some((q) => q.selected)) centre(pos); // first open: one move, once the sheet's padding lands (effect above)
     // ponytail: 1 s covers the sheet's first measure; a slower layout would need an onLayout signal instead.
     pending.current = pos;
     clearTimeout(pendingTimer.current);

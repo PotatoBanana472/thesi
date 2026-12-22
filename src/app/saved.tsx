@@ -2,8 +2,8 @@ import { FlatList, View } from 'react-native';
 import { router } from 'expo-router';
 import { useNow } from '../hooks/useNow.ts';
 import { useSavedSpots, useSession } from '../queries.ts';
-import { colors, space } from '../theme.ts';
-import { Button, Header, SpotRow, StateView, T } from '../ui/index.tsx';
+import { space } from '../theme.ts';
+import { Blank, Button, Header, SpotRow, StateView } from '../ui/index.tsx';
 
 export default function SavedScreen() {
   const now = useNow(60_000);
@@ -14,13 +14,16 @@ export default function SavedScreen() {
     <View style={{ flex: 1 }}>
       <Header onBack={() => router.back()} title="Saved" />
       {!userId && !loading ? (
-        <View style={{ padding: space(2), gap: space(2) }}>
-          <T color={colors.textMuted}>Sign in to save spots you use often.</T>
+        <Blank title="Keep your regular spots" line="Sign in to save spots you use often.">
           <Button label="Sign in" onPress={() => router.push({ pathname: '/sign-in', params: { why: 'save' } })} />
-        </View>
+        </Blank>
       ) : (
         <StateView loading={loading || saved.isLoading} error={saved.error} onRetry={saved.refetch}
-          empty={saved.data?.length === 0 && 'No saved spots yet. Tap Save on a spot to keep it here.'}>
+          empty={saved.data?.length === 0 && (
+            <Blank title="No saved spots yet" line="Tap Save on a spot to keep it here.">
+              <Button label="Find a spot" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+            </Blank>
+          )}>
           <FlatList
             data={saved.data}
             keyExtractor={(sp) => String(sp.id)}

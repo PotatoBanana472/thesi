@@ -3,45 +3,45 @@
 // All three fills take ink text (>= 4.8:1); white on the muted red would be 3.8:1.
 // Dark = asphalt (bluestone-cool); light = concrete daylight, same paint. rounded plates and chrome (radius below), 2 dp painted rules, no shadows.
 export const PAINT = { white: '#F4F3EE', yellow: '#E3BC4E', green: '#5FA97E', red: '#D06A5F', ink: '#1B1C1E' };
-export const RED_ON_ASPHALT = '#F2766B'; // red as text or a ring on the dark hero/map plates: 5.3:1
+export const RED_ON_ASPHALT = '#F2766B'; // red as text or a ring on the dark hero/map plates: at least 4:1 (rings), 6:1 on dark bg
 
 const dark = {
-  bg: '#24272B', // asphalt, bluestone-cool
-  map: '#24272B',
-  surface: '#3A3D40', // concrete sheet
-  sunken: '#1E2022', // block fill
-  line: '#4A5058', // bluestone kerb
-  border: '#8A9097', // 3.3:1 on surface: control edges
+  bg: '#101A2E', // night navy
+  map: '#101A2E',
+  surface: '#1A2844', // sheet and card: one step up
+  sunken: '#0A1222', // block fill: one step down
+  line: '#2E4166', // kerb rule between blocks
+  border: '#7189B5', // 4.2:1 on surface, 3.2:1 on pressed: control edges
   text: PAINT.white,
-  textMuted: '#BDBEB8', // 5.6:1 on surface
+  textMuted: '#AFBBD4', // 7.6:1 on surface
   onAccent: PAINT.ink,
   shadow: '#000000', // photo viewer backdrop only: this world has no shadows
 
   accent: PAINT.green, // fills: count bar, switches, spinners
-  accentTint: '#2C4536',
-  pressed: '#4A4E52', // neutral pressed row tint (green means free parking)
-  accentInk: '#5FC98B', // green text on surface: 5.1:1
+  accentTint: '#173F38',
+  pressed: '#2A3B5F', // neutral pressed row tint (green means free parking)
+  accentInk: '#5FC98B', // green text on surface: 7.1:1
   accentInkMuted: '#8FD3AB',
-  // Parked! hero: asphalt field, yellow paint ring.
-  hero: '#26282A',
+  // Parked! hero: lifted navy field, yellow paint ring.
+  hero: '#21335A',
   onHero: PAINT.white,
-  onHeroMuted: '#BDBEB8',
-  heroTrack: '#4A5058',
+  onHeroMuted: '#B5C2DC', // 7:1 on hero
+  heroTrack: '#3D5380',
 
   action: PAINT.white, // primary buttons, selected chips: ink in light, white in dark (not paint, so yellow/green/red keep their status meaning)
-  onAction: PAINT.ink, // 15:1 on action; action vs sheet surface 9.8:1
+  onAction: PAINT.ink, // 15:1 on action; action vs sheet surface 13:1
   highlight: PAINT.yellow, // "freeing soon" status, the parked card
   onHighlight: PAINT.ink,
-  highlightInk: PAINT.yellow, // yellow as text on asphalt 8.3:1, concrete sheet 6.3:1
-  highlightTint: '#45401F', // behind a yellow "freeing soon" count
+  highlightInk: PAINT.yellow, // yellow as text on bg 9.6:1, surface 8.1:1
+  highlightTint: '#3B361F',
 
   pinLong: PAINT.green, // >= 2 h, free
   pinShort: PAINT.yellow, // < 1 h / freeing soon
   pinFull: PAINT.white, // full: a white kerb
   pinNo: PAINT.red,
-  pinLongTint: '#2C4536',
+  pinLongTint: '#173F38',
   pinLongInk: '#5FC98B',
-  pinNoTint: '#4A2A27',
+  pinNoTint: '#442335',
   pinNoInk: '#F29A90',
 
   signPermit: '#5FC98B',
@@ -50,9 +50,9 @@ const dark = {
 
   userDot: PAINT.white,
 
-  float: PAINT.ink, // search slab and map chrome: ink fill, white painted edge
+  float: '#0A1222', // search slab and map chrome: deepest navy, white painted edge
   floatEdge: PAINT.white,
-  casing: PAINT.ink, // under map paint
+  casing: '#0A1222', // under map paint
   parked: PAINT.yellow,
   onParked: PAINT.ink,
 };
@@ -154,9 +154,10 @@ export const type = {
 } as const;
 export const space = (n: number) => n * 8;
 // Soft everywhere (2026-12-12, user: "too sharp"), but shape = kind (2026-12-20, user: "everything is a pill"):
-// buttons and filter tiles 10 (modest, squarer than a pill), segmented bar 12 around 9 segments, cards 20, sheet tops 28.
+// one corner per control height: 12 for anything 44 dp or taller (buttons, inputs, steppers, segments), 10 for 40 dp
+// chips and small buttons. Cards 20, sheets 28: controls sit 16 dp inside a sheet, so 12 = 28 - 16 (concentric).
 // Only the search bar and round FABs/avatar stay pills. Plates (sign glyphs) keep a small radius like a real pressed-metal sign.
-export const radius = { plate: 6, thumb: 8, chip: 10, control: 16, button: 10, card: 20, sheet: 28, pill: 999 } as const;
+export const radius = { plate: 6, thumb: 8, chip: 10, control: 12, card: 20, sheet: 28, pill: 999 } as const;
 export const rule = 2; // painted line width
 
 /** Paint for a free tone (src/free.ts). Map plates are asphalt in both themes, so `ink` is the tone as text on asphalt;

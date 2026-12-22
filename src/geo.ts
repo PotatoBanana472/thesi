@@ -20,6 +20,12 @@ export function distanceM(a: LatLng, b: LatLng): number {
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h))
 }
 
+/** Where the map opens: the last place it was used, saved on this phone as "lat,lng". null = nothing usable saved. */
+export function parsePoint(raw: string | null): LatLng | null {
+  const [lat, lng, ...rest] = (raw ?? '').split(',').map((s) => (s.trim() ? Number(s) : NaN))
+  return !rest.length && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null
+}
+
 /** A posted kerb stretch from two taps: the line in spots.kerb shape, its midpoint (the spot's point), length, and
  *  a bays guess at ~6 m a car (as import-bne), 1 to 50. The server allows 5 to 300 m (migration 0021). */
 export function stretch(a: LatLng, b: LatLng) {

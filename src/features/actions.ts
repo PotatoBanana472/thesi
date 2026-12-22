@@ -67,7 +67,7 @@ export function useSendFullness(spotId: number, locate: () => Promise<{ lat: num
     setLocating(true);
     const c = await locate().finally(() => setLocating(false));
     if (!c) return setErr('Turn on location to report. You need to be there.');
-    report.mutate({ level, lat: c.lat, lng: c.lng }, { onError: (e) => setErr(errorText(e)) });
+    report.mutate({ level, lat: c.lat, lng: c.lng }, { onSuccess: () => haptic.success(), onError: (e) => setErr(errorText(e)) });
   }
   const sent = report.isSuccess ? report.variables.level : null;
   return { send, err, sent, pending: locating || report.isPending };

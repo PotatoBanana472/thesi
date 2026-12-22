@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, nextTow, stayNotes, stepArrival, stepsFor, verdictRule, verdictText, type Rule } from './rules.ts'
+import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, nextTow, stayNotes, stepArrival, stepsFor, timelineAdds, verdictRule, verdictText, type Rule, type Step } from './rules.ts'
 
 setClock24(true) // most labels below are pinned to 24-hour; '12-hour clock' covers the default
 
@@ -337,6 +337,14 @@ test('nextTow: next clearway start after check-in, or now if one is on; none wit
   const on = AEDT('2026-11-30T17:00')
   assert.deepEqual(nextTow([cw], on), on)
   assert.equal(nextTow([rule({})], on), null)
+})
+
+test('timelineAdds: hides the plain "limit ends" pair, keeps clearway/meter/park-again cases', () => {
+  const plain: Step[] = [{ at: null, label: 'Free to park', tone: 'go' }, { at: new Date(), label: 'Time limit ends', tone: null }]
+  assert.equal(timelineAdds(plain), false)
+  assert.equal(timelineAdds([plain[0], { at: new Date(), label: 'Clearway starts, towed', tone: 'stop' }]), true)
+  assert.equal(timelineAdds([plain[0], { at: new Date(), label: 'Meter starts', tone: null }]), true)
+  assert.equal(timelineAdds([...plain, { at: new Date(), label: 'You can park again', tone: 'go' }]), true)
 })
 
 test('holiday lists run at least 60 days ahead (add next year from business.vic.gov.au / qld.gov.au)', async () => {

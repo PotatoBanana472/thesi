@@ -15,8 +15,8 @@ import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.t
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY, formatPrice, meterPrice } from '../rules.ts';
-import { colors, radius, RED_ON_ASPHALT, space } from '../theme.ts';
-import { Button, Card, ErrorText, ICONS, Header, PayButton, PayIcon, shared, StateView, T } from '../ui/index.tsx';
+import { colors, PAINT, radius, RED_ON_ASPHALT, space } from '../theme.ts';
+import { Blank, Button, Card, ErrorText, ICONS, Header, PayButton, PayIcon, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT, useReducedMotion } from '../hooks/motion.ts';
 import { haptic } from '../haptics.ts';
 
@@ -111,7 +111,11 @@ export default function ParkedScreen() {
     <View style={{ flex: 1 }}>
       <Header onBack={back} title={active ? undefined : 'Where I parked'} />
       <StateView loading={loading} error={ci.error ?? spot.error} onRetry={() => { ci.refetch(); spot.refetch(); }}
-        empty={!active && !parked && !done && "You haven't logged a park. Tap a spot on the map, then Log my park."}>
+        empty={!active && !parked && !done && (
+          <Blank title="No park logged" line="Tap a spot on the map, then Log my park.">
+            <Button label="Find a spot" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+          </Blank>
+        )}>
         <ScrollView scrollEnabled={content > box + 1} onLayout={(e) => setBox(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContent(h)}
           contentContainerStyle={{ flexGrow: 1, gap: space(1.5), paddingBottom: Math.max(space(3), bottom + space(1)) }}>
           {done && (
@@ -147,12 +151,12 @@ export default function ParkedScreen() {
                   {adding && !noMore && addPick > 0 ? (
                     <View style={{ gap: space(1) }}>
                       <View style={s.stepRow}>
-                        <Stepper sign="−" label="Less time" disabled={addPick <= addLow} onStep={() => nudge(-1)} />
+                        <Stepper icon="minus" label="Less time" disabled={addPick <= addLow} onStep={() => nudge(-1)} />
                         <View style={{ flex: 1, alignItems: 'center' }}>
                           <Tick value={addPick}><T bold size="xl" style={s.center}>{`+${addPick} min`}</T></Tick>
                           <T size="sm" color={colors.textMuted}>{`Until ${formatUntil(addEnd!, now)}`}</T>
                         </View>
-                        <Stepper sign="+" label="More time" disabled={addPick >= addCap} onStep={() => nudge(1)} />
+                        <Stepper icon="plus" label="More time" disabled={addPick >= addCap} onStep={() => nudge(1)} />
                       </View>
                       {metered && <PayLine app={active.spot.pay_app} zone={active.spot.pay_zone} />}
                       <View style={s.wrapRow}>
@@ -244,14 +248,14 @@ function Celebrate({ until, now, onGone }: { until: Date; now: Date; onGone: () 
 // ~21% of screen height so the cards and buttons below fit without scrolling; 170 cap on big ones.
 const RING = Math.min(170, Math.round(Dimensions.get('window').height * 0.21)), STROKE = Math.round(RING / 15);
 const LAST = 10 * 60_000; // seconds only show (and tick) in the last 10 min
-/** "1 h 54 min" (whole minutes, rounded down), "8:42" in the last 10 min. */
+/** "1 h 54 min" (nearest minute, like the map chip), "8:42" in the last 10 min. */
 const remaining = (ms: number) => {
-  const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
+  const t = ms <= LAST ? Math.max(0, Math.floor(ms / 1000)) : Math.round(ms / 60_000) * 60, h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
   if (ms <= LAST) return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
 };
 const spoken = (ms: number) => {
-  const m = Math.floor(ms / 60_000), h = Math.floor(m / 60), r = m % 60;
+  const m = Math.round(ms / 60_000), h = Math.floor(m / 60), r = m % 60;
   return [h && `${h} hour${h > 1 ? 's' : ''}`, (r || !h) && `${r} minute${r === 1 ? '' : 's'}`].filter(Boolean).join(' ');
 };
 
@@ -348,7 +352,7 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
         </View>
         {on && !!at && <Wheel values={LEADS} value={lead} onPick={pick} unit="mins" label="Remind me before the end" />}
         <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Still parked? reminder"
-          trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
+          trackColor={{ true: colors.accent, false: colors.border }} thumbColor={PAINT.white} />
       </View>
       {error && <ErrorText>{error}</ErrorText>}
       {blocked && !on && !!at && <Button kind="secondary" label="Open Settings" onPress={() => Linking.openSettings()} />}
@@ -359,7 +363,7 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
 const ROW = 44; // wheel row height; three rows show, the middle one is the pick
 
 /** Round +/- button; hold to repeat. Presses in to 0.9 and springs back. Reduce Motion: no scale. */
-function Stepper({ sign, label, disabled, onStep }: { sign: string; label: string; disabled: boolean; onStep: () => void }) {
+function Stepper({ icon, label, disabled, onStep }: { icon: 'minus' | 'plus'; label: string; disabled: boolean; onStep: () => void }) {
   const rep = useRef<ReturnType<typeof setInterval> | null>(null);
   const stop = () => { if (rep.current) clearInterval(rep.current); rep.current = null; };
   const reduce = useReducedMotion();
@@ -375,7 +379,7 @@ function Stepper({ sign, label, disabled, onStep }: { sign: string; label: strin
       onPressIn={() => scaleTo(0.9)} onPressOut={() => { stop(); scaleTo(1); }}
       onPress={() => { haptic.select(); onStep(); }} onLongPress={() => { stop(); rep.current = setInterval(onStep, 110); }} delayLongPress={350}>
       <Animated.View style={[s.step, { opacity: disabled ? 0.4 : 1, transform: [{ scale: press }] }]}>
-        <T bold size="xl">{sign}</T>
+        <SymbolView name={ICONS[icon]} size={28} tintColor={colors.text} />
       </Animated.View>
     </Pressable>
   );

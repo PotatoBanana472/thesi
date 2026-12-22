@@ -1,6 +1,6 @@
 // Shared UI primitives. Sizes, colours and spacing come only from src/theme.ts.
-import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import { Image } from 'expo-image';
@@ -11,7 +11,8 @@ import { freeState } from '../free.ts';
 import { colors, PAINT, family, font, leading, radius, rule, space, tracking, type } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
-import { usePresence, useReducedMotion } from '../hooks/motion.ts';
+import { MILESTONES, nextMilestone } from '../milestones.ts';
+import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
 
 // ---------- motion ----------
 
@@ -95,6 +96,7 @@ export function Button({ label, icon, onPress, kind = 'primary', small, loading,
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       onPress={onPress}
+      hitSlop={small ? 4 : undefined}
       style={({ pressed }) => [
         s.button,
         small && s.small,
@@ -107,7 +109,7 @@ export function Button({ label, icon, onPress, kind = 'primary', small, loading,
     >
       {loading
         ? <ActivityIndicator color={ink} />
-        : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5), flexShrink: 1 }}>
+        : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1), flexShrink: 1, paddingRight: icon ? space(0.5) : 0 }}>
             {icon}
             <T heavy={primary} type={primary ? undefined : 'label'} color={ink} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</T>
           </View>}
@@ -140,7 +142,7 @@ export function PayButton({ app, label, onPress, style }: { app: string; label: 
 
 // Prohibitions draw as a ring with a slash; the rest as text on a plate. The row text beside it names the type.
 // The plate is a white sign in both themes, like the real one on the pole, so its inks are the sign's own (>= 6:1 on white).
-const SIGN = { permit: '#17663A', no: '#B3261E', disabled: '#1E5AA8' };
+export const SIGN = { permit: '#17663A', no: '#B3261E', disabled: '#1E5AA8' };
 /** Quarter-hour stays as the pole writes them ("¼P", "1½P"), so "15min" doesn't wrap in the 40 px plate. */
 const plateStay = (r: Rule) => {
   const m = r.max_stay_min;
@@ -251,13 +253,18 @@ export const ICONS = {
   camera: sym('camera', 'photo_camera'),
   walk: sym('figure.walk', 'directions_walk'),
   street: sym('signpost.right', 'signpost'),
+  car: sym('car', 'directions_car'),
+  bookmark: sym('bookmark', 'bookmark'),
+  mail: sym('envelope', 'mail'),
+  info: sym('info.circle', 'info'),
+  lock: sym('lock', 'lock'),
   directions: sym('arrow.triangle.turn.up.right.diamond', 'directions'),
 };
 
 /** 44 pt square tap target with a platform icon. */
-export function IconButton({ icon, label, onPress, color = colors.text, style }: { icon: keyof typeof ICONS; label: string; onPress: () => void; color?: string; style?: StyleProp<ViewStyle> }) {
+export function IconButton({ icon, label, onPress, color = colors.text, disabled, style }: { icon: keyof typeof ICONS; label: string; onPress: () => void; color?: string; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={8}
       style={({ pressed }) => [s.icon, pressedStyle(pressed), style]}>
       <SymbolView name={ICONS[icon]} size={24} tintColor={color} />
     </Pressable>
@@ -267,6 +274,20 @@ export function IconButton({ icon, label, onPress, color = colors.text, style }:
 /** Bordered text field; callers add size overrides (multiline height, tabular digits). */
 export function Input({ style, ...props }: TextInputProps) {
   return <TextInput placeholderTextColor={colors.textMuted} {...props} style={[s.input, style]} />;
+}
+
+/** The contribution milestones as numbered painted bays: filled = reached, outlined = next. */
+export function MilestoneBays({ reports }: { reports: number }) {
+  const next = nextMilestone(reports);
+  return (
+    <View accessible accessibilityLabel={next === null ? 'All milestones reached' : `Next milestone: ${next} ${next === 1 ? 'report' : 'reports'}`} style={s.bays}>
+      {MILESTONES.map((m) => (
+        <View key={m} style={[s.bay, m <= reports ? s.bayDone : m === next && s.bayNext]}>
+          <T size="sm" mono maxScale={1.3} color={m <= reports ? colors.onAction : m === next ? colors.text : colors.textMuted}>{String(m)}</T>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 /** Spot label as street (bold) over cross-streets (muted). Screen readers get the full, unabbreviated label. */
@@ -318,7 +339,7 @@ export function Header({ onBack, close, title, right }: { onBack: () => void; cl
 /** Pinned bottom block for a screen's actions: primary last, 8 dp gaps, clear of the gesture bar. `row` puts buttons side by side (give each `style={{ flex: 1 }}`). */
 export function Footer({ children, row }: { children: ReactNode; row?: boolean }) {
   const bottom = useSafeAreaInsets().bottom;
-  return <View style={[{ paddingHorizontal: space(2), paddingTop: space(1), paddingBottom: Math.max(space(2), bottom + space(1)), gap: space(1) }, row && { flexDirection: 'row' }]}>{children}</View>;
+  return <View style={[{ paddingHorizontal: space(2), paddingTop: space(2), paddingBottom: Math.max(space(2), bottom + space(1)), gap: space(1) }, row && { flexDirection: 'row' }]}>{children}</View>;
 }
 
 /** Inline error. Neutral ink, not red: red means can't park. Announced by screen readers. */
@@ -339,7 +360,7 @@ export function Chip({ label, icon, selected, outline, onPress, color = colors.t
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={() => { haptic.select(); onPress(); }}
       hitSlop={4}
-      style={({ pressed }) => [s.chip, floating && [shared.edge, s.floating],
+      style={({ pressed }) => [s.chip, floating && [shared.edge, s.floating], (selected || icon) && s.chipMark,
         selected && (outline ? { borderColor: colors.text } : { backgroundColor: colors.action, borderColor: colors.action }), pressedStyle(pressed), style]}>
       {selected ? <SymbolView name={ICONS.check} size={18} tintColor={outline ? colors.text : colors.onAction} /> : icon && <SymbolView name={ICONS[icon]} size={18} tintColor={selected && !outline ? colors.onAction : color} />}
       <T type="label" color={selected && !outline ? colors.onAction : color}>{label}</T>
@@ -404,7 +425,46 @@ export function PayAppSelect({ value, onChange }: { value: string; onChange: (v:
 }
 
 /** Loading spinner, error with retry, or empty message. Render children only when none apply. */
-export function StateView({ loading, error, onRetry, empty, children }: { loading?: boolean; error?: unknown; onRetry?: () => void; empty?: string | false; children?: ReactNode }) {
+/** The app's own furniture: a parking sign standing on a painted kerb. The sign stamps in, then the paint runs. Decorative. */
+export function KerbSign({ big }: { big?: boolean }) {
+  const [stamp] = useState(() => new Animated.Value(0));
+  const [paint] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const still = () => { stamp.setValue(1); paint.setValue(1); };
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (reduce) return still();
+      const to = (v: Animated.Value, ms: number, delay = 0) => Animated.timing(v, { toValue: 1, duration: ms, delay, easing: EASE_OUT, useNativeDriver: true });
+      Animated.parallel([to(stamp, 260), to(paint, 320, 180)]).start();
+    }, still);
+  }, [stamp, paint]);
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.art}>
+      <Animated.View style={{ alignItems: 'center', opacity: stamp, transform: [{ scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [1.25, 1] }) }] }}>
+        <View style={[s.sign, big && s.signBig]}>
+          <T heavy maxScale={1} color={SIGN.permit} style={big ? s.signBigP : s.signP}>P</T>
+        </View>
+        <View style={s.pole} />
+      </Animated.View>
+      <Animated.View style={[s.kerbPaint, { transform: [{ scaleX: paint }] }]} />
+    </View>
+  );
+}
+
+/** A screen with nothing on it yet: the sign, what goes here, and the one thing to do next. */
+export function Blank({ title, line, children }: { title: string; line: string; children?: ReactNode }) {
+  return (
+    <View style={s.state}>
+      <KerbSign />
+      <View style={{ gap: space(1) }}>
+        <T size="lg" bold style={{ textAlign: 'center' }}>{title}</T>
+        <T color={colors.textMuted} style={{ textAlign: 'center' }}>{line}</T>
+      </View>
+      {children && <View style={{ alignSelf: 'stretch' }}>{children}</View>}
+    </View>
+  );
+}
+
+export function StateView({ loading, error, onRetry, empty, children }: { loading?: boolean; error?: unknown; onRetry?: () => void; empty?: ReactNode; children?: ReactNode }) {
   if (loading) return <View style={s.state}><ActivityIndicator color={colors.accent} /></View>;
   if (error) {
     return (
@@ -414,7 +474,7 @@ export function StateView({ loading, error, onRetry, empty, children }: { loadin
       </View>
     );
   }
-  if (empty) return <View style={s.state}><T color={colors.textMuted} style={{ textAlign: 'center' }}>{empty}</T></View>;
+  if (empty) return typeof empty === 'string' ? <View style={s.state}><T color={colors.textMuted} style={{ textAlign: 'center' }}>{empty}</T></View> : <>{empty}</>;
   return <>{children}</>;
 }
 
@@ -426,15 +486,23 @@ const s = StyleSheet.create({
   card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: rule, borderColor: colors.line, gap: space(1) },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: rule, borderBottomColor: colors.line },
   chip: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', gap: space(0.75), alignItems: 'center', justifyContent: 'center' },
-  segs: { flexDirection: 'row', backgroundColor: colors.sunken, borderWidth: 1, borderColor: colors.line, borderRadius: radius.control - 4, padding: 3, gap: 2 },
-  seg: { flexGrow: 1, paddingHorizontal: space(1), minHeight: 44, borderRadius: radius.control - 7, alignItems: 'center', justifyContent: 'center' },
+  chipMark: { paddingLeft: space(1) }, // the leading glyph has its own side bearing: less padding keeps the label centred
+  segs: { flexDirection: 'row', backgroundColor: colors.sunken, borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 3, gap: 2 },
+  seg: { flexGrow: 1, paddingHorizontal: space(1), minHeight: 44, borderRadius: radius.control - 3, alignItems: 'center', justifyContent: 'center' },
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge, borderRadius: radius.chip },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   payGlyphs: { flexDirection: 'row', gap: space(0.5), minWidth: 28 },
   option: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), borderRadius: radius.control },
+  art: { alignSelf: 'stretch', alignItems: 'center' },
+  sign: { width: 80, height: 96, borderRadius: radius.thumb, borderWidth: 4, borderColor: SIGN.permit, backgroundColor: PAINT.white, alignItems: 'center', justifyContent: 'center' },
+  signBig: { width: 128, height: 152, borderRadius: radius.control, borderWidth: 6 },
+  signP: { fontSize: 56, lineHeight: 68 },
+  signBigP: { fontSize: 96, lineHeight: 112 },
+  pole: { width: space(1), height: space(3), backgroundColor: colors.border },
+  kerbPaint: { alignSelf: 'stretch', height: space(1), backgroundColor: PAINT.green, transformOrigin: 'left' },
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
-  button: { minHeight: 56, paddingHorizontal: space(2), borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
-  small: { minHeight: 44 },
+  button: { minHeight: 56, paddingHorizontal: space(2), borderRadius: radius.control, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  small: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip },
   primary: { backgroundColor: colors.action },
   secondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
   quiet: { backgroundColor: 'transparent' },
@@ -442,6 +510,10 @@ const s = StyleSheet.create({
   ring: { width: 28, height: 28, borderRadius: radius.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   slash: { position: 'absolute', width: 3, height: 32, transform: [{ rotate: '45deg' }] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingVertical: space(1), paddingHorizontal: space(1), borderRadius: radius.control, minHeight: 56, marginHorizontal: -space(1) },
+  bays: { flexDirection: 'row', gap: 3 },
+  bay: { flex: 1, minHeight: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radius.plate, borderWidth: rule, borderColor: colors.sunken, backgroundColor: colors.sunken },
+  bayDone: { borderColor: colors.action, backgroundColor: colors.action },
+  bayNext: { borderColor: colors.text },
   input: {
     minHeight: 48, borderWidth: rule, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
     fontSize: font.md, fontFamily: family.regular, color: colors.text, backgroundColor: colors.surface,
@@ -453,9 +525,9 @@ export const shared = StyleSheet.create({
   sheet: {
     backgroundColor: colors.surface, borderWidth: rule, borderBottomWidth: 0, borderColor: colors.text,
     borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
-    paddingHorizontal: space(2.5), paddingTop: space(2), gap: space(1.5),
+    paddingHorizontal: space(2), paddingTop: space(2), gap: space(1), // 16 = top and sides, so buttons sit evenly in every panel
   },
-  bar: { paddingHorizontal: space(2), paddingTop: space(1), gap: space(1), backgroundColor: colors.surface, borderTopWidth: rule, borderTopColor: colors.line },
+  bar: { paddingHorizontal: space(2), paddingTop: space(2), gap: space(1), backgroundColor: colors.surface, borderTopWidth: rule, borderTopColor: colors.line },
   // Chrome floating on the map: a painted edge, never a shadow.
   edge: { borderWidth: rule, borderColor: colors.floatEdge, borderRadius: radius.control },
 });
