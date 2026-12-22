@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+
 // Asphalt & Line Paint (2026-12-11, .impeccable/surfaces/src-app-index-tsx.md): the map is the street, painted like a road.
 // Paint (muted 2026-12-11, softer than raw road paint): white #F4F3EE, yellow #E3BC4E (freeing soon only), green #5FA97E (free), red #D06A5F (can't park only).
 // All three fills take ink text (>= 4.8:1); white on the muted red would be 3.8:1.
@@ -108,10 +110,9 @@ const light: typeof dark = {
   onParked: PAINT.ink,
 };
 
-// Read once at launch; theme.ts also runs under `node --test`, where react-native and expo-sqlite aren't loadable.
-// The Menu's appearance choice lives in localStorage 'theme' ('light' | 'dark'; absent = follow the system) and reloads the JS.
-// ponytail: following the system live needs an app restart; move colors into a hook if that matters.
-function readPref(): 'light' | 'dark' | null {
+// theme.ts also runs under `node --test`, where react-native and expo-sqlite aren't loadable.
+// The Menu's appearance choice lives in localStorage 'theme' ('light' | 'dark'; absent = follow the system).
+export function readPref(): 'light' | 'dark' | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('expo-sqlite/localStorage/install');
@@ -121,23 +122,46 @@ function readPref(): 'light' | 'dark' | null {
     return null;
   }
 }
-export const themePref = readPref();
 
 function isDark(): boolean {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Appearance } = require('react-native');
+    const pref = readPref();
     // Native UI (alerts, system bars) follows the choice too.
     // 'unspecified' clears an earlier Light/Dark: the native override survives a JS reload.
-    Appearance.setColorScheme(themePref ?? 'unspecified');
-    return themePref ? themePref === 'dark' : Appearance.getColorScheme() === 'dark';
+    Appearance.setColorScheme(pref ?? 'unspecified');
+    // Fires for the Menu's choice and for the phone switching while on System.
+    Appearance.addChangeListener(({ colorScheme }: { colorScheme: string }) => recolour(colorScheme === 'dark' ? 'dark' : 'light'));
+    return pref ? pref === 'dark' : Appearance.getColorScheme() === 'dark';
   } catch {
     return false;
   }
 }
 
-export const colors = isDark() ? dark : light;
-export const scheme = colors === dark ? 'dark' : 'light';
+// Mutated in place by recolour(), so anything that reads it while rendering is current.
+export let scheme: 'dark' | 'light' = isDark() ? 'dark' : 'light';
+export const colors = { ...(scheme === 'dark' ? dark : light) };
+
+const sheets: (() => void)[] = [];
+/** A module-level StyleSheet that uses `colors`: rebuilt in place when the theme changes. */
+export function themed<S extends object>(make: () => S): S {
+  const s = make();
+  sheets.push(() => Object.assign(s, make()));
+  return s;
+}
+
+const subs = new Set<() => void>();
+const subscribe = (cb: () => void) => { subs.add(cb); return () => { subs.delete(cb); }; };
+export function recolour(next: 'dark' | 'light') {
+  if (next === scheme) return;
+  scheme = next;
+  Object.assign(colors, next === 'dark' ? dark : light);
+  sheets.forEach((f) => f());
+  subs.forEach((f) => f());
+}
+/** Every screen calls this, so it re-renders in the new colours. */
+export const useScheme = () => useSyncExternalStore(subscribe, () => scheme);
 
 export const font = { sm: 13, md: 16, lg: 20, xl: 28, xxl: 44, count: 84 } as const;
 // Leading tightens and tracking goes negative as type grows; small text gets a little air. Checked on Android for clipped ascenders.

@@ -15,12 +15,13 @@ import { haptic } from '../haptics.ts';
 import { firstAround } from '../milestones.ts';
 import { useCreateSpot, useSession, useSpots, type Bbox, type SpotCard, type SpotKind } from '../queries.ts';
 import { formatRule, parsePrice, sortRules, type Rule } from '../rules.ts';
-import { colors, PAINT, radius, rule, space } from '../theme.ts';
+import { colors, PAINT, radius, rule, space, themed, useScheme } from '../theme.ts';
 import { Button, Card, Chip, ErrorText, Footer, Header, IconButton, ICONS, Input, PayAppSelect, RuleRow, SpotName, T } from '../ui/index.tsx';
 
 const MAX_RULES = 10;
 
 export default function PostScreen() {
+  useScheme();
   const { userId } = useSession();
   const { locate, error: locError } = useLocation();
   const create = useCreateSpot();
@@ -258,7 +259,7 @@ export default function PostScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   tiles: { flexDirection: 'row', gap: space(1), paddingHorizontal: space(2), paddingTop: space(1) },
   tile: {
     flex: 1, minHeight: 112, borderRadius: radius.card, backgroundColor: colors.sunken, overflow: 'hidden', borderWidth: rule, borderColor: colors.border,
@@ -275,4 +276,4 @@ const s = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   nearby: { minHeight: 44, padding: space(1), borderRadius: radius.control, backgroundColor: colors.sunken },
   edit: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-});
+}));

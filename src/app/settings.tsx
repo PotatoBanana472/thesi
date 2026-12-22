@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { Alert, Appearance, DevSettings, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Appearance, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import * as Updates from 'expo-updates';
 import 'expo-sqlite/localStorage/install';
 import { deleteAccount, errorText, signOut } from '../features/actions.ts';
 import { confirmedLine, progressLine } from '../milestones.ts';
 import { useMyStats, useSession } from '../queries.ts';
-import { colors, radius, space, themePref } from '../theme.ts';
-import { isClock24 } from '../rules.ts';
+import { colors, radius, space, readPref, useScheme } from '../theme.ts';
+import { isClock24, setClock24 } from '../rules.ts';
 
 import { SymbolView } from 'expo-symbols';
 import { Button, Card, ErrorText, Disclaimer, Footer, Header, ICONS, MilestoneBays, OPEN_DATA_CREDIT, Segmented, T } from '../ui/index.tsx';
@@ -29,13 +28,15 @@ function Row({ icon, label, onPress }: { icon: keyof typeof ICONS; label: string
 
 const APPEARANCE = [{ label: 'System', value: null }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }] as const;
 const CLOCK = [{ label: '12-hour', value: '12' }, { label: '24-hour', value: '24' }];
-const clock24 = isClock24(); // set at launch; choosing reloads the JS
 
 export default function SettingsScreen() {
+  useScheme();
   const { session, userId } = useSession();
   const { data: stats } = useMyStats(userId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pref, setPref] = useState(readPref);
+  const [clock24, setClock] = useState(isClock24);
 
   // Sign out doesn't navigate: the network signOut can take seconds, and replacing the route afterwards
   // would yank whatever screen the user opened meanwhile. This card re-renders signed-out via useSession.
@@ -52,28 +53,16 @@ export default function SettingsScreen() {
     ]);
   }
 
-  // theme.ts and _layout read these once at launch, so restart the JS to apply them (map pins are memoised too).
-  async function setAppearance(value: 'light' | 'dark' | null) {
-    if (value === themePref) return;
+  function chooseAppearance(value: 'light' | 'dark' | null) {
     if (value) localStorage.setItem('theme', value); else localStorage.removeItem('theme');
-    Appearance.setColorScheme(value ?? 'unspecified'); // lands a moment later on Android, so set it before the restart reads it back
-    await reload();
+    Appearance.setColorScheme(value ?? 'unspecified'); // theme.ts hears the change and recolours the app
+    setPref(value);
   }
 
-  async function setClock(on: boolean) {
-    if (on === clock24) return;
+  function chooseClock(on: boolean) {
     if (on) localStorage.setItem('clock', '24'); else localStorage.removeItem('clock');
-    await reload();
-  }
-
-  async function reload() {
-    localStorage.setItem('reopenMenu', '1'); // the map reopens this screen after the restart
-    try {
-      if (__DEV__) DevSettings.reload(); else await Updates.reloadAsync();
-    } catch {
-      localStorage.removeItem('reopenMenu');
-      setError('Close and reopen Thesi to apply the change.');
-    }
+    setClock24(on);
+    setClock(on);
   }
 
   return (
@@ -91,11 +80,11 @@ export default function SettingsScreen() {
         <Card>
           <View style={s.pref}>
             <T type="label" style={s.prefLabel}>Theme</T>
-            <Segmented equal options={APPEARANCE} value={themePref} onChange={setAppearance} />
+            <Segmented equal options={APPEARANCE} value={pref} onChange={chooseAppearance} />
           </View>
           <View style={s.pref}>
             <T type="label" style={s.prefLabel}>Clock</T>
-            <Segmented equal options={CLOCK} value={clock24 ? '24' : '12'} onChange={(v) => setClock(v === '24')} />
+            <Segmented equal options={CLOCK} value={clock24 ? '24' : '12'} onChange={(v) => chooseClock(v === '24')} />
           </View>
         </Card>
         <View style={{ paddingHorizontal: space(2), gap: space(1) }}>

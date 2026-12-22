@@ -5,10 +5,11 @@ import { router } from 'expo-router';
 import { errorText, takePhoto } from '../features/actions.ts';
 import { deleteProof, proofText, setProofPhoto, useParkLog, type Proof } from '../parkLog.ts';
 import { formatRule } from '../rules.ts';
-import { colors, radius, space } from '../theme.ts';
+import { colors, radius, space, themed, useScheme } from '../theme.ts';
 import { Button, Card, Header, T } from '../ui/index.tsx';
 
 export default function ProofScreen() {
+  useScheme();
   const log = useParkLog();
   return (
     <View style={{ flex: 1 }}>
@@ -47,8 +48,8 @@ function Entry({ p }: { p: Proof }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   delete: { marginLeft: 'auto' }, // away from Share, so a thumb doesn't hit it by accident
   photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.control, backgroundColor: colors.sunken },
-});
+}));

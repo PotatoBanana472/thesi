@@ -15,12 +15,13 @@ import { clearParked, setParkedPhoto, useParked, type Parked } from '../parked.t
 import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY, formatPrice, meterPrice } from '../rules.ts';
-import { colors, PAINT, radius, RED_ON_ASPHALT, space } from '../theme.ts';
+import { colors, PAINT, radius, RED_ON_ASPHALT, space, themed, useScheme } from '../theme.ts';
 import { Blank, Button, Card, ErrorText, ICONS, Header, PayButton, PayIcon, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT, useReducedMotion } from '../hooks/motion.ts';
 import { haptic } from '../haptics.ts';
 
 export default function ParkedScreen() {
+  useScheme();
   // Fits one screen; scrolls only if a small phone overflows (a scrolling page steals the dial's drag on Android).
   const [box, setBox] = useState(0), [content, setContent] = useState(0);
   const now = useNow();
@@ -512,7 +513,7 @@ function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | n
 
 const ACT_KEY = 'lastNotificationAct';
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   // Car-card actions: all outline buttons, so I've left > Add 30 min > these.
   divider: { height: 1, backgroundColor: colors.line },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
@@ -541,4 +542,4 @@ const s = StyleSheet.create({
   wrapBtn: { flexGrow: 1, flexBasis: 140 },
   carRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) }, // a thumbnail beside the text keeps the page from needing a scroll
   photo: { width: 72, height: 72, borderRadius: radius.control, backgroundColor: colors.sunken },
-});
+}));

@@ -10,7 +10,7 @@ import { distanceLabel, distanceM } from '../geo.ts';
 import { agoLabel, countAge, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
 import { useStaleDataDate, type SpotCard } from '../queries.ts';
 import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, stepsFor, timelineAdds, verdictRule, verdictText, type RuleType, type Step, type Verdict } from '../rules.ts';
-import { colors, font, paint, PAINT, radius, rule, space } from '../theme.ts';
+import { colors, font, paint, PAINT, radius, rule, space, themed } from '../theme.ts';
 import { Appear, Button, Chip, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, spotSource, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
 import { openDirections, useSendFullness } from './actions.ts';
@@ -254,7 +254,7 @@ export function VerdictRow({ spot, verdict, now }: { spot: SpotCard; verdict: Ve
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   verdict: { flex: 1, borderRadius: radius.plate, borderWidth: rule, paddingVertical: space(1), paddingHorizontal: space(1.5) },
   stay: { flex: 1, minHeight: 48, paddingHorizontal: space(0.5) },
@@ -274,4 +274,4 @@ const s = StyleSheet.create({
   count: { fontSize: font.count, lineHeight: font.count, letterSpacing: -2.5 },
   countSm: { fontSize: font.xxl, lineHeight: font.xxl, letterSpacing: -0.8 },
   bar: { flexDirection: 'row', height: 10, gap: 3 },
-});
+}));

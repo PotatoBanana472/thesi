@@ -5,10 +5,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { haptic } from '../haptics.ts';
 import { progressLine } from '../milestones.ts';
 import { useMyStats, useSession } from '../queries.ts';
-import { colors, space } from '../theme.ts';
+import { colors, space, useScheme } from '../theme.ts';
 import { Button, Footer, Header, KerbSign, MilestoneBays, SpotName, T } from '../ui/index.tsx';
 
 export default function PostedScreen() {
+  useScheme();
   const { id, label = '', first } = useLocalSearchParams<{ id: string; label?: string; first?: string }>();
   const { userId } = useSession();
   const stats = useMyStats(userId);

@@ -15,7 +15,7 @@ import { useAuthLink } from '../features/actions.ts';
 import { SessionProvider } from '../queries.ts';
 import { setupNotifications, useNotificationTaps } from '../hooks/useNotifications.ts';
 import { useReducedMotion } from '../hooks/motion.ts';
-import { colors, scheme } from '../theme.ts';
+import { colors, scheme, useScheme } from '../theme.ts';
 import { setClock24 } from '../rules.ts';
 import 'expo-sqlite/localStorage/install';
 
@@ -31,9 +31,11 @@ focusManager.setEventListener((setFocused) => {
   return () => sub.remove();
 });
 
-const modal = { presentation: 'modal', animation: 'slide_from_bottom' } as const;
+// Android takes the screen under a plain modal away as the slide starts, which left the map grey. transparentModal keeps it.
+const modal = { presentation: Platform.OS === 'android' ? 'transparentModal' : 'modal', animation: 'slide_from_bottom' } as const;
 
 export default function RootLayout() {
+  useScheme();
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }));
   useNotificationTaps();
   useAuthLink();

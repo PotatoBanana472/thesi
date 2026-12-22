@@ -2,10 +2,11 @@ import { FlatList, View } from 'react-native';
 import { router } from 'expo-router';
 import { useNow } from '../hooks/useNow.ts';
 import { useSavedSpots, useSession } from '../queries.ts';
-import { space } from '../theme.ts';
+import { space, useScheme } from '../theme.ts';
 import { Blank, Button, Header, SpotRow, StateView } from '../ui/index.tsx';
 
 export default function SavedScreen() {
+  useScheme();
   const now = useNow(60_000);
   const { userId, loading } = useSession();
   const saved = useSavedSpots(userId);

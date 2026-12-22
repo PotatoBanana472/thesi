@@ -12,7 +12,7 @@ import { useLocation } from '../../hooks/useLocation.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useDeleteSpot, useSpot, useStaleDataDate, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
-import { colors, PAINT, radius, space } from '../../theme.ts';
+import { colors, PAINT, radius, space, themed, useScheme } from '../../theme.ts';
 import { reminderLead } from '../../hooks/useNotifications.ts';
 import { useReducedMotion } from '../../hooks/motion.ts';
 import { allowFor, setPermit, usePermits } from '../../permits.ts';
@@ -21,6 +21,7 @@ import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButto
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 
 export default function SpotScreen() {
+  useScheme();
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const insets = useSafeAreaInsets();
   const now = useNow();
@@ -283,7 +284,7 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   thumb: { width: 44, height: 44, borderRadius: radius.thumb, backgroundColor: colors.sunken },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
@@ -293,4 +294,4 @@ const s = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
   fullRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) },
   full: { flex: 1, backgroundColor: colors.shadow },
-});
+}));

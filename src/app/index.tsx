@@ -12,10 +12,10 @@ import { SpotSheet } from '../features/SpotSheet.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { readSavedSpots, saveSpots, useMyCheckIn, useSession, useSpot, useSpots, useStreetSearch, type Bbox, type SpotCard } from '../queries.ts';
-import { confirmedLabel, duration, evaluate, formatUntil, nextAt, pinLabel, regionAt, stepArrival, typedTime, type Verdict } from '../rules.ts';
+import { confirmedLabel, duration, evaluate, formatUntil, isClock24, nextAt, pinLabel, regionAt, stepArrival, typedTime, type Verdict } from '../rules.ts';
 import { compareStay, freeState, longEnough, type Free, type Tone } from '../free.ts';
 import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
-import { colors, family, font, paint, PAINT, radius, space } from '../theme.ts';
+import { colors, family, font, paint, PAINT, radius, space, themed, useScheme } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, Segmented, shared, SIGN, SpotRow, StateView, T } from '../ui/index.tsx';
 import { SymbolView } from 'expo-symbols';
@@ -42,6 +42,7 @@ const RANK: Record<Tone, number> = { free: 1, soon: 2, full: 3, no: 4 };
 const STATIONS = (stationRows as [string, number, number][]).map(([name, lat, lng]) => ({ name, lat, lng }));
 
 export default function MapScreen() {
+  useScheme();
   const insets = useSafeAreaInsets();
   const map = useRef<MapHandle>(null);
   const now = useNow(60_000);
@@ -124,6 +125,7 @@ export default function MapScreen() {
 
   // Arriving later: stay counts say nothing about then, so pins read the sign only (green = can park, label = its limit).
   // short = parkable but under `need` (yellow "Only 1h20"); keep = passes the free/bay filters; ok = passes every filter.
+  const h24 = isClock24();
   const states = useMemo(() => {
     const t = new Date(fAtKey), later = f.arrive !== null;
     const m = new globalThis.Map<number, { v: Verdict; f: Free; short: boolean; keep: boolean; ok: boolean }>();
@@ -136,7 +138,7 @@ export default function MapScreen() {
       m.set(sp.id, { v, f: fr, short: v.canPark && !long, keep, ok: long && meterOk && keep });
     }
     return m;
-  }, [data, now, fAtKey, f]);
+  }, [data, now, fAtKey, f, h24]); // eslint-disable-line react-hooks/exhaustive-deps -- pinLabel reads the clock setting
 
   // Filters hide spots, except too-short ones (yellow) and the selected one (its sheet keeps a pin under it).
   const shown = useMemo(() => (data ?? []).filter((sp) => {
@@ -259,13 +261,6 @@ export default function MapScreen() {
       setSearchError("Couldn't search. Check your connection.");
     }
   }
-
-  // Changing theme or clock restarts the app from Menu: go back there.
-  useEffect(() => {
-    if (!localStorage.getItem('reopenMenu')) return;
-    localStorage.removeItem('reopenMenu');
-    router.push('/settings');
-  }, []);
 
   // Centre on the driver at launch, unless they've already moved the map or searched.
   // The first fixes can be old: centre again on the fresh one, and on any later fix over 1 km from there.
@@ -604,7 +599,7 @@ function ParkedChip({ userId, now }: { userId: string | null; now: Date }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space(2), gap: space(1), alignItems: 'flex-start' },
   topRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: space(1) },
   search: {
@@ -644,4 +639,4 @@ const s = StyleSheet.create({
   noneSign: { width: 40, height: 48, borderRadius: radius.plate, borderWidth: 3, borderColor: SIGN.permit, backgroundColor: PAINT.white, alignItems: 'center', justifyContent: 'center' },
   loading: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 36, paddingHorizontal: space(1.5), paddingVertical: space(1), maxWidth: '100%', backgroundColor: colors.float, borderRadius: radius.pill },
   fab: { width: 56, height: 56, backgroundColor: colors.float, borderRadius: radius.pill },
-});
+}));

@@ -8,7 +8,7 @@ import type { SpotCard } from '../queries.ts';
 import { duration, evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type RuleType, type Verdict } from '../rules.ts';
 import { allowFor, usePermits } from '../permits.ts';
 import { freeState } from '../free.ts';
-import { colors, PAINT, family, font, leading, radius, rule, space, tracking, type } from '../theme.ts';
+import { colors, PAINT, family, font, leading, radius, rule, space, tracking, type, themed } from '../theme.ts';
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
 import { MILESTONES, nextMilestone } from '../milestones.ts';
@@ -478,7 +478,7 @@ export function StateView({ loading, error, onRetry, empty, children }: { loadin
   return <>{children}</>;
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   payIcon: { width: 28, height: 28, borderRadius: radius.thumb },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.97 }], opacity: 0.85 },
@@ -520,10 +520,10 @@ const s = StyleSheet.create({
     minHeight: 48, borderWidth: rule, borderColor: colors.border, borderRadius: radius.control, paddingHorizontal: space(1.5),
     fontSize: font.md, fontFamily: family.regular, color: colors.text, backgroundColor: colors.surface,
   },
-});
+}));
 
 /** Shared screen pieces: the bottom spot card (map + spot screen), the bottom action bar. Both need insets.bottom padding. */
-export const shared = StyleSheet.create({
+export const shared = themed(() => StyleSheet.create({
   sheet: {
     backgroundColor: colors.surface, borderWidth: rule, borderBottomWidth: 0, borderColor: colors.text,
     borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
@@ -532,4 +532,4 @@ export const shared = StyleSheet.create({
   bar: { paddingHorizontal: space(2), paddingTop: space(2), gap: space(1), backgroundColor: colors.surface, borderTopWidth: rule, borderTopColor: colors.line },
   // Chrome floating on the map: a painted edge, never a shadow.
   edge: { borderWidth: rule, borderColor: colors.floatEdge, borderRadius: radius.control },
-});
+}));

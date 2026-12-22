@@ -44,7 +44,7 @@ const toCoords = (c: LatLng) => ({ latitude: c.lat, longitude: c.lng });
 
 const icons = new globalThis.Map<string, ImageRef>();
 const loading = new Set<string>();
-const iconKey = (p: Pin) => `${p.plate}|${p.text}|${p.kerb}|${p.label}`;
+const iconKey = (p: Pin) => `${scheme}|${p.plate}|${p.text}|${p.kerb}|${p.label}`;
 // Calibration knob: if pins look 3x too big/small on the phone, set this to 1 (or raise it).
 const PIN_SCALE = PixelRatio.get();
 // Calibration knob: below this zoom pins drop their labels and become dots.
@@ -163,13 +163,13 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     const show = allPins.flatMap((p) => p.selected || labelled.has(p) ? [p] : street && p.lines ? [] : [{ ...p, label: '' }]);
     // Labels go first so a dot never hides one.
     return declutter([...show.filter((p) => p.label), ...show.filter((p) => !p.label)], zoomNow);
-  }, [allPins, zoomNow, street, labelView]);
+  }, [allPins, zoomNow, street, labelView, scheme]); // eslint-disable-line react-hooks/exhaustive-deps -- pin art depends on the theme
   // Each line is a dark casing under the paint, so white reads on the light map.
   // Base kerbs depend only on geometry, paint and zoom (the 60 s tick and pin taps leave them alone); the selected
   // kerb is a wider copy drawn last on top. Appending it keeps every base line at its index, so Google's
   // positional list doesn't redraw the rest. Dashing stays off-camera-move: zoomNow only changes once a pan settles.
   const dashed = zoomNow >= DASH_ZOOM;
-  const baseKey = street ? `${dashed}|` + allPins.filter((p) => p.lines).map((p) => `${p.id}:${p.kerb}:${p.lines!.flat(2).join(',')}`).sort().join(';') : '';
+  const baseKey = street ? `${scheme}|${dashed}|` + allPins.filter((p) => p.lines).map((p) => `${p.id}:${p.kerb}:${p.lines!.flat(2).join(',')}`).sort().join(';') : '';
   const base = useMemo(() => {
     if (!street) return [];
     const lined = allPins.filter((p) => p.lines).sort((a, b) => (a.kerb < b.kerb ? -1 : a.kerb > b.kerb ? 1 : a.id < b.id ? -1 : 1));

@@ -5,7 +5,7 @@ import { useSwapFade } from '../hooks/motion.ts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { errorText } from '../features/actions.ts';
 import { useBlock, useReport, type ReportReason } from '../queries.ts';
-import { colors, space } from '../theme.ts';
+import { colors, space, useScheme } from '../theme.ts';
 import { Button, ErrorText, Chip, Footer, Header, Input, T } from '../ui/index.tsx';
 
 const REASONS: [ReportReason, string][] = [
@@ -14,6 +14,7 @@ const REASONS: [ReportReason, string][] = [
 ];
 
 export default function ReportScreen() {
+  useScheme();
   const params = useLocalSearchParams<{ spotId?: string; poster?: string }>();
   const spotId = params.spotId ? Number(params.spotId) : undefined;
   const poster = params.poster === '1' && spotId !== undefined; // a driver posted it, not the caller

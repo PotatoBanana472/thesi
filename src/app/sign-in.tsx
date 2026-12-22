@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { errorText, sendEmailCode, type SignInWhy, signInWithApple, signInWithPassword, signInWithProvider, verifyEmailCode } from '../features/actions.ts';
 import { useSession } from '../queries.ts';
-import { colors, radius, space } from '../theme.ts';
+import { colors, radius, space, useScheme } from '../theme.ts';
 import { Button, Header, Input, KerbSign, T, ErrorText } from '../ui/index.tsx';
 
 // Google's standard "G" mark (brand guidelines require it on the Google button).
@@ -22,6 +22,7 @@ const WHY: Record<SignInWhy, string> = {
 const isCancel = (e: unknown) => (e as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED';
 
 export default function SignInScreen() {
+  useScheme();
   const { why } = useLocalSearchParams<{ why?: SignInWhy }>();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
