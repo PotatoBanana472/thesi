@@ -6,6 +6,23 @@ export const MILESTONES = [1, 5, 10, 25, 50, 100]
 
 export const nextMilestone = (reports: number) => MILESTONES.find((m) => m > reports) ?? null
 
+/** Which celebration car: the highest milestone reached, 0 (also before the first) to MILESTONES.length - 1. */
+export const carTier = (reports: number) => Math.max(0, MILESTONES.filter((m) => m <= reports).length - 1)
+
+// In carTier() order, as drawn in features/Kerbside.
+const CARS = ['hatchback', 'ute', 'wagon', 'SUV', 'sports sedan', 'coupe']
+
+/** The celebration's line: names the car just earned, or how far off the next one is. */
+export function carLine(reports: number): string {
+  const next = nextMilestone(reports)
+  if (MILESTONES.includes(reports)) {
+    const tier = carTier(reports)
+    return `New car: ${CARS[tier]}. ${next === null ? 'Every milestone reached.' : `Next: ${CARS[tier + 1]} at ${next}.`}`
+  }
+  if (next === null) return progressLine(reports)
+  return `${reports} reports. ${next - reports} more for the ${CARS[carTier(next)]}.`
+}
+
 /** Where the driver stands, for a real count from my_stats (spots posted + street reports). */
 export function progressLine(reports: number): string {
   const next = nextMilestone(reports)

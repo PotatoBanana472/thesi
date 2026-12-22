@@ -72,6 +72,7 @@ export default function SettingsScreen() {
         <Card style={{ gap: 0 }}>
           <Row icon="car" label="Where I parked" onPress={() => router.push('/parked')} />
           <Row icon="bookmark" label="Saved spots" onPress={() => router.push('/saved')} />
+          <Row icon="street" label="Your spots" onPress={() => router.push('/your-spots')} />
           <Row icon="camera" label="Proof of parking" onPress={() => router.push('/proof')} />
           <Row icon="mail" label="Send feedback" onPress={() => Linking.openURL(FEEDBACK_URL).catch(() => setError(`Couldn't open your email app. Write to ${FEEDBACK_EMAIL}.`))} />
           <Row icon="info" label="Credits" onPress={() => router.push('/credits')} />

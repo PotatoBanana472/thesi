@@ -241,4 +241,18 @@ await db.exec('reset role')
 const kinds = (await db.query(`select official_ref, kind from public.spots where official_ref like 'pnr:%' order by 1`)).rows
 assert.deepEqual(kinds.map((r) => r.kind), ['car_park', 'kerb'])
 
+// Your spots (0023): own posts newest first, each other driver counted once, the poster never.
+const E = '00000000-0000-0000-0000-0000000000e1'
+await db.query(`insert into auth.users (id) values ($1)`, [E])
+await fails(as(null, `select public.my_spots()`), /permission denied/)
+const mine = async (u) => (await as(u, `select public.my_spots() m`))[0].m
+assert.deepEqual(await mine(E), { drivers: 0, spots: [] })
+const post = async (label) => (await as(E, `select public.create_spot($4, $1, $2, 1::smallint, null, $3::jsonb)`, [LYGON.lat, LYGON.lng, rules, label]))[0].create_spot
+const [e1, e2] = [await post('First of E'), await post('Second of E')]
+for (const [s, u] of [[e1, E], [e1, B], [e2, B]]) await db.query(`insert into public.check_ins (spot_id, user_id, expires_at, ended_at) values ($1, $2, now(), now())`, [s, u])
+assert.equal((await mine(E)).drivers, 1)
+await db.query(`insert into public.check_ins (spot_id, user_id, expires_at, ended_at) values ($1, $2, now(), now())`, [e2, C])
+assert.equal((await mine(E)).drivers, 2)
+assert.deepEqual((await mine(E)).spots.map((s) => [s.id, s.mine]), [[e2, true], [e1, true]])
+
 console.log('all database checks passed')

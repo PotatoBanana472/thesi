@@ -170,11 +170,32 @@ export function useMyCheckIn(userId: string | null, graceMs = 0) {
   });
 }
 
+const reportsKey = (userId: string) => `reports:${userId}`;
+/** The count from the last my_stats answer on this phone, null if there was none. */
+export const lastReports = (userId: string | null) => {
+  const n = userId && localStorage.getItem(reportsKey(userId));
+  return n ? Number(n) : null;
+};
+
 export function useMyStats(userId: string | null) {
   return useQuery({
     queryKey: ['stats', userId],
     enabled: !!userId,
-    queryFn: async () => z.object({ reports: z.number(), confirmed: z.number() }).parse(must(await supabase.rpc('my_stats'))),
+    queryFn: async () => {
+      const stats = z.object({ reports: z.number(), confirmed: z.number() }).parse(must(await supabase.rpc('my_stats')));
+      if (userId) localStorage.setItem(reportsKey(userId), String(stats.reports));
+      return stats;
+    },
+  });
+}
+
+/** The caller's own posts, newest first, and how many other signed-in drivers have parked at them. */
+export function useMySpots(userId: string | null) {
+  return useQuery({
+    queryKey: ['my-spots', userId],
+    enabled: !!userId,
+    queryFn: async () =>
+      z.object({ drivers: z.number(), spots: z.array(SpotCardSchema) }).parse(must(await supabase.rpc('my_spots'))),
   });
 }
 
@@ -247,7 +268,7 @@ export function useEstimateCapacity(spotId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (bays: number) => { must(await supabase.rpc('estimate_capacity', { p_spot_id: spotId, p_bays: bays })); },
-    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
+    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards', 'my-spots')),
   });
 }
 
@@ -257,7 +278,7 @@ export function useReportFullness(spotId: number) {
     mutationFn: async (v: { level: number; lat: number; lng: number }) => {
       must(await supabase.rpc('report_fullness', { p_spot_id: spotId, p_level: v.level, p_lat: v.lat, p_lng: v.lng }));
     },
-    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
+    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards', 'my-spots')),
   });
 }
 
@@ -287,7 +308,7 @@ export function useCreateSpot() {
       }
       return id;
     },
-    onSuccess: () => qc.invalidateQueries(touches('spots', 'stats')),
+    onSuccess: () => qc.invalidateQueries(touches('spots', 'stats', 'my-spots')),
   });
 }
 
@@ -311,7 +332,7 @@ export function useReportPrice(spotId: number) {
     mutationFn: async (v: { cents: number | null; app?: string }) => {
       must(await supabase.rpc('report_price', { p_spot_id: spotId, p_cents: v.cents, ...(v.app !== undefined && { p_app: v.app }) }));
     },
-    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
+    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards', 'my-spots')),
   });
 }
 
@@ -321,7 +342,7 @@ export function useDeleteSpot() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => { must(await supabase.rpc('delete_spot', { p_spot_id: id })); },
-    onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots', 'saved-cards')),
+    onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots', 'saved-cards', 'my-spots')),
   });
 }
 
@@ -350,6 +371,6 @@ export function useBlock() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (spotId: number) => { must(await supabase.rpc('block_spot_poster', { p_spot_id: spotId })); },
-    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards')),
+    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards', 'my-spots')),
   });
 }
