@@ -1,11 +1,11 @@
 // Sign in or sign up (first sign-in creates the account): Apple, Google, or email code.
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { errorText, sendEmailCode, type SignInWhy, signInWithApple, signInWithPassword, signInWithProvider, verifyEmailCode } from '../features/actions.ts';
-import { reflow, useReducedMotion } from '../hooks/motion.ts';
+import { useSwapFade } from '../hooks/motion.ts';
 import { useSession } from '../queries.ts';
 import { colors, radius, space, useScheme } from '../theme.ts';
 import { Button, Header, Input, KerbSign, T, ErrorText } from '../ui/index.tsx';
@@ -27,9 +27,9 @@ export default function SignInScreen() {
   const { why } = useLocalSearchParams<{ why?: SignInWhy }>();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const reduce = useReducedMotion();
   const [sent, setSent] = useState(false);
   const [password, setPassword] = useState<string | null>(null); // null = field hidden; only the Play review account has one
+  const swap = useSwapFade(`${sent}${password === null}`);
   const [busy, setBusy] = useState<'google' | 'email' | 'code' | 'apple' | 'password' | null>(null); // which button spins
   const [error, setError] = useState<string | null>(null);
 
@@ -64,6 +64,7 @@ export default function SignInScreen() {
         <Button kind="secondary" label="Continue with Google"
           icon={<Image source={{ uri: GOOGLE_G }} style={{ width: 20, height: 20 }} accessible={false} />} loading={busy === 'google'} disabled={!!busy}
           onPress={() => run('google', () => signInWithProvider('google'))} />
+        <Animated.View style={{ gap: space(1.5), opacity: swap }}>
         {!sent ? (
           <>
             <Input value={email} onChangeText={setEmail} placeholder="Email"
@@ -71,8 +72,8 @@ export default function SignInScreen() {
             {password === null ? (
               <>
                 <Button label="Continue with email" kind="secondary" loading={busy === 'email'} disabled={!validEmail || !!busy}
-                  onPress={() => run('email', () => sendEmailCode(email.trim()), () => { reflow(reduce); setSent(true); })} />
-                <Button label="Use a password" kind="secondary" small onPress={() => { reflow(reduce); setPassword(''); }} />
+                  onPress={() => run('email', () => sendEmailCode(email.trim()), () => setSent(true))} />
+                <Button label="Use a password" kind="secondary" small onPress={() => setPassword('')} />
               </>
             ) : (
               <>
@@ -90,9 +91,10 @@ export default function SignInScreen() {
             <Input value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="Code from the email" maxLength={10}
               keyboardType="number-pad" autoComplete="one-time-code" accessibilityLabel="Code" />
             <Button label="Sign in" loading={busy === 'code'} disabled={code.length < 6 || !!busy} onPress={() => run('code', () => verifyEmailCode(email.trim(), code))} />
-            <Button kind="secondary" label="Use a different email" onPress={() => { reflow(reduce); setSent(false); setCode(''); }} />
+            <Button kind="secondary" label="Use a different email" onPress={() => { setSent(false); setCode(''); }} />
           </>
         )}
+        </Animated.View>
         {error && <ErrorText>{error}</ErrorText>}
       </ScrollView>
     </KeyboardAvoidingView>

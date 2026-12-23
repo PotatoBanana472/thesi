@@ -1,7 +1,7 @@
 // Parked view: stay countdown, Add 30 min, Still parked? reminder, where the car is (device only), I've left.
 import 'expo-sqlite/localStorage/install';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, LayoutAnimation, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -16,7 +16,7 @@ import { useMyCheckIn, useSession, useSpot } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { duration, evaluate, formatUntil, regionAt, reminderAt, stayNotes, isPayApp, METER_PAY, formatPrice, meterPrice } from '../rules.ts';
 import { colors, PAINT, radius, RED_ON_ASPHALT, space, themed, useScheme } from '../theme.ts';
-import { Blank, Button, Card, ErrorText, ICONS, Header, PayButton, PayIcon, shared, StateView, T } from '../ui/index.tsx';
+import { Blank, Button, Card, ErrorText, ICONS, Header, PayButton, PayIcon, Row, shared, StateView, T } from '../ui/index.tsx';
 import { EASE_OUT, useReducedMotion } from '../hooks/motion.ts';
 import { haptic } from '../haptics.ts';
 
@@ -52,11 +52,10 @@ export default function ParkedScreen() {
   const [addMin, setAddMin] = useState(30);
   const [foot] = useState(() => new Animated.Value(1)); // footer contents: fade/slide out, swap, fade/slide in
   const reduce = useReducedMotion();
-  // Fade out, swap (the height change is animated, so the page above doesn't jump when the scroll range shrinks), then fade in after the swap has rendered.
+  // Fade out, swap (the Rows above slide to their new place), then fade in after the swap has rendered.
   const toggleAdding = () => {
     if (reduce) { setAdding((x) => !x); return; }
     Animated.timing(foot, { toValue: 0, duration: 100, easing: EASE_OUT, useNativeDriver: true }).start(() => {
-      LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
       setAdding((x) => !x);
     });
   };
@@ -133,14 +132,14 @@ export default function ParkedScreen() {
             </>
           )}
           {((active && !over) || parked) && (
-            <Card>
+            <Row><Card>
               {active && !over && <Reminder until={active.until} label={active.spot.label} now={now} />}
               {active && !over && parked && !adding && !party && <View style={s.divider} />}
               {parked && !adding && !party && <CarCard parked={parked} meter={metered && active && !over ? { cents: meterPrice(active.spot, v.meterFrom && !v.metered ? v.meterFrom : now)?.cents ?? null, from: v.metered ? null : v.meterFrom ?? null, app: active.spot.pay_app, zone: active.spot.pay_zone } : null} />}{/* room for the Add time stepper */}
-            </Card>
+            </Card></Row>
           )}
           {active && !done ? (
-            <View style={{ paddingHorizontal: space(2), gap: space(1), marginTop: 'auto' }}>
+            <Row style={{ paddingHorizontal: space(2), gap: space(1), marginTop: 'auto' }}>
               {(checkOut.error || extendError) && <ErrorText>{checkOut.error ?? extendError}</ErrorText>}
               {leaving ? (
                 <View style={[s.undo, shared.edge]} accessibilityLiveRegion="polite">
@@ -173,7 +172,7 @@ export default function ParkedScreen() {
                   )}
                 </Animated.View>
               )}
-            </View>
+            </Row>
           ) : parked && (
             <View style={{ paddingHorizontal: space(2) }}>
               <Button kind="secondary" label="Forget this spot" onPress={clearParked} />
@@ -217,7 +216,6 @@ function Celebrate({ until, now, onGone }: { until: Date; now: Date; onGone: () 
       Animated.sequence([show, Animated.delay(ask ? 7000 : 2600), Animated.timing(pop, { toValue: 0, duration: 180, easing: EASE_OUT, useNativeDriver: true })])
         .start(({ finished }) => {
           if (!finished || !alive) return;
-          if (!reduce) LayoutAnimation.easeInEaseOut(); // slide the page up instead of snapping 260 px
           onGone();
         });
     });

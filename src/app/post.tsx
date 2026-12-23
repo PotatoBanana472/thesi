@@ -9,7 +9,7 @@ import { SymbolView } from 'expo-symbols';
 import { errorText, takePhoto, uploadSignPhoto } from '../features/actions.ts';
 import { Map, MELBOURNE, type LatLng } from '../features/Map.tsx';
 import { NEW_RULE, RuleEditor } from '../features/RuleEditor.tsx';
-import { reflow, useReducedMotion, useSwapFade } from '../hooks/motion.ts';
+import { useSwapFade } from '../hooks/motion.ts';
 import { useLocation } from '../hooks/useLocation.ts';
 import { bboxOf, distanceLabel, distanceM, splitLabel, stretch } from '../geo.ts';
 import { haptic } from '../haptics.ts';
@@ -59,11 +59,11 @@ export default function PostScreen() {
   const [price, setPrice] = useState(''); // dollars per hour, optional
   const [app, setApp] = useState(''); // '' = coins or card
   const [editing, setEditing] = useState<number | 'new' | null>(null);
-  const reduce = useReducedMotion();
   const fade = useSwapFade(editing !== null);
   const [copied, setCopied] = useState(false); // rules came from a nearby sign
   const [noRules, setNoRules] = useState(false); // Post tapped without a rule
   const [priceOpen, setPriceOpen] = useState(false);
+  const priceFade = useSwapFade(priceOpen);
   const [sheet, setSheet] = useState<'nearby' | 'pay' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -195,7 +195,6 @@ export default function PostScreen() {
     </Pressable>
   );
   const pickKind = (k: SpotKind) => {
-    reflow(reduce);
     setKind(k);
     if (k === 'kerb') return setBays((b) => Math.min(50, b));
     setA(null); setB(null); setBays((b) => Math.max(b, 20));
@@ -276,6 +275,7 @@ export default function PostScreen() {
           )}
         </Card>
 
+        <Animated.View style={{ opacity: priceFade }}>
         {priceOpen ? (
           <Card style={{ flexDirection: 'row', gap: space(1.5), paddingVertical: space(1) }}>
             <View style={[s.half, { flex: 1.3 }]}>
@@ -295,9 +295,10 @@ export default function PostScreen() {
           </Card>
         ) : (
           <Card style={{ padding: 0 }}>
-            <Pressable accessibilityRole="button" onPress={() => { reflow(reduce); setPriceOpen(true); }} style={s.addPrice}>{icon('plus')}<T bold>Add price (optional)</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setPriceOpen(true)} style={s.addPrice}>{icon('plus')}<T bold>Add price (optional)</T></Pressable>
           </Card>
         )}
+        </Animated.View>
       </ScrollView>
 
       <Footer>

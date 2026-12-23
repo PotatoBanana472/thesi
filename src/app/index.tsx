@@ -1,6 +1,6 @@
 // Map home: search, kerbs painted by how free they are (from logged stays), sheet for the selected spot.
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, BackHandler, FlatList, Keyboard, LayoutAnimation, PanResponder, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, BackHandler, FlatList, Keyboard, PanResponder, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -343,8 +343,6 @@ export default function MapScreen() {
         onMoving={onMoving}
         onPinPress={(id) => {
           haptic.select(); setFilterOpen(false);
-          // Pin to pin: the sheet's height eases to the new text (a 3-line verdict) instead of jumping.
-          if (selected !== null && !reduce) LayoutAnimation.configureNext(LayoutAnimation.create(180, 'easeOut', 'opacity'));
           setSelected(Number(id));
         }}
         onPress={() => { setFilterOpen(false); setSelected(null); }}

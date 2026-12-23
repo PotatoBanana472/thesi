@@ -13,9 +13,8 @@ import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useDeleteSpot, useSpot, useStaleDataDate, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
 import { colors, PAINT, radius, space, themed, useScheme } from '../../theme.ts';
-import { reflow, useReducedMotion } from '../../hooks/motion.ts';
 import { allowFor, setPermit, usePermits } from '../../permits.ts';
-import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, ICONS, PayAppSelect, PayButton, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, ICONS, PayAppSelect, PayButton, Row, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 
@@ -80,10 +79,12 @@ export default function SpotScreen() {
             <Chip outline label="My resident permit covers this spot" selected={myPermit} onPress={() => setPermit(sp.id, !myPermit)} />
           )}
         </RulesCard>
-        <Card>
-          {(v.canPark || sp.kind === 'car_park') && <FullnessCard spot={sp} />}
-          <CapacityCard spot={sp} />
-        </Card>
+        <Row>
+          <Card>
+            {(v.canPark || sp.kind === 'car_park') && <FullnessCard spot={sp} />}
+            <CapacityCard spot={sp} />
+          </Card>
+        </Row>
       </ScrollView>
 
       <View style={[shared.sheet, { paddingBottom: insets.bottom + space(2) }]}>
@@ -119,9 +120,8 @@ function RulesCard({ spot: sp, v, now, photo, onPhoto, vote, onVote, children }:
   vote: 'accurate' | 'outdated' | null; onVote: (k: 'accurate' | 'outdated') => void;
 }) {
   const requireAuth = useRequireAuth();
-  const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
-  const toggle = () => { reflow(reduce); setOpen((o) => !o); };
+  const toggle = () => setOpen((o) => !o);
   return (
     <Card>
       <View style={s.cardHead}>
@@ -139,26 +139,24 @@ function RulesCard({ spot: sp, v, now, photo, onPhoto, vote, onVote, children }:
           </Pressable>
         )}
       </View>
-      {open && (
-        <>
+      <Row show={open} style={{ gap: space(1) }}>
           {sp.rules.map((r, i) => {
             const active = v.canPark && v.limitedBy === r;
             return <RuleRow key={i} rule={r} active={active} note={active ? endsLabel(v, now) : null} />;
           })}
           {children}
-          <View style={s.votes}>
+          <Row style={s.votes}>
             <Chip outline label={`Still right • ${sp.accurate}`} selected={vote === 'accurate'} onPress={() => onVote('accurate')} />
             <Chip outline label={`Outdated • ${sp.outdated}`} selected={vote === 'outdated'} onPress={() => onVote('outdated')} />
-          </View>
-          <View style={s.votes}>
+          </Row>
+          <Row style={s.votes}>
             <Pressable accessibilityRole="link" hitSlop={12} style={s.linkBtn}
               onPress={() => { if (requireAuth('fix')) router.push({ pathname: '/report', params: { spotId: String(sp.id), poster: sp.official || sp.mine ? undefined : '1' } }); }}>
               <T type="label" color={colors.textMuted}>Report</T>
             </Pressable>
             {sp.mine && <DeleteLink id={sp.id} />}
-          </View>
-        </>
-      )}
+          </Row>
+      </Row>
     </Card>
   );
 }
@@ -203,8 +201,6 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
   const requireAuth = useRequireAuth();
   const estimate = useEstimateCapacity(spot.id);
   const [draft, setDraft] = useState<number | null>(null);
-  const reduce = useReducedMotion();
-  const edit = (d: number | null) => { reflow(reduce); setDraft(d); };
   const step = spot.kind === 'car_park' ? 10 : 1;
   const max = spot.kind === 'car_park' ? 2000 : 50;
   return (
@@ -215,7 +211,7 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
           {estimate.isSuccess && <T size="sm" color={colors.textMuted}>Thanks!</T>}
         </View>
         {draft === null
-          ? <Button kind="secondary" small label="Correct" onPress={() => { if (requireAuth('fix')) edit(spot.approx_bays); }} />
+          ? <Button kind="secondary" small label="Correct" onPress={() => { if (requireAuth('fix')) setDraft(spot.approx_bays); }} />
           : (
             <View style={s.stepper}>
               <IconButton icon="minus" label="Fewer spaces" onPress={() => setDraft((b) => Math.max(1, (b ?? 1) - step))} />
@@ -224,14 +220,12 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
             </View>
           )}
       </View>
-      {draft !== null && (
-        <View style={s.actions}>
+      <Row show={draft !== null} style={s.actions}>
           {estimate.isError && <ErrorText>{errorText(estimate.error)}</ErrorText>}
-          <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => edit(null)} />
+          <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => setDraft(null)} />
           <Button label="Save count" loading={estimate.isPending} style={{ flexGrow: 1, flexBasis: 140 }}
-            onPress={() => estimate.mutate(draft, { onSuccess: () => edit(null) })} />
-        </View>
-      )}
+            onPress={() => estimate.mutate(draft!, { onSuccess: () => setDraft(null) })} />
+      </Row>
     </View>
   );
 }
@@ -241,8 +235,6 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
   const requireAuth = useRequireAuth();
   const report = useReportPrice(spot.id);
   const [draft, setDraft] = useState<string | null>(null); // null = not editing
-  const reduce = useReducedMotion();
-  const edit = (d: string | null) => { reflow(reduce); setDraft(d); };
   const [app, setApp] = useState(spot.pay_app ?? '');
   const cents = draft === null ? null : parsePrice(draft);
   const p = meterPrice(spot, now);
@@ -261,26 +253,24 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
           </T>}
         </View>
         {draft === null && (
-          <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth('fix')) edit(''); }} />
+          <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth('fix')) setDraft(''); }} />
         )}
       </View>
       {com && draft === null && <T size="sm" color={colors.textMuted}>Under 15 min free with EasyPark.</T>}
       {spot.pay_app && !isPayApp(spot.pay_app) && draft === null && <T size="sm" color={colors.textMuted}>{`Meter takes ${METER_PAY[spot.pay_app as keyof typeof METER_PAY]}.`}</T>}
       {isPayApp(spot.pay_app) && draft === null && <PayButton app={spot.pay_app} label={`Pay with ${spot.pay_app}${spot.pay_zone ? ` • Zone ${spot.pay_zone}` : ''}`} onPress={() => openPayApp(spot.pay_app!, spot.pay_zone)} />}
-      {draft !== null && (
-        <>
-          <Input value={draft} onChangeText={setDraft} keyboardType="decimal-pad" autoFocus
+      <Row show={draft !== null} style={{ gap: space(1) }}>
+          <Input value={draft ?? ''} onChangeText={setDraft} keyboardType="decimal-pad" autoFocus
             placeholder={price === null ? 'Dollars per hour, e.g. 3.20' : `Now ${formatPrice(price)}`} accessibilityLabel="Meter price in dollars per hour" />
-          {draft.trim() !== '' && cents === null && <ErrorText>Enter dollars per hour, up to $20.</ErrorText>}
+          {!!draft?.trim() && cents === null && <ErrorText>Enter dollars per hour, up to $20.</ErrorText>}
           <PayAppSelect value={app} onChange={setApp} />
           {report.isError && <ErrorText>{"Couldn't save the price. Try again."}</ErrorText>}
           <View style={s.actions}>
-            <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => edit(null)} />
+            <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => setDraft(null)} />
             <Button label="Save" disabled={cents === null && !appChanged} loading={report.isPending} style={{ flexGrow: 1, flexBasis: 140 }}
-              onPress={() => report.mutate({ cents, app: appChanged ? app : undefined }, { onSuccess: () => edit(null) })} />
+              onPress={() => report.mutate({ cents, app: appChanged ? app : undefined }, { onSuccess: () => setDraft(null) })} />
           </View>
-        </>
-      )}
+      </Row>
     </View>
   );
 }

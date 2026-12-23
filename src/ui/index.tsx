@@ -1,5 +1,5 @@
 // Shared UI primitives. Sizes, colours and spacing come only from src/theme.ts.
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
@@ -30,6 +30,52 @@ export function Appear({ show, presence, y = 0, scale = 1, inMs, outMs, style, c
     ...(scale !== 1 ? [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [scale, 1] }) }] : []),
   ];
   return <Animated.View pointerEvents={show ? 'auto' : 'none'} style={[style, { opacity: v, transform }]}>{children}</Animated.View>;
+}
+
+const rows = new Set<() => void>(); // every mounted Row, so ones in components that didn't re-render slide too
+
+/** A row in a form or card. `show` fades it in and out, and Rows slide to their new place when the layout changes instead of jumping.
+ *  (LayoutAnimation does nothing on Android in RN 0.88.) */
+export function Row({ show = true, style, children }: { show?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const { v, mounted } = usePresence(show);
+  const [slide] = useState(() => new Animated.Value(0));
+  const ref = useRef<ComponentRef<typeof Animated.View>>(null);
+  const last = useRef<number | null>(null);
+  const [box, setBox] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [kept, setKept] = useState(children); // a leaving row keeps its last content
+  if (show && kept !== children) setKept(children);
+
+  // ponytail: a change mid-slide restarts from the last resting place, not from where the row is on screen.
+  const measure = useRef(() => {});
+  useLayoutEffect(() => {
+    measure.current = () => {
+      const y = (ref.current as { offsetTop?: number } | null)?.offsetTop;
+      if (y === undefined) return; // another Row's effect can run before this ref is attached: keep the last place
+      if (last.current !== null && last.current !== y && !reduce) {
+        slide.setValue(last.current - y);
+        Animated.timing(slide, { toValue: 0, duration: 200, easing: EASE_OUT, useNativeDriver: true }).start();
+      }
+      last.current = y;
+    };
+    if (mounted) measure.current();
+    else last.current = null;
+  });
+  useLayoutEffect(() => {
+    const m = () => measure.current();
+    rows.add(m);
+    return () => { rows.delete(m); };
+  }, []);
+  useLayoutEffect(() => { rows.forEach((m) => m()); }, [show]);
+
+  if (!mounted) return null;
+  return (
+    <Animated.View ref={ref} pointerEvents={show ? 'auto' : 'none'}
+      onLayout={(e) => { if (show) { const { x, y, width } = e.nativeEvent.layout; setBox({ top: y, left: x, width }); } }}
+      style={[style, { opacity: v, transform: [{ translateY: slide }] }, !show && box && { position: 'absolute', ...box }]}>
+      {show ? children : kept}
+    </Animated.View>
+  );
 }
 
 // ---------- text ----------

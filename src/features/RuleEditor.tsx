@@ -4,9 +4,8 @@ import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'r
 import { SymbolView } from 'expo-symbols';
 import { isClock24, RULE_TYPES, RuleSchema, stayLabel, time12, typedTime, type Rule, type RuleType } from '../rules.ts';
 import { haptic } from '../haptics.ts';
-import { reflow, useReducedMotion } from '../hooks/motion.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Appear, Button, ErrorText, Footer, Header, IconButton, ICONS, Input, pressedStyle, Segmented, Select, Swap, T } from '../ui/index.tsx';
+import { Appear, Button, ErrorText, Footer, Header, IconButton, ICONS, Input, pressedStyle, Row, Segmented, Select, Swap, T } from '../ui/index.tsx';
 
 const TYPE: Record<RuleType, string> = {
   timed: 'Time limit', metered: 'Meter', permit: 'Permit', loading: 'Loading zone', disabled: 'Disabled',
@@ -28,14 +27,12 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
   const [r, setR] = useState(initial);
   const [anytime, setAnytime] = useState(initial.start_time === initial.end_time);
   const [error, setError] = useState<string | null>(null);
-  const reduce = useReducedMotion();
-  const set = (patch: Partial<Rule>) => { if (error) reflow(reduce, 150); setError(null); setR((old) => ({ ...old, ...patch })); };
+  const set = (patch: Partial<Rule>) => { setError(null); setR((old) => ({ ...old, ...patch })); };
   const hasStay = r.type === 'timed' || r.type === 'metered';
 
   function setType(type: RuleType) {
     const stay = type === 'timed' ? r.max_stay_min ?? 120 : type === 'metered' ? r.max_stay_min : null;
     set({ type, max_stay_min: stay });
-    if (hasStay !== (type === 'timed' || type === 'metered')) reflow(reduce);
   }
 
   function toggleDay(d: number) {
@@ -46,7 +43,6 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
     const candidate = anytime ? { ...r, start_time: '00:00', end_time: '00:00' } : r;
     const res = RuleSchema.safeParse(candidate);
     if (!res.success) {
-      reflow(reduce, 150);
       setError(r.days.length ? res.error.issues[0].message : 'Pick at least one day');
       return;
     }
@@ -81,16 +77,14 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
           <View style={s.row}>{DAYS.slice(5).map((d, i) => day(d, i + 5))}</View>
         </View>
 
-        <Check label="Anytime" value={anytime} onChange={(v) => { reflow(reduce); setError(null); setAnytime(v); }} />
-        {!anytime && (
-          <View style={[s.row, { gap: space(1.5) }]}>
-            <TimeInput label="From" value={r.start_time} onChange={(v) => set({ start_time: v })} />
-            <TimeInput label="To" value={r.end_time} onChange={(v) => set({ end_time: v })} />
-          </View>
-        )}
+        <Check label="Anytime" value={anytime} onChange={(v) => { setError(null); setAnytime(v); }} />
+        <Row show={!anytime} style={[s.row, { gap: space(1.5) }]}>
+          <TimeInput label="From" value={r.start_time} onChange={(v) => set({ start_time: v })} />
+          <TimeInput label="To" value={r.end_time} onChange={(v) => set({ end_time: v })} />
+        </Row>
 
-        {hasStay && <StayStepper r={r} onChange={(m) => set({ max_stay_min: m })} />}
-        <Check label="Not on public holidays" value={r.public_holidays_excepted} onChange={(v) => set({ public_holidays_excepted: v })} />
+        <Row show={hasStay}><StayStepper r={r} onChange={(m) => set({ max_stay_min: m })} /></Row>
+        <Row><Check label="Not on public holidays" value={r.public_holidays_excepted} onChange={(v) => set({ public_holidays_excepted: v })} /></Row>
       </ScrollView>
       <Footer>
         {error && <ErrorText>{error}</ErrorText>}
@@ -107,14 +101,16 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
 function Check({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: value }}
-      onPress={() => { haptic.select(); onChange(!value); }} style={({ pressed }) => [s.check, pressedStyle(pressed)]}>
-      <View style={{ width: 24, height: 24 }}>
-        <SymbolView name={ICONS.boxOff} size={24} tintColor={colors.textMuted} />
-        <Appear show={value} scale={0.6} inMs={160} outMs={100} style={StyleSheet.absoluteFill}>
-          <SymbolView name={ICONS.boxOn} size={24} tintColor={colors.action} />
-        </Appear>
-      </View>
-      <T bold style={{ flexShrink: 1 }}>{label}</T>
+      onPress={() => { haptic.select(); onChange(!value); }} style={s.check}>
+      {({ pressed }) => (<>
+        <View style={[{ width: 24, height: 24 }, pressed && { opacity: 0.6 }]}>
+          <SymbolView name={ICONS.boxOff} size={24} tintColor={colors.textMuted} />
+          <Appear show={value} scale={0.6} inMs={160} outMs={100} style={StyleSheet.absoluteFill}>
+            <SymbolView name={ICONS.boxOn} size={24} tintColor={colors.action} />
+          </Appear>
+        </View>
+        <T bold style={{ flexShrink: 1 }}>{label}</T>
+      </>)}
     </Pressable>
   );
 }
