@@ -1,6 +1,6 @@
 // Spot detail: how free it is, capacity and car-park reports, the sign's rules, price and votes scroll; the verdict and Log my park stay in a bottom card.
 import { useState, type ReactNode } from 'react';
-import { Alert, LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { Image } from 'expo-image'; // downsamples the 1280 px sign photo to the 48x56 thumb
 import { router, useLocalSearchParams } from 'expo-router';
@@ -13,10 +13,9 @@ import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useDeleteSpot, useSpot, useStaleDataDate, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
 import { colors, PAINT, radius, space, themed, useScheme } from '../../theme.ts';
-import { reminderLead } from '../../hooks/useNotifications.ts';
-import { useReducedMotion } from '../../hooks/motion.ts';
+import { reflow, useReducedMotion } from '../../hooks/motion.ts';
 import { allowFor, setPermit, usePermits } from '../../permits.ts';
-import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, ICONS, PayAppSelect, PayButton, RuleRow, shared, SpotName, spotSource, StateView, T } from '../../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, ICONS, PayAppSelect, PayButton, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 
@@ -71,7 +70,7 @@ export default function SpotScreen() {
     <View style={{ flex: 1 }}>
       {/* The name shares the back and share row. */}
       <Header onBack={back} title={<SpotName label={sp.label} big />}
-        right={<><T size="sm" color={colors.textMuted}>{sp.kind === 'car_park' ? 'Car park' : 'Kerb'}</T>{share}</>} />
+        right={<>{sp.kind === 'car_park' && <T size="sm" color={colors.textMuted}>Car park</T>}{share}</>} />
       <ScrollView contentContainerStyle={{ gap: space(1.5), paddingTop: space(1), paddingBottom: space(1.5) }}>
         <View style={{ paddingHorizontal: space(2), gap: space(1) }}><FreeCount f={f} verdict={v} now={now} compact /><VerdictRow spot={sp} verdict={v} now={now} /></View>
 
@@ -98,7 +97,7 @@ export default function SpotScreen() {
               loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else setAsking(true); }} />
           </View>
         )}
-        {!here && <Disclaimer text={fineprint(v.canPark, spotSource(sp, stale), reminderLead())} />}
+        {!here && <Disclaimer text={fineprint(sp, stale)} />}
       </View>
 
       {photo && (
@@ -122,7 +121,7 @@ function RulesCard({ spot: sp, v, now, photo, onPhoto, vote, onVote, children }:
   const requireAuth = useRequireAuth();
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
-  const toggle = () => { if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity')); setOpen((o) => !o); };
+  const toggle = () => { reflow(reduce); setOpen((o) => !o); };
   return (
     <Card>
       <View style={s.cardHead}>
@@ -204,6 +203,8 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
   const requireAuth = useRequireAuth();
   const estimate = useEstimateCapacity(spot.id);
   const [draft, setDraft] = useState<number | null>(null);
+  const reduce = useReducedMotion();
+  const edit = (d: number | null) => { reflow(reduce); setDraft(d); };
   const step = spot.kind === 'car_park' ? 10 : 1;
   const max = spot.kind === 'car_park' ? 2000 : 50;
   return (
@@ -211,10 +212,10 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
       <View style={s.cardHead}>
         <View style={{ flex: 1 }}>
           <T bold>About {spot.approx_bays} spaces</T>
-          <T size="sm" color={colors.textMuted}>{estimate.isSuccess ? 'Thanks. Your count is in.' : spot.official ? 'Estimate from council data and drivers' : "Drivers' estimate"}</T>
+          {estimate.isSuccess && <T size="sm" color={colors.textMuted}>Thanks!</T>}
         </View>
         {draft === null
-          ? <Button kind="secondary" small label="Correct" onPress={() => { if (requireAuth('fix')) setDraft(spot.approx_bays); }} />
+          ? <Button kind="secondary" small label="Correct" onPress={() => { if (requireAuth('fix')) edit(spot.approx_bays); }} />
           : (
             <View style={s.stepper}>
               <IconButton icon="minus" label="Fewer spaces" onPress={() => setDraft((b) => Math.max(1, (b ?? 1) - step))} />
@@ -226,9 +227,9 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
       {draft !== null && (
         <View style={s.actions}>
           {estimate.isError && <ErrorText>{errorText(estimate.error)}</ErrorText>}
-          <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => setDraft(null)} />
+          <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => edit(null)} />
           <Button label="Save count" loading={estimate.isPending} style={{ flexGrow: 1, flexBasis: 140 }}
-            onPress={() => estimate.mutate(draft, { onSuccess: () => setDraft(null) })} />
+            onPress={() => estimate.mutate(draft, { onSuccess: () => edit(null) })} />
         </View>
       )}
     </View>
@@ -240,6 +241,8 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
   const requireAuth = useRequireAuth();
   const report = useReportPrice(spot.id);
   const [draft, setDraft] = useState<string | null>(null); // null = not editing
+  const reduce = useReducedMotion();
+  const edit = (d: string | null) => { reflow(reduce); setDraft(d); };
   const [app, setApp] = useState(spot.pay_app ?? '');
   const cents = draft === null ? null : parsePrice(draft);
   const p = meterPrice(spot, now);
@@ -252,16 +255,16 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
       <View style={s.cardHead}>
         <View style={{ flex: 1 }}>
           <T bold>{price === null ? 'Meter price' : `${formatPrice(price)}${com ? (com.peak ? ' peak' : ' off-peak') : ''} • ${p!.reported ? 'reported by drivers' : 'council rate'}`}</T>
-          <T size="sm" color={colors.textMuted}>
+          {(com || spot.price_reported_at) && <T size="sm" color={colors.textMuted}>
             {com ? (com.peak ? `${formatPrice(com.rates.off)} after ${offAt} and weekends` : `${formatPrice(com.rates.peak)} weekdays until ${offAt}`)
-              : spot.price_reported_at ? confirmedLabel(new Date(spot.price_reported_at), now, 'Reported') : 'No price reported yet'}
-          </T>
+              : confirmedLabel(new Date(spot.price_reported_at!), now, 'Reported')}
+          </T>}
         </View>
         {draft === null && (
-          <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth('fix')) setDraft(''); }} />
+          <Button kind="secondary" label={price === null ? 'Add price' : 'Update'} onPress={() => { if (requireAuth('fix')) edit(''); }} />
         )}
       </View>
-      {com && draft === null && <T size="sm" color={colors.textMuted}>Meters take card or phone wallet. Stops under 15 min are free with EasyPark.</T>}
+      {com && draft === null && <T size="sm" color={colors.textMuted}>Under 15 min free with EasyPark.</T>}
       {spot.pay_app && !isPayApp(spot.pay_app) && draft === null && <T size="sm" color={colors.textMuted}>{`Meter takes ${METER_PAY[spot.pay_app as keyof typeof METER_PAY]}.`}</T>}
       {isPayApp(spot.pay_app) && draft === null && <PayButton app={spot.pay_app} label={`Pay with ${spot.pay_app}${spot.pay_zone ? ` • Zone ${spot.pay_zone}` : ''}`} onPress={() => openPayApp(spot.pay_app!, spot.pay_zone)} />}
       {draft !== null && (
@@ -272,9 +275,9 @@ function PriceCard({ spot, now }: { spot: SpotCard; now: Date }) {
           <PayAppSelect value={app} onChange={setApp} />
           {report.isError && <ErrorText>{"Couldn't save the price. Try again."}</ErrorText>}
           <View style={s.actions}>
-            <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => setDraft(null)} />
+            <Button kind="secondary" label="Cancel" style={{ flexGrow: 1, flexBasis: 140 }} onPress={() => edit(null)} />
             <Button label="Save" disabled={cents === null && !appChanged} loading={report.isPending} style={{ flexGrow: 1, flexBasis: 140 }}
-              onPress={() => report.mutate({ cents, app: appChanged ? app : undefined }, { onSuccess: () => setDraft(null) })} />
+              onPress={() => report.mutate({ cents, app: appChanged ? app : undefined }, { onSuccess: () => edit(null) })} />
           </View>
         </>
       )}

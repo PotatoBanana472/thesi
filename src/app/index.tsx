@@ -11,12 +11,13 @@ import stationRows from '../stations.json';
 import { SpotSheet } from '../features/SpotSheet.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
-import { readSavedSpots, saveSpots, useMyCheckIn, useSession, useSpot, useSpots, useStreetSearch, type Bbox, type SpotCard } from '../queries.ts';
+import { readSavedSpots, saveSpots, useMyCheckIn, useMySpots, useSession, useSpot, useSpots, useStreetSearch, type Bbox, type SpotCard } from '../queries.ts';
 import { confirmedLabel, duration, evaluate, formatUntil, isClock24, nextAt, pinLabel, regionAt, stepArrival, typedTime, type Verdict } from '../rules.ts';
 import { compareStay, freeState, longEnough, type Free, type Tone } from '../free.ts';
 import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, paint, PAINT, radius, space, themed, useScheme } from '../theme.ts';
 import { haptic } from '../haptics.ts';
+import { helpedMilestone } from '../milestones.ts';
 import { Appear, Button, Card, Chip, IconButton, ICONS, pressedStyle, Segmented, shared, SIGN, SpotRow, StateView, T } from '../ui/index.tsx';
 import { SymbolView } from 'expo-symbols';
 import 'expo-sqlite/localStorage/install';
@@ -92,7 +93,8 @@ export default function MapScreen() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [searchBottom, setSearchBottom] = useState(0);
   const [topH, setTopH] = useState(0); // top bar incl. toast + parked chip; the list starts below it
-  const spots = useSpots(bbox, useIsFocused());
+  const focused = useIsFocused();
+  const spots = useSpots(bbox, focused);
   // Offline, React Query pauses the fetch instead of failing it: treat both as "couldn't load".
   const offline = !!spots.error || spots.fetchStatus === 'paused';
   // Last session's pins show at once on launch, until the first fetch replaces them.
@@ -111,6 +113,22 @@ export default function MapScreen() {
   }, [spots.data]);
   const requireAuth = useRequireAuth();
   const checkIn = useCheckInFlow();
+
+  // Celebrates drivers helped by the caller's spots: looked at once per launch, and only over an idle map.
+  // Busy at that moment = wait for the next launch, never pop up mid-task.
+  const mine = useMySpots(userId);
+  const stay = useMyCheckIn(userId);
+  const helpedChecked = useRef(false);
+  const idle = focused && !listOpen && selected === null && !query && !searchFocused && !filterOpen && legendSeen;
+  useEffect(() => {
+    if (helpedChecked.current || !userId || !mine.isFetchedAfterMount || !stay.isFetchedAfterMount) return;
+    helpedChecked.current = true;
+    const key = `helped:${userId}`;
+    const reached = helpedMilestone(mine.data?.drivers ?? 0, Number(localStorage.getItem(key)));
+    if (!reached || !idle || stay.data) return;
+    localStorage.setItem(key, String(reached));
+    router.push('/helped');
+  }, [userId, mine.isFetchedAfterMount, mine.data, stay.isFetchedAfterMount, stay.data, idle]);
 
   // Android Back closes the topmost layer (list, then sheet) before leaving the app.
   useFocusEffect(useCallback(() => {
@@ -450,7 +468,6 @@ export default function MapScreen() {
         <Appear show={spots.isLoading && !listOpen && !panelShown} y={-8}>
           <View style={[shared.edge, s.loading]} accessibilityRole="progressbar" accessibilityLabel="Loading spots">
             <ActivityIndicator size="small" color={colors.accent} />
-            <T size="sm" color={colors.textMuted}>Loading spots…</T>
           </View>
         </Appear>
         <Appear show={!listOpen && !panelShown && !spots.isFetching && !offline && allFiltered} y={-8}>
@@ -465,7 +482,6 @@ export default function MapScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <T size="lg" bold>No spots logged here yet</T>
-              <T size="sm" color={colors.textMuted}>Parked nearby? Log this street for the next driver.</T>
             </View>
           </View>
         </Appear>
@@ -569,7 +585,7 @@ function Legend({ onDismiss, compact }: { onDismiss?: () => void; compact?: bool
   );
   return (
     <Card>
-      <T bold>Roughly how many spaces are free, from council sensors and drivers</T>
+      <T bold>Free spaces, roughly</T>
       {LEGEND.map((l) => (
         <View key={l.text} style={s.legendRow}>
           <View style={[s.swatch, { borderColor: paint(l.tone).fill }]}>
@@ -578,7 +594,6 @@ function Legend({ onDismiss, compact }: { onDismiss?: () => void; compact?: bool
           <T size="sm" color={colors.textMuted}>{l.text}</T>
         </View>
       ))}
-      {onDismiss && <T size="sm" color={colors.textMuted}>No account needed. No fees.</T>}
       {onDismiss && <Button label="Got it" kind="secondary" onPress={onDismiss} />}
     </Card>
   );

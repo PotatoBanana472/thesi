@@ -16,13 +16,13 @@ export default function YourSpotsScreen() {
     <View style={{ flex: 1 }}>
       <Header onBack={() => router.back()} title="Your spots" />
       {!userId && !loading ? (
-        <Blank title="See the spots you've posted" line="Sign in to see your spots and how many drivers have parked at them.">
+        <Blank title="See the spots you've posted">
           <Button label="Sign in" onPress={() => router.push('/sign-in')} />
         </Blank>
       ) : (
         <StateView loading={loading || mine.isLoading} error={mine.error} onRetry={mine.refetch}
           empty={mine.data?.spots.length === 0 && (
-            <Blank title="No spots yet" line="Post a spot you know so others can find it.">
+            <Blank title="No spots yet">
               <Button label="Post a spot" onPress={() => router.push('/post')} />
             </Blank>
           )}>

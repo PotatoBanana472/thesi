@@ -3,13 +3,13 @@ import { Alert, Appearance, Linking, Pressable, ScrollView, StyleSheet, View } f
 import { router } from 'expo-router';
 import 'expo-sqlite/localStorage/install';
 import { deleteAccount, errorText, signOut } from '../features/actions.ts';
-import { confirmedLine, progressLine } from '../milestones.ts';
+import { pointsLine, progressLine } from '../milestones.ts';
 import { useMyStats, useSession } from '../queries.ts';
 import { colors, radius, space, readPref, useScheme } from '../theme.ts';
 import { isClock24, setClock24 } from '../rules.ts';
 
 import { SymbolView } from 'expo-symbols';
-import { Button, Card, ErrorText, Disclaimer, Footer, Header, ICONS, MilestoneBays, Segmented, T } from '../ui/index.tsx';
+import { Button, Card, ErrorText, Footer, Header, ICONS, MilestoneBays, Segmented, T } from '../ui/index.tsx';
 
 // Public app address (not personal).
 const FEEDBACK_EMAIL = 'thesi.parking.app@gmail.com';
@@ -89,16 +89,12 @@ export default function SettingsScreen() {
         </Card>
         {session && stats && (
           <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
-            <T bold>{stats.reports === 0 ? 'No reports yet. Say how full a street is, or post a spot.' : progressLine(stats.reports)}</T>
-            <MilestoneBays reports={stats.reports} />
-            {stats.reports === 0
-              ? <Button small kind="secondary" label="Post a spot" onPress={() => router.push('/post')} />
-              : <T size="sm" color={colors.textMuted}>{confirmedLine(stats.confirmed)}</T>}
+            <T bold>{progressLine(stats.spots)}</T>
+            <MilestoneBays reports={stats.spots} />
+            <T size="sm" color={colors.textMuted}>{pointsLine(stats.spots, stats.reports, stats.confirmed)}</T>
+            {stats.spots === 0 && <Button small kind="secondary" label="Post a spot" onPress={() => router.push('/post')} />}
           </View>
         )}
-        <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
-          <Disclaimer text="Spots come from council open data and other drivers. They may be wrong or out of date. Always check the sign." />
-        </View>
         {session && (
           <Button kind="destructive" label="Delete account" disabled={busy} onPress={confirmDelete} style={s.danger} />
         )}
@@ -114,7 +110,6 @@ export default function SettingsScreen() {
           </>
         ) : (
           <>
-            <T size="sm" color={colors.textMuted}>Park, set reminders and browse without an account. Sign in to post, vote and save.</T>
             {error && <ErrorText>{error}</ErrorText>}
             <Button label="Sign in" onPress={() => router.push('/sign-in')} />
           </>

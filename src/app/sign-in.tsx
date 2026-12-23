@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { errorText, sendEmailCode, type SignInWhy, signInWithApple, signInWithPassword, signInWithProvider, verifyEmailCode } from '../features/actions.ts';
+import { reflow, useReducedMotion } from '../hooks/motion.ts';
 import { useSession } from '../queries.ts';
 import { colors, radius, space, useScheme } from '../theme.ts';
 import { Button, Header, Input, KerbSign, T, ErrorText } from '../ui/index.tsx';
@@ -14,9 +15,9 @@ const GOOGLE_G = `data:image/svg+xml;base64,${btoa('<svg xmlns="http://www.w3.or
 
 // Named after what the driver was doing, so signing in finishes that action instead of reading as a gate.
 const WHY: Record<SignInWhy, string> = {
-  save: 'Sign in to save this spot. Your saved spots follow you to any phone.',
-  post: 'Sign in to post this spot, so other drivers can find it.',
-  fix: 'Sign in to update this spot for the next driver.',
+  save: 'Sign in to save this spot.',
+  post: 'Sign in to post this spot.',
+  fix: 'Sign in to update this spot.',
 };
 
 const isCancel = (e: unknown) => (e as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED';
@@ -26,6 +27,7 @@ export default function SignInScreen() {
   const { why } = useLocalSearchParams<{ why?: SignInWhy }>();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
+  const reduce = useReducedMotion();
   const [sent, setSent] = useState(false);
   const [password, setPassword] = useState<string | null>(null); // null = field hidden; only the Play review account has one
   const [busy, setBusy] = useState<'google' | 'email' | 'code' | 'apple' | 'password' | null>(null); // which button spins
@@ -48,7 +50,7 @@ export default function SignInScreen() {
       <Header onBack={() => router.back()} close title="Sign in" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space(2), paddingTop: space(1), paddingBottom: space(2), gap: space(1.5) }} keyboardShouldPersistTaps="handled">
         <KerbSign />
-        <T color={why && WHY[why] ? colors.text : colors.textMuted}>{(why && WHY[why]) ?? 'Sign in or create an account to post spots, vote and save. Parking timers work without one.'}</T>
+        <T color={why && WHY[why] ? colors.text : colors.textMuted}>{(why && WHY[why]) ?? 'Parking timers work without an account.'}</T>
         {/* Apple on Android (signInWithProvider('apple')) waits for the Supabase Apple provider. */}
         {Platform.OS === 'ios' && (
           <AppleAuthentication.AppleAuthenticationButton
@@ -69,8 +71,8 @@ export default function SignInScreen() {
             {password === null ? (
               <>
                 <Button label="Continue with email" kind="secondary" loading={busy === 'email'} disabled={!validEmail || !!busy}
-                  onPress={() => run('email', () => sendEmailCode(email.trim()), () => setSent(true))} />
-                <Button label="Use a password" kind="secondary" small onPress={() => setPassword('')} />
+                  onPress={() => run('email', () => sendEmailCode(email.trim()), () => { reflow(reduce); setSent(true); })} />
+                <Button label="Use a password" kind="secondary" small onPress={() => { reflow(reduce); setPassword(''); }} />
               </>
             ) : (
               <>
@@ -83,13 +85,12 @@ export default function SignInScreen() {
           </>
         ) : (
           <>
-            <T>{`We emailed a sign-in link to ${email.trim()}. Open it on this phone and Thesi signs you in.`}</T>
+            <T>{`Open the link we emailed to ${email.trim()} on this phone.`}</T>
             {/* The free-tier email has only the link; the code field works once a custom SMTP template adds {{ .Token }}. OTP length is a project setting (6-10); this project sends 8. */}
-            <T size="sm" color={colors.textMuted}>Email has a code instead? Enter it here.</T>
-            <Input value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="12345678" maxLength={10}
+            <Input value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="Code from the email" maxLength={10}
               keyboardType="number-pad" autoComplete="one-time-code" accessibilityLabel="Code" />
             <Button label="Sign in" loading={busy === 'code'} disabled={code.length < 6 || !!busy} onPress={() => run('code', () => verifyEmailCode(email.trim(), code))} />
-            <Button kind="secondary" label="Use a different email" onPress={() => { setSent(false); setCode(''); }} />
+            <Button kind="secondary" label="Use a different email" onPress={() => { reflow(reduce); setSent(false); setCode(''); }} />
           </>
         )}
         {error && <ErrorText>{error}</ErrorText>}

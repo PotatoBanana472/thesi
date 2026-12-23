@@ -113,7 +113,7 @@ export default function ParkedScreen() {
       <Header onBack={back} title={active ? `Parked • ${splitLabel(active.spot.label).title}` : 'Where I parked'} />
       <StateView loading={loading} error={ci.error ?? spot.error} onRetry={() => { ci.refetch(); spot.refetch(); }}
         empty={!active && !parked && !done && (
-          <Blank title="No park logged" line="Tap a spot on the map, then Log my park.">
+          <Blank title="No park logged">
             <Button label="Find a spot" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
           </Blank>
         )}>
@@ -167,16 +167,12 @@ export default function ParkedScreen() {
                     </View>
                   ) : (
                     <View style={s.wrapRow}>
-                      {!over && <Button kind="secondary" label="Add time" disabled={noMore} onPress={toggleAdding} style={s.wrapBtn} />}{/* the server won't extend an ended stay */}
+                      {!over && <Button kind="secondary" label={noMore ? 'Max stay reached' : 'Add time'} disabled={noMore} onPress={toggleAdding} style={s.wrapBtn} />}{/* the server won't extend an ended stay */}
                       <Button label="I've left" onPress={leave} style={s.wrapBtn} />
                     </View>
                   )}
                 </Animated.View>
               )}
-              {noMore && !over && !leaving && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>The sign allows no more time.</T>}
-              {!adding && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>
-                {"Tap I've left when you go, so others can park."}
-              </T>}
             </View>
           ) : parked && (
             <View style={{ paddingHorizontal: space(2) }}>
@@ -198,7 +194,6 @@ function LeaveCount() {
 }
 
 function Celebrate({ until, now, onGone }: { until: Date; now: Date; onGone: () => void }) {
-  const [at] = useState(() => hasMoveCarReminder() ? reminderAt(until, now, reminderLead()) : null); // only claim a nudge that was really scheduled
   const [stay] = useState(() => remaining(until.getTime() - now.getTime())); // same format and rounding as the ring
   const [pop] = useState(() => new Animated.Value(0));
   const photo = useParked()?.photo;
@@ -233,7 +228,6 @@ function Celebrate({ until, now, onGone }: { until: Date; now: Date; onGone: () 
       style={[s.party, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
       <View style={s.tick}><SymbolView name={ICONS.check} size={22} tintColor={colors.onAction} /></View>
       <T size="lg" bold style={{ textAlign: 'center' }}>{`Parked! Enjoy your ${stay}.`}</T>
-      {at && <T size="sm" color={colors.textMuted} style={{ textAlign: 'center' }}>{`We'll nudge you at ${formatUntil(at, now)}`}</T>}
       {ask && !photo && (
         <Pressable accessibilityRole="button" accessibilityLabel="Add a photo so you can find your car" onPress={snap}
           style={({ pressed }) => [s.snap, pressed && { opacity: 0.6 }]}>
@@ -308,12 +302,12 @@ function Countdown({ label, start, end, now, notes, note }: { label: string; sta
 /** In the Add time stepper: Thesi's timer doesn't pay the meter, so point at the way to pay for the extra time. */
 function PayLine({ app, zone }: { app: string | null; zone: string | null }) {
   const note = (t: string) => <T size="sm" color={colors.textMuted} style={s.center}>{t}</T>;
-  if (app && !isPayApp(app)) return note(`This doesn't pay the meter. Drivers say it takes ${METER_PAY[app as keyof typeof METER_PAY]}.`);
-  if (!app) return note("This doesn't pay the meter. Use the app named on the sign.");
+  if (app && !isPayApp(app)) return note(`Meter not included. Takes ${METER_PAY[app as keyof typeof METER_PAY]}.`);
+  if (!app) return note('Meter not included. See the sign for the app.');
   return (
     <>
-      {note(`This doesn't pay the meter${zone ? ` (Zone ${zone})` : ''}.`)}
-      <PayButton app={app} label={`Pay with ${app}`} onPress={() => openPayApp(app, zone)} />
+      {note('Meter not included.')}
+      <PayButton app={app} label={`Pay with ${app}${zone ? ` • Zone ${zone}` : ''}`} onPress={() => openPayApp(app, zone)} />
     </>
   );
 }
@@ -348,7 +342,7 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
       <View style={[s.rowBetween, { gap: space(0.5) }]}>
         <View style={{ flex: 1 }}>
           <T bold>Still parked?</T>
-          <T size="sm" color={colors.textMuted}>{!at ? 'Too late for a reminder' : on ? `At ${formatUntil(at, now)}` : blocked ? 'Off: notifications are blocked for Thesi.' : `Off. Turn on for a nudge at ${formatUntil(at, now)}.`}</T>
+          <T size="sm" color={colors.textMuted}>{!at ? 'Too late for a reminder' : blocked && !on ? 'Notifications blocked' : `At ${formatUntil(at, now)}`}</T>
         </View>
         {on && !!at && <Wheel values={LEADS} value={lead} onPick={pick} unit="mins" label="Remind me before the end" />}
         <Switch value={on && !!at} disabled={!at} onValueChange={toggle} accessibilityLabel="Still parked? reminder"
@@ -495,7 +489,7 @@ function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | n
         {parked.photo && <Image source={{ uri: parked.photo }} style={s.photo} contentFit="cover" accessibilityLabel="Photo of where you parked" />}
         <View style={{ flex: 1 }}>
           <T bold>Your car</T>
-          <T size="sm" color={colors.textMuted}>{`${mins ? `${mins} min walk • ` : ''}Parked ${formatUntil(new Date(parked.at))} • on this phone`}</T>
+          <T size="sm" color={colors.textMuted}>{`${mins ? `${mins} min walk • ` : ''}Parked ${formatUntil(new Date(parked.at))}`}</T>
         </View>
       </View>
       {error && <ErrorText>{error}</ErrorText>}

@@ -15,7 +15,7 @@ export default function SavedScreen() {
     <View style={{ flex: 1 }}>
       <Header onBack={() => router.back()} title="Saved" />
       {!userId && !loading ? (
-        <Blank title="Keep your regular spots" line="Sign in to save spots you use often.">
+        <Blank title="Keep your regular spots">
           <Button label="Sign in" onPress={() => router.push({ pathname: '/sign-in', params: { why: 'save' } })} />
         </Blank>
       ) : (

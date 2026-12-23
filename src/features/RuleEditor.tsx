@@ -4,8 +4,9 @@ import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'r
 import { SymbolView } from 'expo-symbols';
 import { isClock24, RULE_TYPES, RuleSchema, stayLabel, time12, typedTime, type Rule, type RuleType } from '../rules.ts';
 import { haptic } from '../haptics.ts';
+import { reflow, useReducedMotion } from '../hooks/motion.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Appear, Button, ErrorText, Footer, Header, IconButton, ICONS, Input, pressedStyle, Segmented, Select, T } from '../ui/index.tsx';
+import { Appear, Button, ErrorText, Footer, Header, IconButton, ICONS, Input, pressedStyle, Segmented, Select, Swap, T } from '../ui/index.tsx';
 
 const TYPE: Record<RuleType, string> = {
   timed: 'Time limit', metered: 'Meter', permit: 'Permit', loading: 'Loading zone', disabled: 'Disabled',
@@ -27,12 +28,14 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
   const [r, setR] = useState(initial);
   const [anytime, setAnytime] = useState(initial.start_time === initial.end_time);
   const [error, setError] = useState<string | null>(null);
-  const set = (patch: Partial<Rule>) => { setError(null); setR((old) => ({ ...old, ...patch })); };
+  const reduce = useReducedMotion();
+  const set = (patch: Partial<Rule>) => { if (error) reflow(reduce, 150); setError(null); setR((old) => ({ ...old, ...patch })); };
   const hasStay = r.type === 'timed' || r.type === 'metered';
 
   function setType(type: RuleType) {
     const stay = type === 'timed' ? r.max_stay_min ?? 120 : type === 'metered' ? r.max_stay_min : null;
     set({ type, max_stay_min: stay });
+    if (hasStay !== (type === 'timed' || type === 'metered')) reflow(reduce);
   }
 
   function toggleDay(d: number) {
@@ -43,6 +46,7 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
     const candidate = anytime ? { ...r, start_time: '00:00', end_time: '00:00' } : r;
     const res = RuleSchema.safeParse(candidate);
     if (!res.success) {
+      reflow(reduce, 150);
       setError(r.days.length ? res.error.issues[0].message : 'Pick at least one day');
       return;
     }
@@ -52,11 +56,13 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
   const day = (d: string, i: number) => {
     const on = r.days.includes(i + 1);
     return (
-      <Pressable key={d} accessibilityRole="button" accessibilityLabel={d} accessibilityState={{ selected: on }}
-        onPress={() => { haptic.select(); toggleDay(i + 1); }}
-        style={({ pressed }) => [s.day, { borderColor: on ? colors.action : colors.border, backgroundColor: on ? colors.action : colors.surface }, pressedStyle(pressed)]}>
-        <T type="label" maxScale={1.5} color={on ? colors.onAction : colors.text}>{d.slice(0, 3)}</T>
-      </Pressable>
+      <Swap key={d} on={on} style={{ flex: 1 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={d} accessibilityState={{ selected: on }}
+          onPress={() => { haptic.select(); toggleDay(i + 1); }}
+          style={({ pressed }) => [s.day, { borderColor: on ? colors.action : colors.border, backgroundColor: on ? colors.action : colors.surface }, pressedStyle(pressed)]}>
+          <T type="label" maxScale={1.5} color={on ? colors.onAction : colors.text}>{d.slice(0, 3)}</T>
+        </Pressable>
+      </Swap>
     );
   };
 
@@ -75,7 +81,7 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
           <View style={s.row}>{DAYS.slice(5).map((d, i) => day(d, i + 5))}</View>
         </View>
 
-        <Check label="Anytime" value={anytime} onChange={(v) => { setError(null); setAnytime(v); }} />
+        <Check label="Anytime" value={anytime} onChange={(v) => { reflow(reduce); setError(null); setAnytime(v); }} />
         {!anytime && (
           <View style={[s.row, { gap: space(1.5) }]}>
             <TimeInput label="From" value={r.start_time} onChange={(v) => set({ start_time: v })} />
@@ -122,7 +128,9 @@ function StayStepper({ r, onChange }: { r: Rule; onChange: (m: number | null) =>
       <T bold>Max stay</T>
       <View style={s.row}>
         <IconButton bordered icon="minus" label="Shorter stay" onPress={() => onChange(steps[Math.max(0, i - 1)])} />
-        <T size="lg" heavy style={{ minWidth: 64, textAlign: 'center', alignSelf: 'center' }}>{steps[i] === null ? 'None' : stayLabel({ ...r, max_stay_min: steps[i] })}</T>
+        <Swap on={r.max_stay_min} style={{ minWidth: 64, alignSelf: 'center' }}>
+          <T size="lg" heavy style={{ textAlign: 'center' }}>{steps[i] === null ? 'None' : stayLabel({ ...r, max_stay_min: steps[i] })}</T>
+        </Swap>
         <IconButton bordered icon="plus" label="Longer stay" onPress={() => onChange(steps[Math.min(steps.length - 1, i + 1)])} />
       </View>
     </View>
@@ -161,7 +169,7 @@ function Time12({ label, value, onChange }: { label: string; value: string; onCh
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${pm ? 'pm' : 'am'}`} accessibilityHint={`Switches to ${pm ? 'am' : 'pm'}`} hitSlop={{ top: 2, bottom: 2 }}
         onPress={() => { haptic.select(); if (edit) save({ ...edit, pm: !pm, before: flip(saved) }); else onChange(flip(value)); }}
         style={({ pressed }) => [s.ampm, pressed && { backgroundColor: colors.pressed }]}>
-        <T bold color={colors.accentInk}>{pm ? 'pm' : 'am'}</T>
+        <Swap on={pm}><T bold color={colors.accentInk}>{pm ? 'pm' : 'am'}</T></Swap>
       </Pressable>
     </View>
   );
@@ -170,7 +178,7 @@ function Time12({ label, value, onChange }: { label: string; value: string; onCh
 const s = StyleSheet.create({
   form: { gap: space(1.5), paddingHorizontal: space(2), paddingTop: space(0.5), paddingBottom: space(1) },
   row: { flexDirection: 'row', gap: space(1) },
-  day: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: radius.chip, alignItems: 'center', justifyContent: 'center' },
+  day: { minHeight: 48, borderWidth: 1, borderRadius: radius.chip, alignItems: 'center', justifyContent: 'center' },
   time: { flexDirection: 'row', height: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, backgroundColor: colors.surface, overflow: 'hidden' },
   timeText: { flex: 1, minWidth: 0, minHeight: 0, borderWidth: 0, backgroundColor: 'transparent', fontVariant: ['tabular-nums'] },
   ampm: { width: 52, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderLeftColor: colors.border },

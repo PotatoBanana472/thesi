@@ -7,7 +7,7 @@ import { CAR_MS, Kerbside, SKY_MS } from '../features/Kerbside.tsx';
 import { haptic } from '../haptics.ts';
 import { EASE_OUT } from '../hooks/motion.ts';
 import { carLine, carTier, MILESTONES, progressLine } from '../milestones.ts';
-import { lastReports, useMyStats, useSession } from '../queries.ts';
+import { lastSpots, useMyStats, useSession } from '../queries.ts';
 import { colors, space, useScheme } from '../theme.ts';
 import { Button, Footer, Header, MilestoneBays, SpotName, T } from '../ui/index.tsx';
 
@@ -34,11 +34,11 @@ export default function PostedScreen() {
   const { userId } = useSession();
   const stats = useMyStats(userId);
   // Only a count fetched since this screen opened: a cached one is from before this post.
-  const reports = stats.isFetchedAfterMount && !stats.isError ? stats.data?.reports : undefined;
+  const reports = stats.isFetchedAfterMount && !stats.isError ? stats.data?.spots : undefined;
   const counted = !!reports;
   const firstLine = first ? 'First spot logged around here' : null;
   // What the hanging sign says: the bigger moments only.
-  const mark = first ? 'FIRST HERE' : reports && MILESTONES.includes(reports) ? `${reports} ${reports === 1 ? 'REPORT' : 'REPORTS'}` : null;
+  const mark = first ? 'FIRST HERE' : reports && MILESTONES.includes(reports) ? `${reports} ${reports === 1 ? 'SPOT' : 'SPOTS'}` : null;
 
   const [opened] = useState(() => Date.now());
   const [v] = useState(() => ({ sky: new Animated.Value(0), drive: new Animated.Value(0), drop: new Animated.Value(0), count: new Animated.Value(0) }));
@@ -47,7 +47,7 @@ export default function PostedScreen() {
   const [car, setCar] = useState<number | null>(null);
   if (car === null && reports !== undefined) setCar(carTier(reports));
   // ponytail: the remembered count misses reports made since it was fetched, so a slow connection can show the car below.
-  const [last] = useState(() => lastReports(userId)); // read before this screen's own fetch replaces it
+  const [last] = useState(() => lastSpots(userId)); // read before this screen's own fetch replaces it
   const failed = stats.isFetchedAfterMount && stats.isError;
   useEffect(() => {
     const timer = setTimeout(() => setCar((c) => c ?? carTier((last ?? 0) + 1)), failed ? 0 : AT.wait);

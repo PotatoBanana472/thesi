@@ -5,7 +5,7 @@ import { useSwapFade } from '../hooks/motion.ts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { errorText } from '../features/actions.ts';
 import { useBlock, useReport, type ReportReason } from '../queries.ts';
-import { colors, space, useScheme } from '../theme.ts';
+import { space, useScheme } from '../theme.ts';
 import { Button, ErrorText, Chip, Footer, Header, Input, T } from '../ui/index.tsx';
 
 const REASONS: [ReportReason, string][] = [
@@ -58,7 +58,6 @@ export default function ReportScreen() {
           accessibilityLabel="Details" style={s.input} />
         {poster && (
           <View style={s.block}>
-            <T size="sm" color={colors.textMuted}>Blocking hides every spot this person posts, for you only.</T>
             {block.error && <ErrorText>{errorText(block.error)}</ErrorText>}
             <Button kind="secondary" label="Block poster" loading={block.isPending} onPress={confirmBlock} />
           </View>

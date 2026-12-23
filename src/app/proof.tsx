@@ -1,11 +1,12 @@
 // Proof of parking: every logged park, and what the app and the sign said then. For challenging a fine. This phone only.
 import { useEffect, useState } from 'react';
-import { Alert, BackHandler, FlatList, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Alert, Animated, BackHandler, FlatList, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { errorText, takePhoto } from '../features/actions.ts';
 import { splitLabel } from '../geo.ts';
+import { useSwapFade } from '../hooks/motion.ts';
 import { deleteProof, proofText, setProofPhoto, useParkLog, type Proof } from '../parkLog.ts';
 import { evaluate, formatUntil, regionAt } from '../rules.ts';
 import { colors, radius, rule, space, themed, useScheme } from '../theme.ts';
@@ -20,19 +21,20 @@ export default function ProofScreen() {
   const log = useParkLog();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const p = log.find((x) => x.at === openAt);
-  if (p) return <Detail p={p} onBack={() => setOpenAt(null)} />;
+  const fade = useSwapFade(!p);
+  if (p) return <Animated.View style={{ flex: 1, opacity: fade }}><Detail p={p} onBack={() => setOpenAt(null)} /></Animated.View>;
   return (
-    <View style={{ flex: 1 }}>
+    <Animated.View style={{ flex: 1, opacity: fade }}>
       <Header onBack={() => router.back()} title="Proof of parking" />
       {log.length === 0 ? (
-        <Blank title="No parks logged yet" line="Each park you log is kept here, on this phone only, with what Thesi said at the time.">
+        <Blank title="No parks logged yet" line="Parks you log are kept here, on this phone only.">
           <Button label="Find a spot" onPress={() => router.dismissTo('/')} />
         </Blank>
       ) : <FlatList
         data={log}
         keyExtractor={(x) => x.at}
         contentContainerStyle={{ paddingTop: space(0.5), paddingBottom: space(3), gap: space(1) }}
-        ListHeaderComponent={<T size="sm" color={colors.textMuted} style={{ marginHorizontal: space(2) }}>Kept on this phone only.</T>}
+        ListHeaderComponent={<T size="sm" color={colors.textMuted} style={{ marginHorizontal: space(2) }}>On this phone only</T>}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" onPress={() => setOpenAt(item.at)}>
             <Card style={s.entry}>
@@ -50,7 +52,7 @@ export default function ProofScreen() {
           </Pressable>
         )}
       />}
-    </View>
+    </Animated.View>
   );
 }
 

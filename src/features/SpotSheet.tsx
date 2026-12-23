@@ -65,7 +65,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const countText = f.tone === 'no' ? null : age?.drop ? 'No recent count' : count ? `~${count} free` : f.label;
   const stat = [
     age && !age.drop && f.report ? (f.report.sensors ? 'council sensors' : f.report.n > 1 ? `${f.report.n} drivers` : '1 driver') : null, // who the count comes from, next to the count
-    f.tone !== 'no' && !age?.drop ? (age?.text ?? (count ? null : f.count === null ? 'no report yet' : 'from logged stays')) : null,
+    f.tone !== 'no' && !age?.drop ? (age?.text ?? (count ? null : f.count === null ? null : 'from logged stays')) : null,
     f.tone !== 'no' && !age?.drop && f.soonAt && f.soonAt > now ? `more free by ${formatUntil(f.soonAt, now)}` : null,
     metered ? formatPrice(price.cents) : apart,
   ].filter(Boolean).join(' · ');
@@ -74,7 +74,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
     metered ? apart : null, // the stat line shows the price, so distance goes here
     spot.kind === 'car_park' ? 'Car park' : null,
     spot.last_confirmed_at ? confirmedLabel(new Date(spot.last_confirmed_at), now) : null,
-    `Signs: ${spotSource(spot, stale)}`,
+    spotSource(spot, stale),
   ].filter(Boolean).join(' · ');
 
   return (
@@ -197,7 +197,7 @@ export function StayPicker({ stays, now, onPick, onCancel }: { stays: number[]; 
       <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onCancel} style={s.cancel}>
         <T size="sm" bold color={colors.textMuted}>Cancel</T>
       </Pressable>
-      {ask && <T size="sm" color={colors.textMuted}>Next, your phone will ask to allow notifications, so we can remind you before you must move.</T>}
+      {ask && <T size="sm" color={colors.textMuted}>Allow notifications next, so we can remind you before you must move.</T>}
     </View>
   );
 }
@@ -221,7 +221,7 @@ export function FreeCount({ f, verdict, now, compact }: { f: Free; verdict: Verd
         </T>
       )}
       {f.soonAt && f.soonAt > now && f.tone !== 'no' && (
-        <T size="sm" color={colors.textMuted}>A stay ends around <T size="sm" mono color={colors.text}>{formatUntil(f.soonAt, now)}</T></T>
+        <T size="sm" color={colors.textMuted}>More free by <T size="sm" mono color={colors.text}>{formatUntil(f.soonAt, now)}</T></T>
       )}
       {taken !== null && f.capacity > 0 && (
         <View style={{ gap: space(0.5) }}>
@@ -231,7 +231,7 @@ export function FreeCount({ f, verdict, now, compact }: { f: Free; verdict: Verd
               ? Array.from({ length: f.capacity }, (_, i) => <View key={i} style={{ flex: 1, backgroundColor: i < (f.count ?? 0) ? PAINT.green : colors.line }} />)
               : <><View style={{ flex: f.count ?? 0, backgroundColor: PAINT.green }} /><View style={{ flex: taken, backgroundColor: colors.line }} /></>}
           </View>
-          <T size="sm" mono color={colors.textMuted}>{taken ? `NOW ~${f.count} FREE OF ~${f.capacity}` : `~${f.capacity} OF ~${f.capacity} FREE`}</T>
+          <T size="sm" mono color={colors.textMuted}>{`of ~${f.capacity} spaces`}</T>
         </View>
       )}
     </View>
@@ -248,7 +248,7 @@ export function VerdictRow({ spot, verdict, now }: { spot: SpotCard; verdict: Ve
       <SignGlyph rule={verdictRule(verdict, spot.rules, now, regionAt(spot))} />
       <View style={[s.verdict, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
         <T size="lg" bold color={tone.ink}>{unknown ? 'No sign on file' : verdictHead(verdict, now)}</T>
-        <T color={tone.muted}>{unknown ? "We don't have the sign for this spot. Check it yourself." : sub}</T>
+        {!unknown && <T color={tone.muted}>{sub}</T>}
       </View>
     </View>
   );

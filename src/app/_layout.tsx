@@ -52,6 +52,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, animation: reduce ? 'fade' : 'ios_from_right', contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="post" options={modal} />
         <Stack.Screen name="posted" options={{ presentation: 'modal', animation: 'fade' }} />
+        <Stack.Screen name="helped" options={{ presentation: 'modal', animation: 'fade' }} />
         <Stack.Screen name="sign-in" options={modal} />
         <Stack.Screen name="report" options={modal} />
       </Stack>

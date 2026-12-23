@@ -170,10 +170,10 @@ export function useMyCheckIn(userId: string | null, graceMs = 0) {
   });
 }
 
-const reportsKey = (userId: string) => `reports:${userId}`;
-/** The count from the last my_stats answer on this phone, null if there was none. */
-export const lastReports = (userId: string | null) => {
-  const n = userId && localStorage.getItem(reportsKey(userId));
+const spotsKey = (userId: string) => `spots:${userId}`;
+/** The spots-posted count from the last answer on this phone, null if there was none. */
+export const lastSpots = (userId: string | null) => {
+  const n = userId && localStorage.getItem(spotsKey(userId));
   return n ? Number(n) : null;
 };
 
@@ -182,9 +182,11 @@ export function useMyStats(userId: string | null) {
     queryKey: ['stats', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const stats = z.object({ reports: z.number(), confirmed: z.number() }).parse(must(await supabase.rpc('my_stats')));
-      if (userId) localStorage.setItem(reportsKey(userId), String(stats.reports));
-      return stats;
+      const [stats, mine] = await Promise.all([supabase.rpc('my_stats'), supabase.rpc('my_spots')]);
+      const { reports, confirmed } = z.object({ reports: z.number(), confirmed: z.number() }).parse(must(stats));
+      const spots = z.object({ spots: z.array(z.unknown()) }).parse(must(mine)).spots.length;
+      if (userId) localStorage.setItem(spotsKey(userId), String(spots));
+      return { spots, reports, confirmed };
     },
   });
 }
@@ -268,7 +270,7 @@ export function useEstimateCapacity(spotId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (bays: number) => { must(await supabase.rpc('estimate_capacity', { p_spot_id: spotId, p_bays: bays })); },
-    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards', 'my-spots')),
+    onSuccess: () => qc.invalidateQueries(touches('stats', 'spot', 'spots', 'saved-cards', 'my-spots')),
   });
 }
 
@@ -278,7 +280,7 @@ export function useReportFullness(spotId: number) {
     mutationFn: async (v: { level: number; lat: number; lng: number }) => {
       must(await supabase.rpc('report_fullness', { p_spot_id: spotId, p_level: v.level, p_lat: v.lat, p_lng: v.lng }));
     },
-    onSuccess: () => qc.invalidateQueries(touches('spot', 'spots', 'saved-cards', 'my-spots')),
+    onSuccess: () => qc.invalidateQueries(touches('stats', 'spot', 'spots', 'saved-cards', 'my-spots')),
   });
 }
 
@@ -342,7 +344,7 @@ export function useDeleteSpot() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => { must(await supabase.rpc('delete_spot', { p_spot_id: id })); },
-    onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots', 'saved-cards', 'my-spots')),
+    onSuccess: () => qc.invalidateQueries(touches('stats', 'checkin', 'spot', 'spots', 'saved-cards', 'my-spots')),
   });
 }
 

@@ -9,6 +9,12 @@ export const nextMilestone = (reports: number) => MILESTONES.find((m) => m > rep
 /** Which celebration car: the highest milestone reached, 0 (also before the first) to MILESTONES.length - 1. */
 export const carTier = (reports: number) => Math.max(0, MILESTONES.filter((m) => m <= reports).length - 1)
 
+/** The milestone to celebrate for `drivers` helped, or null when the highest one reached was already shown (`seen`). */
+export function helpedMilestone(drivers: number, seen: number): number | null {
+  const reached = MILESTONES.filter((m) => m <= drivers).at(-1) ?? 0
+  return reached > seen ? reached : null
+}
+
 // In carTier() order, as drawn in features/Kerbside.
 const CARS = ['hatchback', 'ute', 'wagon', 'SUV', 'sports sedan', 'coupe']
 
@@ -20,20 +26,25 @@ export function carLine(reports: number): string {
     return `New car: ${CARS[tier]}. ${next === null ? 'Every milestone reached.' : `Next: ${CARS[tier + 1]} at ${next}.`}`
   }
   if (next === null) return progressLine(reports)
-  return `${reports} reports. ${next - reports} more for the ${CARS[carTier(next)]}.`
+  return `${reports} spots. ${next - reports} more for the ${CARS[carTier(next)]}.`
 }
 
-/** Where the driver stands, for a real count from my_stats (spots posted + street reports). */
+/** Where the driver stands, for a real count of spots posted (my_spots). */
 export function progressLine(reports: number): string {
   const next = nextMilestone(reports)
-  if (next === null) return `${reports} reports. Every milestone reached.`
-  if (reports === 1) return `Your first report. Next milestone: ${next}.`
-  if (MILESTONES.includes(reports)) return `${reports} reports, a new milestone. Next: ${next}.`
-  return `${reports} reports. ${next - reports} more to reach ${next}.`
+  if (reports === 0) return 'No spots posted yet.'
+  if (next === null) return `${reports} spots. Every milestone reached.`
+  if (reports === 1) return `Your first spot. Next milestone: ${next}.`
+  if (MILESTONES.includes(reports)) return `${reports} spots, a new milestone. Next: ${next}.`
+  return `${reports} spots. ${next - reports} more to reach ${next}.`
 }
 
-export const confirmedLine = (n: number) =>
-  n === 0 ? 'Not confirmed by another driver yet.' : `Other drivers confirmed your reports ${n === 1 ? 'once' : `${n} times`}.`
+/** Waze's own weights: 6 for a report, 2 for a tap answer. `reports` is every contribution, spots included. */
+export const pointsOf = (spots: number, reports: number) => 6 * spots + 2 * Math.max(0, reports - spots)
+
+/** One line on the Menu: points so far, then how often other drivers confirmed something. */
+export const pointsLine = (spots: number, reports: number, confirmed: number) =>
+  `${pointsOf(spots, reports)} points${confirmed === 0 ? '' : `. Confirmed by others ${confirmed === 1 ? 'once' : `${confirmed} times`}.`}`
 
 const AROUND_M = 200
 const CAP = 300 // spots_in_bbox returns at most this many: a full answer may have left some out

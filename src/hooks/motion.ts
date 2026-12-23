@@ -1,9 +1,12 @@
 // Shared motion: reduced-motion setting and enter/exit presence. RN Animated + native driver (no Reanimated: that needs a rebuild).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, LayoutAnimation } from 'react-native';
 
 /** Strong ease-out: starts fast, so the UI answers at once. Used for enter and exit. */
 export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+
+/** The next layout change (rows appearing, leaving, moving) eases instead of jumping. Call right before the state change. */
+export const reflow = (reduce: boolean, ms = 200) => { if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.create(ms, 'easeInEaseOut', 'opacity')); };
 
 /** The OS "reduce motion" setting, live. */
 export function useReducedMotion() {

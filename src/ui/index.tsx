@@ -12,7 +12,7 @@ import { colors, PAINT, family, font, leading, radius, rule, space, tracking, ty
 import { haptic } from '../haptics.ts';
 import { splitLabel } from '../geo.ts';
 import { MILESTONES, nextMilestone } from '../milestones.ts';
-import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
+import { EASE_OUT, usePresence, useReducedMotion, useSwapFade } from '../hooks/motion.ts';
 
 // ---------- motion ----------
 
@@ -205,13 +205,10 @@ export function RuleRow({ rule, active, note }: { rule: Rule; active?: boolean; 
 export const DISCLAIMER = 'Posted by users. May be wrong or out of date. Always check the sign.';
 // CC BY 4.0 attribution for imported spots (scripts/import-com.ts).
 export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0), Brisbane City Council data (CC BY 4.0) and OpenStreetMap data (© OpenStreetMap contributors, ODbL).';
-/** Where a spot came from: imported car parks are OpenStreetMap park-and-rides (scripts/import-pnr.ts), other imports are council data. */
-/** stale: the council import date, shown once it's over 2 weeks old (useStaleDataDate). */
+/** Only worth saying when council data is old. stale: the import date, once it's over 2 weeks old (useStaleDataDate). */
 export const spotSource = (sp: { official: boolean; kind: string }, stale?: Date | null) =>
-  !sp.official ? 'Posted by drivers' : sp.kind === 'car_park' ? 'OpenStreetMap data'
-    : stale ? `Council data from ${stale.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : 'City data';
-export const fineprint = (canPark: boolean, source: string, lead = 10) =>
-  `${canPark ? `Reminder ${lead} mins before you must move • ` : ''}${source}, may be out of date. Check the sign.`;
+  stale && sp.official && sp.kind !== 'car_park' ? `Council data from ${stale.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : null;
+export const fineprint = (...of: Parameters<typeof spotSource>) => [spotSource(...of), 'Check the sign.'].filter(Boolean).join('. ');
 
 /** Verdict headline on the sheet and spot detail; lists keep the short verdictText head. */
 export const verdictHead = (v: Verdict, now: Date) => {
@@ -287,7 +284,7 @@ export function MilestoneBays({ reports, fill }: { reports: number; fill?: Anima
   const prev = MILESTONES.filter((m) => m <= reports).pop() ?? 0;
   const part = (n: number) => (next === null ? 0 : n / (next - prev));
   return (
-    <View accessible accessibilityLabel={next === null ? 'All milestones reached' : `Next milestone: ${next} ${next === 1 ? 'report' : 'reports'}`} style={s.bays}>
+    <View accessible accessibilityLabel={next === null ? 'All milestones reached' : `Next milestone: ${next} ${next === 1 ? 'spot' : 'spots'}`} style={s.bays}>
       {MILESTONES.map((m) => (
         <Animated.View key={m} style={[s.bay, m <= reports ? s.bayDone : m === next && s.bayNext,
           fill && m === reports && { transform: [{ scale: fill.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1.7, 0.92, 1] }) }] }]}>
@@ -379,6 +376,11 @@ export function Chip({ label, icon, selected, outline, onPress, color = colors.t
   );
 }
 
+/** Eases a control's change of state (`on`) instead of snapping. */
+export function Swap({ on, style, children }: { on: unknown; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  return <Animated.View style={[style, { opacity: useSwapFade(on, 0.5, 150) }]}>{children}</Animated.View>;
+}
+
 /** One-of-many choice that reads as a single connected bar, unlike the separate toggle tiles that toggle filters. */
 export function Segmented<V extends string | number | null>({ options, value, onChange, equal }: { options: readonly { value: V; label: string }[]; value: V; onChange: (v: V) => void; /** fill the row with same-width segments, for stacked controls that must line up */ equal?: boolean }) {
   return (
@@ -386,10 +388,12 @@ export function Segmented<V extends string | number | null>({ options, value, on
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }}
-            onPress={() => { haptic.select(); onChange(o.value); }} style={({ pressed }) => [s.seg, equal && s.segEqual, on && { backgroundColor: colors.action }, pressedStyle(pressed)]}>
-            <T type="label" numberOfLines={equal ? 2 : 1} color={on ? colors.onAction : colors.text} style={{ textAlign: 'center' }}>{o.label}</T>
-          </Pressable>
+          <Swap key={String(o.value)} on={on} style={[{ flexGrow: 1 }, equal && { flexBasis: 0 }]}>
+            <Pressable accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }}
+              onPress={() => { haptic.select(); onChange(o.value); }} style={({ pressed }) => [s.seg, equal && s.segEqual, on && { backgroundColor: colors.action }, pressedStyle(pressed)]}>
+              <T type="label" numberOfLines={equal ? 2 : 1} color={on ? colors.onAction : colors.text} style={{ textAlign: 'center' }}>{o.label}</T>
+            </Pressable>
+          </Swap>
         );
       })}
     </View>
@@ -415,10 +419,10 @@ export function Select<V extends string | number | null>({ label, value, options
   return (
     <View>
       <Pressable ref={row} accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityState={{ expanded: open }}
-        onPress={() => row.current?.measureInWindow((x, y, w, h) => { setAt({ top: y, bottom: y + h, right: x + w }); setOpen(true); })} style={({ pressed }) => [s.select, pressed && { backgroundColor: colors.pressed }]}>
+        onPress={() => row.current?.measureInWindow((x, y, w, h) => { setAt({ top: y, bottom: y + h, right: x + w }); setOpen(true); })} style={({ pressed }) => [s.select, pressedStyle(pressed)]}>
         <T bold style={{ flex: 1 }}>{label}</T>
         {picked?.icon}
-        <T color={colors.accentInk} bold>{current}</T>
+        <T color={colors.text}>{current}</T>
         <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }} />
       </Pressable>
       <Modal visible={menu.mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
@@ -482,13 +486,13 @@ export function KerbSign({ big }: { big?: boolean }) {
 }
 
 /** A screen with nothing on it yet: the sign, what goes here, and the one thing to do next. */
-export function Blank({ title, line, children }: { title: string; line: string; children?: ReactNode }) {
+export function Blank({ title, line, children }: { title: string; line?: string; children?: ReactNode }) {
   return (
     <View style={s.state}>
       <KerbSign />
       <View style={{ gap: space(0.5) }}>
         <T size="lg" bold style={{ textAlign: 'center' }}>{title}</T>
-        <T color={colors.textMuted} style={{ textAlign: 'center' }}>{line}</T>
+        {line && <T color={colors.textMuted} style={{ textAlign: 'center' }}>{line}</T>}
       </View>
       {children && <View style={{ alignSelf: 'stretch' }}>{children}</View>}
     </View>
@@ -522,7 +526,7 @@ const s = themed(() => StyleSheet.create({
   segs: { flexDirection: 'row', backgroundColor: colors.sunken, borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 3, gap: 2 },
   seg: { flexGrow: 1, paddingHorizontal: space(1), minHeight: 48, borderRadius: radius.control - 3, alignItems: 'center', justifyContent: 'center' },
   segsEqual: { flex: 1 },
-  segEqual: { flexBasis: 0, paddingHorizontal: 0 }, // narrow padding: "System" must fit at 360 dp and 1.3x font
+  segEqual: { paddingHorizontal: 0 }, // narrow padding: "System" must fit at 360 dp and 1.3x font
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge, borderRadius: radius.chip },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   payGlyphs: { flexDirection: 'row', gap: space(0.5), minWidth: 28 },

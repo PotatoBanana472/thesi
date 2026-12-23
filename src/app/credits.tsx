@@ -15,7 +15,7 @@ export default function CreditsScreen() {
         <Card>
           <T bold>Founding testers</T>
           {FOUNDING_TESTERS.length === 0
-            ? <T size="sm" color={colors.textMuted}>{"Send feedback from the Menu and add your name on the Credits line if you'd like it here. It's optional."}</T>
+            ? <T size="sm" color={colors.textMuted}>Want your name here? Add it to your feedback.</T>
             : FOUNDING_TESTERS.map((n) => <T key={n}>{n}</T>)}
         </Card>
         <View style={{ paddingHorizontal: space(2) }}>

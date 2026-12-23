@@ -1,7 +1,7 @@
 // Post a spot: kerb or car park, sign photo, pin, label, roughly how many spaces, the sign's rules.
 import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
-import { Alert, BackHandler, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, BackHandler, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { SymbolView } from 'expo-symbols';
 import { errorText, takePhoto, uploadSignPhoto } from '../features/actions.ts';
 import { Map, MELBOURNE, type LatLng } from '../features/Map.tsx';
 import { NEW_RULE, RuleEditor } from '../features/RuleEditor.tsx';
+import { reflow, useReducedMotion, useSwapFade } from '../hooks/motion.ts';
 import { useLocation } from '../hooks/useLocation.ts';
 import { bboxOf, distanceLabel, distanceM, splitLabel, stretch } from '../geo.ts';
 import { haptic } from '../haptics.ts';
@@ -58,6 +59,8 @@ export default function PostScreen() {
   const [price, setPrice] = useState(''); // dollars per hour, optional
   const [app, setApp] = useState(''); // '' = coins or card
   const [editing, setEditing] = useState<number | 'new' | null>(null);
+  const reduce = useReducedMotion();
+  const fade = useSwapFade(editing !== null);
   const [copied, setCopied] = useState(false); // rules came from a nearby sign
   const [noRules, setNoRules] = useState(false); // Post tapped without a rule
   const [priceOpen, setPriceOpen] = useState(false);
@@ -123,6 +126,7 @@ export default function PostScreen() {
   if (editing !== null) {
     const i = editing;
     return (
+      <Animated.View style={{ flex: 1, opacity: fade }}>
       <RuleEditor initial={i === 'new' ? NEW_RULE : rules[i]} onCancel={() => setEditing(null)}
         onDelete={i === 'new' ? undefined : () => {
           const left = rules.filter((_, j) => j !== i);
@@ -134,6 +138,7 @@ export default function PostScreen() {
           setRules(sortRules(i === 'new' ? [...rules, nr] : rules.map((x, j) => (j === i ? nr : x))));
           setNoRules(false); setError(null); setEditing(null);
         }} />
+      </Animated.View>
     );
   }
 
@@ -190,6 +195,7 @@ export default function PostScreen() {
     </Pressable>
   );
   const pickKind = (k: SpotKind) => {
+    reflow(reduce);
     setKind(k);
     if (k === 'kerb') return setBays((b) => Math.min(50, b));
     setA(null); setB(null); setBays((b) => Math.max(b, 20));
@@ -197,6 +203,7 @@ export default function PostScreen() {
   const pay = payOptions();
 
   return (
+    <Animated.View style={{ flex: 1, opacity: fade }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Header onBack={close} close title="Post a spot" />
       <ScrollView contentContainerStyle={{ gap: space(1) }} keyboardShouldPersistTaps="handled">
@@ -216,7 +223,7 @@ export default function PostScreen() {
             {pin
               ? <Map key={`${pin.lat},${pin.lng}`} center={pin} zoom={17} pins={pins} style={StyleSheet.absoluteFill} />
               : <T color={colors.textMuted}>Locating…</T>}
-            {guessed && <View style={s.note}><T size="sm">{locError ?? 'Location is off.'} Move the pin to the spot.</T></View>}
+            {guessed && <View style={s.note}><T size="sm">{locError ?? 'Location is off.'} Move the pin.</T></View>}
             {pin && <Pressable accessibilityRole="button" onPress={() => setMapOpen(true)} style={s.tileBtn}><T size="sm" bold>Move pin</T></Pressable>}
           </View>
         </View>
@@ -226,7 +233,7 @@ export default function PostScreen() {
             <Segmented equal value={kind} onChange={pickKind} options={[{ value: 'kerb', label: 'Kerb' }, { value: 'car_park', label: 'Car park' }]} />
           </View>
           <View style={{ gap: 2 }}>
-            <T size="sm" color={colors.textMuted}>Spot name (from the pin)</T>
+            <T size="sm" color={colors.textMuted}>Spot name</T>
             <Input value={label} onChangeText={setLabel} maxLength={120} placeholder={kind === 'car_park' ? 'e.g. Box Hill station car park' : 'e.g. Rathdowne St, east side, near Faraday'}
               accessibilityLabel="Spot name" />
           </View>
@@ -242,9 +249,9 @@ export default function PostScreen() {
           <View style={[s.between, !rules.length && { minHeight: 0 }]}>
             <View style={{ flex: 1 }}>
               <T bold>{copied && rules.length ? 'Check the copied rules' : 'Rules on the sign'}</T>
-              {noRules ? (
+              {noRules && (
                 <View accessibilityRole="alert" style={[s.row, { gap: space(0.5) }]}>{icon('error')}<T size="sm" bold style={{ flex: 1 }}>Add at least one rule from the sign.</T></View>
-              ) : <T size="sm" color={colors.textMuted}>Copy the sign exactly.</T>}
+              )}
             </View>
             {rules.length > 0 && rules.length < MAX_RULES && (
               <Pressable accessibilityRole="button" onPress={() => setEditing('new')} style={s.add}>
@@ -288,7 +295,7 @@ export default function PostScreen() {
           </Card>
         ) : (
           <Card style={{ padding: 0 }}>
-            <Pressable accessibilityRole="button" onPress={() => setPriceOpen(true)} style={s.addPrice}>{icon('plus')}<T bold>Add price (optional)</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => { reflow(reduce); setPriceOpen(true); }} style={s.addPrice}>{icon('plus')}<T bold>Add price (optional)</T></Pressable>
           </Card>
         )}
       </ScrollView>
@@ -305,7 +312,6 @@ export default function PostScreen() {
             <View style={s.between}>
               <View style={{ flex: 1 }}>
                 <T bold>{sheet === 'pay' ? 'Pay with' : 'Copy a nearby sign'}</T>
-                {sheet === 'nearby' && <T size="sm" color={colors.textMuted}>Check it matches yours.</T>}
               </View>
               <IconButton icon="close" label="Close" onPress={() => setSheet(null)} />
             </View>
@@ -322,6 +328,7 @@ export default function PostScreen() {
         </View>
       </Modal>
     </KeyboardAvoidingView>
+    </Animated.View>
   );
 }
 
