@@ -110,7 +110,7 @@ export default function ParkedScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header onBack={back} title={active ? undefined : 'Where I parked'} />
+      <Header onBack={back} title={active ? `Parked • ${splitLabel(active.spot.label).title}` : 'Where I parked'} />
       <StateView loading={loading} error={ci.error ?? spot.error} onRetry={() => { ci.refetch(); spot.refetch(); }}
         empty={!active && !parked && !done && (
           <Blank title="No park logged" line="Tap a spot on the map, then Log my park.">
@@ -118,7 +118,7 @@ export default function ParkedScreen() {
           </Blank>
         )}>
         <ScrollView scrollEnabled={content > box + 1} onLayout={(e) => setBox(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContent(h)}
-          contentContainerStyle={{ flexGrow: 1, gap: space(1.5), paddingBottom: Math.max(space(3), bottom + space(1)) }}>
+          contentContainerStyle={{ flexGrow: 1, gap: space(1), paddingBottom: Math.max(space(3), bottom + space(1)) }}>
           {done && (
             <View style={[s.undo, shared.edge, { marginHorizontal: space(2), marginTop: space(2) }]} accessibilityLiveRegion="polite">
               <T bold style={{ flex: 1 }}>{done}</T>
@@ -289,7 +289,6 @@ function Countdown({ label, start, end, now, notes, note }: { label: string; sta
   );
   return (
     <View style={[shared.edge, s.hero, { backgroundColor: colors.hero }]}>
-      <T size="sm" bold color={colors.onHeroMuted} numberOfLines={1} style={s.center}>{`Parked • ${splitLabel(label).title}`}</T>
       <View accessible style={s.ringBox} accessibilityRole="progressbar"
         accessibilityLabel={`${spoken(end.getTime() - t)} left, until ${formatUntil(end, at)}`}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(left * 100) }}>
@@ -346,7 +345,7 @@ function Reminder({ until, label, now }: { until: Date; label: string; now: Date
 
   return (
     <View style={{ gap: space(1) }}>
-      <View style={s.rowBetween}>
+      <View style={[s.rowBetween, { gap: space(0.5) }]}>
         <View style={{ flex: 1 }}>
           <T bold>Still parked?</T>
           <T size="sm" color={colors.textMuted}>{!at ? 'Too late for a reminder' : on ? `At ${formatUntil(at, now)}` : blocked ? 'Off: notifications are blocked for Thesi.' : `Off. Turn on for a nudge at ${formatUntil(at, now)}.`}</T>
@@ -503,7 +502,7 @@ function CarCard({ parked, meter }: { parked: Parked; meter: { cents: number | n
       {meter && <MeterLine {...meter} />}
       <View style={s.linkRow}>
         {([[parked.photo ? 'Retake photo' : 'Add photo', 'camera', photo], ['Walk back', 'walk', () => openDirections(parked, 'walk')]] as const).map(([label, icon, fn]) => (
-          <Button key={label} small kind="secondary" label={label} onPress={fn} style={{ flex: 1 }}
+          <Button key={label} small kind="secondary" label={label} onPress={fn} style={{ flex: 1, paddingHorizontal: space(1) }}
             icon={<SymbolView name={ICONS[icon]} size={20} tintColor={colors.text} />} />
         ))}
       </View>
@@ -517,14 +516,14 @@ const s = themed(() => StyleSheet.create({
   // Car-card actions: all outline buttons, so I've left > Add 30 min > these.
   divider: { height: 1, backgroundColor: colors.line },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
-  step: { width: 56, height: 56, borderRadius: radius.control, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  step: { width: 52, height: 52, borderRadius: radius.control, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   linkRow: { flexDirection: 'row', gap: space(1) },
   payRow: { gap: space(0.5) }, // full-width outline Pay, rate centred under it
   wheelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.5), marginVertical: -space(1) }, // the faded end rows may overlap the card padding
-  wheel: { width: 56, height: ROW * 3, overflow: 'hidden' },
+  wheel: { width: 48, height: ROW * 3, overflow: 'hidden' },
   wheelItem: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   wheelBand: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: radius.control, borderWidth: 1, borderColor: colors.line },
-  hero: { justifyContent: 'center', marginHorizontal: space(2), paddingVertical: space(2), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
+  hero: { justifyContent: 'center', marginHorizontal: space(2), paddingVertical: space(1.5), paddingHorizontal: space(2), borderRadius: radius.sheet, gap: space(0.5) },
   snap: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(1) },
   party: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.sheet, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, alignItems: 'center', gap: space(0.5) }, // neutral: the timer owns green/yellow/red
   tick: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.action, alignItems: 'center', justifyContent: 'center' },

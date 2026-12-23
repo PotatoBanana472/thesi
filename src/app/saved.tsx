@@ -28,7 +28,7 @@ export default function SavedScreen() {
           <FlatList
             data={saved.data}
             keyExtractor={(sp) => String(sp.id)}
-            contentContainerStyle={{ paddingVertical: space(1) }}
+            contentContainerStyle={{ paddingBottom: space(1) }}
             renderItem={({ item }) => (
               <SpotRow spot={item} now={now} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
             )}

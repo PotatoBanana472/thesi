@@ -46,7 +46,7 @@ export default function SignInScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Header onBack={() => router.back()} close title="Sign in" />
-      <ScrollView contentContainerStyle={{ padding: space(2), gap: space(2) }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space(2), paddingTop: space(1), paddingBottom: space(2), gap: space(1.5) }} keyboardShouldPersistTaps="handled">
         <KerbSign />
         <T color={why && WHY[why] ? colors.text : colors.textMuted}>{(why && WHY[why]) ?? 'Sign in or create an account to post spots, vote and save. Parking timers work without one.'}</T>
         {/* Apple on Android (signInWithProvider('apple')) waits for the Supabase Apple provider. */}
@@ -55,7 +55,7 @@ export default function SignInScreen() {
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
             buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
             cornerRadius={radius.control}
-            style={{ height: 56 }}
+            style={{ height: 52 }}
             onPress={() => { if (!busy) run('apple', signInWithApple); }}
           />
         )}

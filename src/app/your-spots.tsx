@@ -29,9 +29,9 @@ export default function YourSpotsScreen() {
           <FlatList
             data={mine.data?.spots}
             keyExtractor={(sp) => String(sp.id)}
-            contentContainerStyle={{ paddingVertical: space(1) }}
+            contentContainerStyle={{ paddingBottom: space(1) }}
             ListHeaderComponent={drivers > 0 ? (
-              <T type="title" style={{ paddingHorizontal: space(2), paddingTop: space(1), paddingBottom: space(2) }}>
+              <T type="title" style={{ paddingHorizontal: space(2), paddingBottom: space(1) }}>
                 {drivers === 1 ? '1 driver has parked at your spots' : `${drivers} drivers have parked at your spots`}
               </T>
             ) : undefined}

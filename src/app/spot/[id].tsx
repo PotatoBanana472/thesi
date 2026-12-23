@@ -69,13 +69,11 @@ export default function SpotScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header onBack={back} right={share} />
-      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(2) }}>
-        <View style={[s.nameRow, { paddingHorizontal: space(2) }]}>
-          <SpotName label={sp.label} big style={{ flex: 1 }} />
-          <T size="sm" color={colors.textMuted}>{sp.kind === 'car_park' ? 'Car park' : 'Kerb'}</T>
-        </View>
-        <View style={{ paddingHorizontal: space(2), gap: space(2) }}><FreeCount f={f} verdict={v} now={now} compact /><VerdictRow spot={sp} verdict={v} now={now} /></View>
+      {/* The name shares the back and share row. */}
+      <Header onBack={back} title={<SpotName label={sp.label} big />}
+        right={<><T size="sm" color={colors.textMuted}>{sp.kind === 'car_park' ? 'Car park' : 'Kerb'}</T>{share}</>} />
+      <ScrollView contentContainerStyle={{ gap: space(1.5), paddingTop: space(1), paddingBottom: space(1.5) }}>
+        <View style={{ paddingHorizontal: space(2), gap: space(1) }}><FreeCount f={f} verdict={v} now={now} compact /><VerdictRow spot={sp} verdict={v} now={now} /></View>
 
         <RulesCard spot={sp} v={v} now={now} photo={photo} onPhoto={() => setPhotoOpen(true)} vote={vote} onVote={(k) => { if (requireAuth('fix')) castVote.mutate(k); }}>
           {sp.rules.some((r) => r.type === 'metered') && <PriceCard spot={sp} now={now} />}
@@ -93,10 +91,10 @@ export default function SpotScreen() {
         {checkIn.error && <ErrorText>{checkIn.error}</ErrorText>}
         {asking ? <StayPicker stays={stays} now={now} onPick={onCheckIn} onCancel={() => setAsking(false)} /> : (
           <View style={s.actions}>
-            <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={{ flexGrow: 1 }}
+            <Button kind="secondary" label={saved ? 'Saved' : 'Save'} loading={toggleSave.isPending} style={s.action}
               onPress={() => { if (requireAuth('save')) toggleSave.mutate({ spotId: sp.id, saved }); }} />
-            <Button kind="secondary" label="Directions" onPress={() => openDirections(sp, 'drive')} style={{ flexGrow: 1 }} />
-            <Button label={here ? 'Your car' : 'Log my park'} style={{ flexGrow: 1.4 }}
+            <Button kind="secondary" label="Directions" onPress={() => openDirections(sp, 'drive')} style={s.action} />
+            <Button label={here ? 'Your car' : 'Log my park'} style={[s.action, { flexGrow: 1.4 }]}
               loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else setAsking(true); }} />
           </View>
         )}
@@ -288,10 +286,10 @@ const s = themed(() => StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   thumb: { width: 44, height: 44, borderRadius: radius.thumb, backgroundColor: colors.sunken },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
+  action: { flexGrow: 1, paddingHorizontal: space(1) }, // narrow padding: all three fit one row at 360 dp
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   votes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) },
   linkBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(0.5) },
-  nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space(1) },
   fullRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space(1) },
   full: { flex: 1, backgroundColor: colors.shadow },
 }));

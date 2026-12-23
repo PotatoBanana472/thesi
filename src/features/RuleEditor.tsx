@@ -1,16 +1,18 @@
-// Edit one sign rule. Validates with RuleSchema so the server never sees a rule the app can't evaluate.
+// Edit one sign rule, full screen. Validates with RuleSchema so the server never sees a rule the app can't evaluate.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
 import { RULE_TYPES, RuleSchema, stayLabel, typedTime, type Rule, type RuleType } from '../rules.ts';
-import { colors, space } from '../theme.ts';
-import { Appear, Button, Card, ErrorText, Chip, IconButton, Input, Select, T } from '../ui/index.tsx';
+import { haptic } from '../haptics.ts';
+import { colors, radius, space } from '../theme.ts';
+import { Button, ErrorText, Footer, Header, IconButton, ICONS, Input, pressedStyle, Segmented, Select, T } from '../ui/index.tsx';
 
 const TYPE: Record<RuleType, string> = {
   timed: 'Time limit', metered: 'Meter', permit: 'Permit', loading: 'Loading zone', disabled: 'Disabled',
   no_parking: 'No parking', no_stopping: 'No stopping', clearway: 'Clearway',
 };
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-// Most signs read one of these; the 7 day chips only show for "Custom".
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+// Most signs read one of these; the day toggles under them cover the rest.
 const PRESETS = [{ label: 'Mon–Fri', days: [1, 2, 3, 4, 5] }, { label: 'Mon–Sat', days: [1, 2, 3, 4, 5, 6] }, { label: 'Every day', days: [1, 2, 3, 4, 5, 6, 7] }];
 const presetOf = (days: number[]) => PRESETS.findIndex((p) => p.days.join() === days.join());
 const STAYS = [15, 30, 60, 120, 180, 240];
@@ -24,7 +26,6 @@ type Props = { initial: Rule; onDone: (r: Rule) => void; onCancel: () => void; o
 export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
   const [r, setR] = useState(initial);
   const [anytime, setAnytime] = useState(initial.start_time === initial.end_time);
-  const [custom, setCustom] = useState(presetOf(initial.days) < 0);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<Rule>) => { setError(null); setR((old) => ({ ...old, ...patch })); };
   const hasStay = r.type === 'timed' || r.type === 'metered';
@@ -48,52 +49,62 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
     onDone(res.data);
   }
 
+  const day = (d: string, i: number) => {
+    const on = r.days.includes(i + 1);
+    return (
+      <Pressable key={d} accessibilityRole="button" accessibilityLabel={d} accessibilityState={{ selected: on }}
+        onPress={() => { haptic.select(); toggleDay(i + 1); }}
+        style={({ pressed }) => [s.day, { borderColor: on ? colors.action : colors.border, backgroundColor: on ? colors.action : colors.surface }, pressedStyle(pressed)]}>
+        <T type="label" maxScale={1.5} color={on ? colors.onAction : colors.text}>{d.slice(0, 3)}</T>
+      </Pressable>
+    );
+  };
+
   return (
-    <Card>
-      <Select label="Type" value={r.type} onChange={setType} options={RULE_TYPES.map((t) => ({ value: t, label: TYPE[t] }))} />
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <Header onBack={onCancel} title={onDelete ? 'Edit rule' : 'Add a rule'} />
+      <ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
+        <Select label="Type" value={r.type} onChange={setType} options={RULE_TYPES.map((t) => ({ value: t, label: TYPE[t] }))} />
 
-      <T bold>Days</T>
-      <View style={s.wrap}>
-        {PRESETS.map((p) => <Chip key={p.label} label={p.label} selected={!custom && presetOf(r.days) === PRESETS.indexOf(p)}
-          onPress={() => { setCustom(false); set({ days: p.days }); }} />)}
-        <Chip label="Custom" selected={custom} onPress={() => setCustom(true)} />
-      </View>
-      <Appear show={custom} y={-4} inMs={180} outMs={120} style={s.wrap}>
-        {DAYS.map((d, i) => <Chip key={d} label={d} selected={r.days.includes(i + 1)} onPress={() => toggleDay(i + 1)} />)}
-      </Appear>
-
-      <View style={s.between}>
-        <T bold>Anytime</T>
-        <Switch value={anytime} onValueChange={(v) => { setError(null); setAnytime(v); }} accessibilityLabel="Anytime"
-          trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
-      </View>
-      {!anytime && (
-        <View style={s.times}>
-          <TimeInput label="From" value={r.start_time} onChange={(v) => set({ start_time: v })} />
-          <TimeInput label="To" value={r.end_time} onChange={(v) => set({ end_time: v })} />
+        <View style={{ gap: space(1) }}>
+          <View style={s.row}>
+            <Segmented equal value={presetOf(r.days)} onChange={(i) => set({ days: PRESETS[i].days })}
+              options={PRESETS.map((p, i) => ({ value: i, label: p.label }))} />
+          </View>
+          <View style={s.row}>{DAYS.slice(0, 5).map(day)}</View>
+          <View style={s.row}>{DAYS.slice(5).map((d, i) => day(d, i + 5))}</View>
         </View>
-      )}
 
-      {hasStay && <StayStepper r={r} onChange={(m) => set({ max_stay_min: m })} />}
-
-      <View style={s.between}>
-        <T bold>Not on public holidays</T>
-        <Switch value={r.public_holidays_excepted} onValueChange={(v) => set({ public_holidays_excepted: v })}
-          accessibilityLabel="Not on public holidays" trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.onAccent} />
-      </View>
-
-      {error && <ErrorText>{error}</ErrorText>}
-      <View style={s.footer}>
-        {onDelete && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Remove rule" hitSlop={8} onPress={onDelete} style={s.remove}>
-            <T size="sm" bold color={colors.pinNoInk}>Remove</T>
-          </Pressable>
+        <Check label="Anytime" value={anytime} onChange={(v) => { setError(null); setAnytime(v); }} />
+        {!anytime && (
+          <View style={[s.row, { gap: space(1.5) }]}>
+            <TimeInput label="From" value={r.start_time} onChange={(v) => set({ start_time: v })} />
+            <TimeInput label="To" value={r.end_time} onChange={(v) => set({ end_time: v })} />
+          </View>
         )}
-        <View style={{ flex: 1 }} />
-        <Button small kind="secondary" label="Cancel" onPress={onCancel} style={s.btn} />
-        <Button small label="Done" onPress={save} style={s.btn} />
-      </View>
-    </Card>
+
+        {hasStay && <StayStepper r={r} onChange={(m) => set({ max_stay_min: m })} />}
+        <Check label="Not on public holidays" value={r.public_holidays_excepted} onChange={(v) => set({ public_holidays_excepted: v })} />
+      </ScrollView>
+      <Footer>
+        {error && <ErrorText>{error}</ErrorText>}
+        <View style={s.row}>
+          {onDelete && <Button kind="destructive" label="Remove" onPress={onDelete} />}
+          <Button label="Done" onPress={save} style={{ flex: 1 }} />
+        </View>
+      </Footer>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** Checkbox where the whole row is the tap target. */
+function Check({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: value }}
+      onPress={() => { haptic.select(); onChange(!value); }} style={({ pressed }) => [s.check, pressedStyle(pressed)]}>
+      <SymbolView name={value ? ICONS.boxOn : ICONS.boxOff} size={24} tintColor={value ? colors.action : colors.textMuted} />
+      <T bold style={{ flexShrink: 1 }}>{label}</T>
+    </Pressable>
   );
 }
 
@@ -104,10 +115,10 @@ function StayStepper({ r, onChange }: { r: Rule; onChange: (m: number | null) =>
   return (
     <View style={s.between}>
       <T bold>Max stay</T>
-      <View style={s.wrap}>
-        <IconButton icon="minus" label="Shorter stay" onPress={() => onChange(steps[Math.max(0, i - 1)])} />
+      <View style={s.row}>
+        <IconButton bordered icon="minus" label="Shorter stay" onPress={() => onChange(steps[Math.max(0, i - 1)])} />
         <T size="lg" heavy style={{ minWidth: 64, textAlign: 'center', alignSelf: 'center' }}>{steps[i] === null ? 'None' : stayLabel({ ...r, max_stay_min: steps[i] })}</T>
-        <IconButton icon="plus" label="Longer stay" onPress={() => onChange(steps[Math.min(steps.length - 1, i + 1)])} />
+        <IconButton bordered icon="plus" label="Longer stay" onPress={() => onChange(steps[Math.min(steps.length - 1, i + 1)])} />
       </View>
     </View>
   );
@@ -118,16 +129,15 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
     <View style={{ flex: 1, gap: space(0.5) }}>
       <T size="sm" color={colors.textMuted}>{label}</T>
       <Input value={value.slice(0, 5)} onChangeText={(v) => onChange(typedTime(v))} placeholder="HH:MM" maxLength={5}
-        keyboardType="number-pad" accessibilityLabel={`${label} time`} style={{ fontVariant: ['tabular-nums'] }} />
+        keyboardType="number-pad" accessibilityLabel={`${label} time`} style={{ width: '100%', fontVariant: ['tabular-nums'] }} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
-  btn: { minWidth: 88 },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: space(1), marginTop: space(0.5) },
-  remove: { minHeight: 44, justifyContent: 'center' },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  times: { flexDirection: 'row', gap: space(2) },
+  form: { gap: space(1.5), paddingHorizontal: space(2), paddingTop: space(0.5), paddingBottom: space(1) },
+  row: { flexDirection: 'row', gap: space(1) },
+  day: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: radius.chip, alignItems: 'center', justifyContent: 'center' },
+  check: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(1), minHeight: 48 },
 });

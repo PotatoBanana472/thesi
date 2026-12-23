@@ -169,7 +169,7 @@ function HereNow({ spot, locate }: { spot: SpotCard; locate: () => Promise<LatLn
         {sent === null && <T size="sm" color={colors.textMuted} style={{ alignSelf: 'center' }}>{pending ? 'Sending…' : 'Here now?'}</T>}
         <Appear show={sent !== null} y={6} style={s.thanks}>
           <SymbolView name={ICONS.check} size={20} tintColor={colors.accentInk} />
-          <T size="sm" color={colors.textMuted}>Thanks. Others will see it.</T>
+          <T size="sm" color={colors.textMuted}>Thanks!</T>
         </Appear>
         {reportChoices(spot.kind).map((c) => (
           <Chip key={c.level} label={c.label} selected={current === c.level} onPress={() => send(c.level)} />

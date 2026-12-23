@@ -70,17 +70,17 @@ typography:
     letterSpacing: "0px"
   label:
     fontFamily: "PublicSans_600SemiBold"
-    fontSize: "13px"
+    fontSize: "14px"
     lineHeight: 1.35
     letterSpacing: "0.1px"
   caption:
     fontFamily: "PublicSans_500Medium"
-    fontSize: "13px"
+    fontSize: "14px"
     lineHeight: 1.35
     letterSpacing: "0.1px"
   mono:
     fontFamily: "OverpassMono_600SemiBold"
-    fontSize: "13px"
+    fontSize: "14px"
     lineHeight: 1.35
     letterSpacing: "0.1px"
 rounded:
@@ -102,13 +102,13 @@ components:
     textColor: "{colors.on-action}"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
-    height: "56px"
+    height: "52px"
     padding: "0 16px"
   button-secondary:
     backgroundColor: "transparent"
     textColor: "{colors.text}"
     rounded: "{rounded.control}"
-    height: "56px"
+    height: "52px"
     padding: "0 16px"
   chip:
     backgroundColor: "{colors.surface}"
@@ -124,7 +124,7 @@ components:
   card:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.card}"
-    padding: "16px"
+    padding: "12px"
   search-slab:
     backgroundColor: "{colors.float}"
     textColor: "{colors.text}"
@@ -142,7 +142,7 @@ components:
 
 Thesi answers one question, can I park here and until when, by looking like the road itself: plain ground, kerb-grey edges, and four colours of road-marking paint. Dark is the street at night, in navy; light is concrete in daylight with the same paint. Soft everywhere, but shape = kind: sign plates 6, chips and small buttons 10, anything 44 dp or taller (buttons, inputs, rows, the segmented bar) 12, cards 20, the spot sheet 28; only the search bar, FABs, avatar and map pins/status pills are pills. Rules are 2 dp painted lines, and there are no shadows or gradients. The type is Public Sans (civic, neutral), set no lighter than Medium 500, because thin text washes out in sunlight.
 
-Built for the street: one-handed, in sunlight, mid-glance. 56 dp primary buttons, 40 dp chips (44 dp hit target) and 48 dp inputs, an 84 px count, and layouts that must survive 1.3x font scale. The colour scheme is read once at launch.
+Built for the street: one-handed, in sunlight, mid-glance. 52 dp primary buttons, 40 dp chips (44 dp hit target) and 48 dp inputs, an 84 px count, and layouts that must survive 1.3x font scale. The colour scheme is read once at launch.
 
 **Key Characteristics:**
 - Paint is meaning: green = free, yellow = "freeing soon" and nothing else; the primary action is ink (white on navy, ink on concrete), white = full, red = can't park and nothing else.
@@ -176,7 +176,7 @@ Single source: `PAINT` and the `dark`/`light` objects in `src/theme.ts`. Values 
 
 **Family:** Public Sans, one family file per weight (Android ignores `fontWeight` on custom fonts): Medium 500 (regular), SemiBold 600, Bold 700, ExtraBold 800 (heavy). Medium is the lightest: thin text washes out in sunlight. **Overpass Mono 600** is for times and counts only. Public Sans stays: civic and neutral like road signage, very legible, and it gives four usable weights.
 
-Type scale (`type` in `src/theme.ts`, applied by `T type=...`): **display** 44 ExtraBold (hero time; the 84 count is the same role) / **title** 20 Bold / **body** 16 Medium / **label** 13 SemiBold (controls, chips, field names; `bold` on `T` resolves to this at 13 and 16, Bold from 20 up) / **caption** 13 Medium, muted. Bold and heavy are reserved for the hero and primary actions. Leading tightens and tracking goes negative as size grows. Digits are tabular.
+Type scale (`type` in `src/theme.ts`, applied by `T type=...`): **display** 44 ExtraBold (hero time; the 84 count is the same role) / **title** 20 Bold / **body** 16 Medium / **label** 14 SemiBold (controls, chips, field names; `bold` on `T` resolves to this at 14 and 16, Bold from 20 up) / **caption** 14 Medium, muted. Bold and heavy are reserved for the hero and primary actions. Leading tightens and tracking goes negative as size grows. Digits are tabular.
 
 ### Named Rules
 **The Count Is the Page.** On the spot sheet the free count is 84 px ExtraBold in tone ink, with "free" in 20 px beside it. Nothing else on the sheet competes.
@@ -189,7 +189,7 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (ground, s
 
 ## Components
 
-- **Shape = kind** (`radius` in `src/theme.ts`): **Primary** `Button`: 56 dp, radius 12, solid `action` fill, heavy label. **Secondary** `Button kind="secondary"`: same shape, 1 dp `border` outline, label weight. **Quiet** `Button kind="quiet"` or a text link (Report, Delete): text only, 44 dp target. **Filter/choice tile** `Chip`: 40 dp, radius 10, 1 dp outline; on = filled plus a check icon, so state never rests on fill alone. **Segmented** `Segmented`: connected bar, radius 12 around radius-9 segments, selected = filled. Only the search bar, FABs, avatar, map pins and status pills are pills. Pressed state via shared `pressedStyle`; disabled is 0.4 opacity.
+- **Shape = kind** (`radius` in `src/theme.ts`): **Primary** `Button`: 52 dp, radius 12, solid `action` fill, heavy label. **Secondary** `Button kind="secondary"`: same shape and 16 label size, 1 dp `border` outline, SemiBold. **Quiet** `Button kind="quiet"` or a text link (Report, Delete): text only, 16 SemiBold, 44 dp target. `small` buttons (40 dp) keep the 14 label size for secondary, quiet and destructive; Menu's Sign out is small quiet. **Filter/choice tile** `Chip`: 40 dp, radius 10, 1 dp outline; on = filled plus a check icon, so state never rests on fill alone. **Segmented** `Segmented`: connected bar, radius 12 around radius-9 segments, selected = filled. Only the search bar, FABs, avatar, map pins and status pills are pills. Pressed state via shared `pressedStyle`; disabled is 0.4 opacity.
 - **Space round buttons**: 16 dp above, left, right and below (plus the safe area), 8 dp between neighbours. 12 dp corners sit concentric with the 28 dp sheet.
 - **Chip** details: 40 dp tall. **Selected = `action` fill and edge with `on-action` text, plus a check.** Chips used as form choices next to a primary button (Report reasons, the permit toggle) use `outline`: selected = `text`-coloured edge and a check, so the primary button is the only filled control. A `floating` chip sits on the map: 40 dp `float` fill with a `float-edge` outline, 44 dp hit target via `hitSlop`.
 - **Card / list row**: surface fill, 2 dp `line` border or bottom rule, radius 20 on cards.

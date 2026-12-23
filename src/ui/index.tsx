@@ -78,7 +78,7 @@ type ButtonProps = {
   icon?: ReactNode; // drawn left of the label, e.g. a provider logo
   onPress: () => void;
   kind?: 'primary' | 'secondary' | 'quiet' | 'destructive'; // primary = filled; secondary = outlined; quiet = text only, for the third action beside them; destructive = quiet in red, for delete
-  small?: boolean; // 44 dp, for secondary actions inside a card; full-size 56 dp is for the screen's main action
+  small?: boolean; // 44 dp, for secondary actions inside a card; full-size 52 dp is for the screen's main action
   loading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -111,7 +111,7 @@ export function Button({ label, icon, onPress, kind = 'primary', small, loading,
         ? <ActivityIndicator color={ink} />
         : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1), flexShrink: 1, paddingRight: icon ? space(0.5) : 0 }}>
             {icon}
-            <T heavy={primary} type={primary ? undefined : 'label'} color={ink} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</T>
+            <T heavy={primary} bold={!primary} type={small && !primary ? 'label' : undefined} color={ink} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</T>
           </View>}
     </Pressable>
   );
@@ -259,13 +259,17 @@ export const ICONS = {
   info: sym('info.circle', 'info'),
   lock: sym('lock', 'lock'),
   directions: sym('arrow.triangle.turn.up.right.diamond', 'directions'),
+  copy: sym('doc.on.doc', 'content_copy'),
+  error: sym('exclamationmark.circle', 'error'),
+  boxOn: sym('checkmark.square.fill', 'check_box'),
+  boxOff: sym('square', 'check_box_outline_blank'),
 };
 
-/** 44 pt square tap target with a platform icon. */
-export function IconButton({ icon, label, onPress, color = colors.text, disabled, style }: { icon: keyof typeof ICONS; label: string; onPress: () => void; color?: string; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
+/** 48 pt square tap target with a platform icon; `bordered` for stepper − and +. */
+export function IconButton({ icon, label, onPress, color = colors.text, disabled, bordered, style }: { icon: keyof typeof ICONS; label: string; onPress: () => void; color?: string; disabled?: boolean; bordered?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={8}
-      style={({ pressed }) => [s.icon, pressedStyle(pressed), style]}>
+      style={({ pressed }) => [s.icon, bordered && s.iconBordered, pressedStyle(pressed), style]}>
       <SymbolView name={ICONS[icon]} size={24} tintColor={color} />
     </Pressable>
   );
@@ -332,12 +336,12 @@ export function SpotRow({ spot, now, at, bay, onPress }: { spot: SpotCard; now: 
 }
 
 /** Top bar: back/close on the left, optional title, optional right slot. Pads for the status bar. */
-export function Header({ onBack, close, title, right }: { onBack: () => void; close?: boolean; title?: string; right?: ReactNode }) {
+export function Header({ onBack, close, title, right }: { onBack: () => void; close?: boolean; title?: ReactNode; right?: ReactNode }) {
   const top = useSafeAreaInsets().top;
   return (
-    <View style={[s.header, { paddingTop: top + space(1) }]}>
+    <View style={[s.header, { paddingTop: top }]}>
       <IconButton icon={close ? 'close' : 'back'} label={close ? 'Close' : 'Back'} onPress={onBack} />
-      {title ? <T size="lg" bold style={{ flex: 1 }} numberOfLines={1}>{title}</T> : <View style={{ flex: 1 }} />}
+      {typeof title === 'string' ? <T size="lg" bold style={{ flex: 1 }} numberOfLines={1}>{title}</T> : <View style={{ flex: 1 }}>{title}</View>}
       {right}
     </View>
   );
@@ -384,7 +388,7 @@ export function Segmented<V extends string | number | null>({ options, value, on
         return (
           <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }}
             onPress={() => { haptic.select(); onChange(o.value); }} style={({ pressed }) => [s.seg, equal && s.segEqual, on && { backgroundColor: colors.action }, pressedStyle(pressed)]}>
-            <T type="label" numberOfLines={1} color={on ? colors.onAction : colors.text} style={{ textAlign: 'center' }}>{o.label}</T>
+            <T type="label" numberOfLines={equal ? 2 : 1} color={on ? colors.onAction : colors.text} style={{ textAlign: 'center' }}>{o.label}</T>
           </Pressable>
         );
       })}
@@ -421,14 +425,18 @@ export function Select<V extends string | number | null>({ label, value, options
 }
 
 /** How the meter is paid: '' = coins or card at the meter, else an app name. */
-export function PayAppSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function payOptions() {
   const glyph = (...k: ('coins' | 'card')[]) => <View style={s.payGlyphs}>{k.map((i) => <SymbolView key={i} name={ICONS[i]} size={22} tintColor={colors.text} />)}</View>;
-  return <Select label="Pay with" value={value} onChange={onChange} options={[
+  return [
     { value: '', label: 'Coins or card', icon: glyph('coins', 'card') },
     { value: 'Coins', label: 'Coins only', icon: glyph('coins') },
     { value: 'Card', label: 'Card only', icon: glyph('card') },
     ...PAY_APPS.map((a) => ({ value: a as string, label: a, icon: <Image source={PAY[a].icon} style={s.payIcon} accessible={false} /> })),
-  ]} />;
+  ];
+}
+
+export function PayAppSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return <Select label="Pay with" value={value} onChange={onChange} options={payOptions()} />;
 }
 
 /** Loading spinner, error with retry, or empty message. Render children only when none apply. */
@@ -462,7 +470,7 @@ export function Blank({ title, line, children }: { title: string; line: string; 
   return (
     <View style={s.state}>
       <KerbSign />
-      <View style={{ gap: space(1) }}>
+      <View style={{ gap: space(0.5) }}>
         <T size="lg" bold style={{ textAlign: 'center' }}>{title}</T>
         <T color={colors.textMuted} style={{ textAlign: 'center' }}>{line}</T>
       </View>
@@ -487,30 +495,31 @@ export function StateView({ loading, error, onRetry, empty, children }: { loadin
 
 const s = themed(() => StyleSheet.create({
   payIcon: { width: 28, height: 28, borderRadius: radius.thumb },
-  icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  iconBordered: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.control },
   pressed: { transform: [{ scale: 0.97 }], opacity: 0.85 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1) },
-  card: { marginHorizontal: space(2), padding: space(2), borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: rule, borderColor: colors.line, gap: space(1) },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.5), backgroundColor: colors.surface, borderBottomWidth: rule, borderBottomColor: colors.line },
-  chip: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', gap: space(0.75), alignItems: 'center', justifyContent: 'center' },
+  card: { marginHorizontal: space(2), padding: space(1.5), borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: rule, borderColor: colors.line, gap: space(1) },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1), backgroundColor: colors.surface, borderBottomWidth: rule, borderBottomColor: colors.line },
+  chip: { minHeight: 40, paddingHorizontal: space(1), borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', gap: space(0.75), alignItems: 'center', justifyContent: 'center' },
   chipMark: { paddingLeft: space(1) }, // the leading glyph has its own side bearing: less padding keeps the label centred
   segs: { flexDirection: 'row', backgroundColor: colors.sunken, borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 3, gap: 2 },
-  seg: { flexGrow: 1, paddingHorizontal: space(1), minHeight: 44, borderRadius: radius.control - 3, alignItems: 'center', justifyContent: 'center' },
+  seg: { flexGrow: 1, paddingHorizontal: space(1), minHeight: 48, borderRadius: radius.control - 3, alignItems: 'center', justifyContent: 'center' },
   segsEqual: { flex: 1 },
-  segEqual: { flexBasis: 0, paddingHorizontal: 2 }, // narrow padding: "System" must fit at 360 dp and 1.3x font
+  segEqual: { flexBasis: 0, paddingHorizontal: 0 }, // narrow padding: "System" must fit at 360 dp and 1.3x font
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge, borderRadius: radius.chip },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   payGlyphs: { flexDirection: 'row', gap: space(0.5), minWidth: 28 },
   option: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), borderRadius: radius.control },
   art: { alignSelf: 'stretch', alignItems: 'center' },
-  sign: { width: 80, height: 96, borderRadius: radius.thumb, borderWidth: 4, borderColor: SIGN.permit, backgroundColor: PAINT.white, alignItems: 'center', justifyContent: 'center' },
+  sign: { width: 64, height: 72, borderRadius: radius.thumb, borderWidth: 4, borderColor: SIGN.permit, backgroundColor: PAINT.white, alignItems: 'center', justifyContent: 'center' },
   signBig: { width: 128, height: 152, borderRadius: radius.control, borderWidth: 6 },
-  signP: { fontSize: 56, lineHeight: 68 },
+  signP: { fontSize: 44, lineHeight: 52 },
   signBigP: { fontSize: 96, lineHeight: 112 },
-  pole: { width: space(1), height: space(3), backgroundColor: colors.border },
+  pole: { width: space(1), height: space(2), backgroundColor: colors.border },
   kerbPaint: { alignSelf: 'stretch', height: space(1), backgroundColor: PAINT.green, transformOrigin: 'left' },
-  state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), padding: space(3) },
-  button: { minHeight: 56, paddingHorizontal: space(2), borderRadius: radius.control, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  state: { flex: 1, alignItems: 'center', gap: space(1.5), padding: space(3) }, // from the top; spare room collects below
+  button: { minHeight: 52, paddingHorizontal: space(2), borderRadius: radius.control, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   small: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip },
   primary: { backgroundColor: colors.action },
   secondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
@@ -518,7 +527,7 @@ const s = themed(() => StyleSheet.create({
   plate: { width: 40, height: 48, borderWidth: 2, borderRadius: radius.plate, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 28, height: 28, borderRadius: radius.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   slash: { position: 'absolute', width: 3, height: 32, transform: [{ rotate: '45deg' }] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingVertical: space(1), paddingHorizontal: space(1), borderRadius: radius.control, minHeight: 56, marginHorizontal: -space(1) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingVertical: space(0.5), paddingHorizontal: space(1), borderRadius: radius.control, minHeight: 48, marginHorizontal: -space(1) },
   bays: { flexDirection: 'row', gap: 3 },
   bay: { flex: 1, minHeight: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radius.plate, borderWidth: rule, borderColor: colors.sunken, backgroundColor: colors.sunken },
   bayDone: { borderColor: colors.action, backgroundColor: colors.action },

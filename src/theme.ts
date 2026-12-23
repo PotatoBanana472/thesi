@@ -163,7 +163,7 @@ export function recolour(next: 'dark' | 'light') {
 /** Every screen calls this, so it re-renders in the new colours. */
 export const useScheme = () => useSyncExternalStore(subscribe, () => scheme);
 
-export const font = { sm: 13, md: 16, lg: 20, xl: 28, xxl: 44, count: 84 } as const;
+export const font = { sm: 14, md: 16, lg: 20, xl: 28, xxl: 44, count: 84 } as const;
 // Leading tightens and tracking goes negative as type grows; small text gets a little air. Checked on Android for clipped ascenders.
 export const leading = { sm: 1.35, md: 1.3, lg: 1.2, xl: 1.15, xxl: 1.1, count: 1.0 } as const;
 export const tracking = { sm: 0.1, md: 0, lg: -0.2, xl: -0.4, xxl: -0.8, count: -2.5 } as const;

@@ -352,7 +352,8 @@ export default function MapScreen() {
                 </View>}
               ListFooterComponent={need !== null && tooShort > 0
                 ? <T size="sm" color={colors.textMuted} style={{ padding: space(2) }}>{`${tooShort} ${tooShort === 1 ? 'spot' : 'spots'} hidden: stay under ${need / 60} h`}</T> : undefined}
-              contentContainerStyle={{ paddingTop: space(1), paddingBottom: insets.bottom + space(11) }} // clears the 72 dp Post row with room to spare
+              style={{ marginBottom: insets.bottom + space(10) }} // ends above the floating 56 dp Post row, so it never covers a spot
+              contentContainerStyle={{ paddingVertical: space(1) }}
               renderItem={({ item }) => (
                 <SpotRow spot={item} now={now} at={f.arrive ?? undefined} bay={f.bay} onPress={() => router.push({ pathname: '/spot/[id]', params: { id: String(item.id) } })} />
               )}
@@ -608,10 +609,10 @@ const s = themed(() => StyleSheet.create({
   },
   input: { flex: 1, fontSize: font.md, fontFamily: family.regular, color: colors.text, paddingVertical: space(1.5) },
   needs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1), alignItems: 'center' },
-  time: { flex: 1, textAlign: 'center', fontFamily: family.bold, borderBottomWidth: 1, borderColor: colors.border },
+  time: { flex: 1, minWidth: 64, textAlign: 'center', fontFamily: family.bold, borderBottomWidth: 1, borderColor: colors.border },
   sect: { marginTop: space(0.5) },
   half: { flexBasis: '45%', flexGrow: 1, alignItems: 'center' },
-  panelFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space(1) },
+  panelFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: space(1) },
   fading: { gap: space(1), alignItems: 'flex-start' },
   panel: {
     alignSelf: 'stretch', gap: space(1), backgroundColor: colors.float, padding: space(2), borderRadius: radius.card,
@@ -620,7 +621,7 @@ const s = themed(() => StyleSheet.create({
   suggestRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), minHeight: 48, paddingHorizontal: space(0.5) },
   clear: { width: 44, height: 44, backgroundColor: colors.float, borderRadius: radius.pill },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
-  keyRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(2), rowGap: space(1), paddingHorizontal: space(2) },
+  keyRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(2), rowGap: space(0.25), paddingHorizontal: space(2) },
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: space(0.75) },
   keyDot: { width: 16, height: 8, borderRadius: radius.pill },
   // Same shape as the map pin: pill, kerb-colour outline, thicker painted edge at the bottom.

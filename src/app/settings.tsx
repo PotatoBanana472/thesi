@@ -9,7 +9,7 @@ import { colors, radius, space, readPref, useScheme } from '../theme.ts';
 import { isClock24, setClock24 } from '../rules.ts';
 
 import { SymbolView } from 'expo-symbols';
-import { Button, Card, ErrorText, Disclaimer, Footer, Header, ICONS, MilestoneBays, OPEN_DATA_CREDIT, Segmented, T } from '../ui/index.tsx';
+import { Button, Card, ErrorText, Disclaimer, Footer, Header, ICONS, MilestoneBays, Segmented, T } from '../ui/index.tsx';
 
 // Public app address (not personal).
 const FEEDBACK_EMAIL = 'thesi.parking.app@gmail.com';
@@ -21,7 +21,6 @@ function Row({ icon, label, onPress }: { icon: keyof typeof ICONS; label: string
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.pressed }]}>
       <SymbolView name={ICONS[icon]} size={22} tintColor={colors.accentInk} />
       <T style={{ flex: 1 }}>{label}</T>
-      <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
     </Pressable>
   );
 }
@@ -68,8 +67,8 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Header onBack={() => router.back()} title="Menu" />
-      <ScrollView contentContainerStyle={{ gap: space(2), paddingBottom: space(1) }}>
-        <Card style={{ gap: 0 }}>
+      <ScrollView contentContainerStyle={{ gap: space(1.5), paddingBottom: space(1) }}>
+        <Card style={s.grid}>
           <Row icon="car" label="Where I parked" onPress={() => router.push('/parked')} />
           <Row icon="bookmark" label="Saved spots" onPress={() => router.push('/saved')} />
           <Row icon="street" label="Your spots" onPress={() => router.push('/your-spots')} />
@@ -88,9 +87,17 @@ export default function SettingsScreen() {
             <Segmented equal options={CLOCK} value={clock24 ? '24' : '12'} onChange={(v) => chooseClock(v === '24')} />
           </View>
         </Card>
+        {session && stats && (
+          <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
+            <T bold>{stats.reports === 0 ? 'No reports yet. Say how full a street is, or post a spot.' : progressLine(stats.reports)}</T>
+            <MilestoneBays reports={stats.reports} />
+            {stats.reports === 0
+              ? <Button small kind="secondary" label="Post a spot" onPress={() => router.push('/post')} />
+              : <T size="sm" color={colors.textMuted}>{confirmedLine(stats.confirmed)}</T>}
+          </View>
+        )}
         <View style={{ paddingHorizontal: space(2), gap: space(1) }}>
           <Disclaimer text="Spots come from council open data and other drivers. They may be wrong or out of date. Always check the sign." />
-          <Disclaimer text={OPEN_DATA_CREDIT} />
         </View>
         {session && (
           <Button kind="destructive" label="Delete account" disabled={busy} onPress={confirmDelete} style={s.danger} />
@@ -99,18 +106,11 @@ export default function SettingsScreen() {
       <Footer>
         {session ? (
           <>
-            {stats && (
-              <View style={{ gap: space(1) }}>
-                <T bold>{stats.reports === 0 ? 'No reports yet. Say how full a street is, or post a spot.' : progressLine(stats.reports)}</T>
-                <MilestoneBays reports={stats.reports} />
-                {stats.reports === 0
-                  ? <Button small kind="secondary" label="Post a spot" onPress={() => router.push('/post')} />
-                  : <T size="sm" color={colors.textMuted}>{confirmedLine(stats.confirmed)}</T>}
-              </View>
-            )}
-            <T size="sm" color={colors.textMuted}>{`Signed in${session.user.email ? ` as ${session.user.email}` : ''}`}</T>
             {error && <ErrorText>{error}</ErrorText>}
-            <Button kind="secondary" label="Sign out" loading={busy} onPress={() => run(signOut)} />
+            <View style={s.account}>
+              <T size="sm" color={colors.textMuted} style={{ flex: 1 }}>{`Signed in${session.user.email ? ` as ${session.user.email}` : ''}`}</T>
+              <Button small kind="quiet" label="Sign out" loading={busy} onPress={() => run(signOut)} />
+            </View>
           </>
         ) : (
           <>
@@ -125,9 +125,11 @@ export default function SettingsScreen() {
 }
 
 const s = StyleSheet.create({
-  // Inset tint with soft corners: a full-bleed square looked like a glitch.
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space(1.5), marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
+  // Two columns. Inset tint with soft corners: a full-bleed square looked like a glitch.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, paddingVertical: space(0.5), paddingHorizontal: 0, marginHorizontal: space(2) },
+  row: { width: '50%', minHeight: 48, paddingVertical: space(0.5), flexDirection: 'row', alignItems: 'center', gap: space(0.75), paddingHorizontal: space(0.5), borderRadius: radius.control },
+  account: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   pref: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   prefLabel: { width: space(8) }, // fixed, so both controls start and end on the same edges
-  danger: { marginTop: space(3) }, // far from Sign out, away from the thumb's rest zone
+  danger: { marginTop: space(1) }, // far from Sign out, away from the thumb's rest zone
 });
