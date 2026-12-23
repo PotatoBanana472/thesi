@@ -1,6 +1,6 @@
 // Shared UI primitives. Sizes, colours and spacing come only from src/theme.ts.
-import { useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import { Image } from 'expo-image';
@@ -396,30 +396,46 @@ export function Segmented<V extends string | number | null>({ options, value, on
   );
 }
 
-/** One-of-many picker that stays one row until tapped: label, current value, then the options inline. Replaces a wall of chips. */
+/** One-of-many picker that stays one row until tapped; the options open as a small menu under the value, at the right. Replaces a wall of chips. */
 export function Select<V extends string | number | null>({ label, value, options, onChange }: {
   label: string; value: V; options: { value: V; label: string; icon?: ReactNode }[]; onChange: (v: V) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const menu = usePresence(open, 160, 100);
+  const row = useRef<ComponentRef<typeof View>>(null);
+  const [at, setAt] = useState({ top: 0, bottom: 0, right: 0 });
+  const win = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const picked = options.find((o) => o.value === value);
   const current = picked?.label ?? '';
+  const below = win.height - insets.bottom - at.bottom - space(1);
+  const above = at.top - insets.top - space(1);
+  const up = options.length * 48 + space(1) > below && above > below;
+  const close = () => setOpen(false);
   return (
     <View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((o) => !o)} style={({ pressed }) => [s.select, pressed && { backgroundColor: colors.pressed }]}>
+      <Pressable ref={row} accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityState={{ expanded: open }}
+        onPress={() => row.current?.measureInWindow((x, y, w, h) => { setAt({ top: y, bottom: y + h, right: x + w }); setOpen(true); })} style={({ pressed }) => [s.select, pressed && { backgroundColor: colors.pressed }]}>
         <T bold style={{ flex: 1 }}>{label}</T>
         {picked?.icon}
         <T color={colors.accentInk} bold>{current}</T>
         <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }} />
       </Pressable>
-      <Appear show={open} y={-4} inMs={180} outMs={120}>{options.map((o) => (
-        <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityState={{ checked: o.value === value }}
-          onPress={() => { haptic.select(); onChange(o.value); setOpen(false); }}
-          style={({ pressed }) => [s.option, pressed ? { backgroundColor: colors.pressed } : o.value === value && { backgroundColor: colors.sunken }]}>
-          {o.icon}
-          <T bold={o.value === value}>{o.label}</T>
-        </Pressable>
-      ))}</Appear>
+      <Modal visible={menu.mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
+        <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Close" onPress={close} />
+        <Appear show={open} presence={menu} scale={0.95} style={[shared.edge, s.menu, { right: win.width - at.right + space(1), maxHeight: up ? above : below, transformOrigin: up ? 'bottom right' : 'top right' },
+          up ? { bottom: win.height - at.top + 4 } : { top: at.bottom + 4 }]}>
+          <ScrollView bounces={false}>{options.map((o) => (
+            <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityState={{ checked: o.value === value }}
+              onPress={() => { haptic.select(); onChange(o.value); close(); }}
+              style={({ pressed }) => [s.option, pressed && { backgroundColor: colors.pressed }]}>
+              {o.icon}
+              <T bold={o.value === value} style={{ flexGrow: 1, flexShrink: 1 }}>{o.label}</T>
+              {o.value === value && <SymbolView name={ICONS.check} size={20} tintColor={colors.accentInk} />}
+            </Pressable>
+          ))}</ScrollView>
+        </Appear>
+      </Modal>
     </View>
   );
 }
@@ -510,7 +526,8 @@ const s = themed(() => StyleSheet.create({
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge, borderRadius: radius.chip },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
   payGlyphs: { flexDirection: 'row', gap: space(0.5), minWidth: 28 },
-  option: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), borderRadius: radius.control },
+  menu: { position: 'absolute', minWidth: 180, paddingVertical: 4, backgroundColor: colors.surface, overflow: 'hidden' },
+  option: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2) },
   art: { alignSelf: 'stretch', alignItems: 'center' },
   sign: { width: 64, height: 72, borderRadius: radius.thumb, borderWidth: 4, borderColor: SIGN.permit, backgroundColor: PAINT.white, alignItems: 'center', justifyContent: 'center' },
   signBig: { width: 128, height: 152, borderRadius: radius.control, borderWidth: 6 },

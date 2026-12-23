@@ -2,10 +2,10 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { RULE_TYPES, RuleSchema, stayLabel, typedTime, type Rule, type RuleType } from '../rules.ts';
+import { isClock24, RULE_TYPES, RuleSchema, stayLabel, time12, typedTime, type Rule, type RuleType } from '../rules.ts';
 import { haptic } from '../haptics.ts';
 import { colors, radius, space } from '../theme.ts';
-import { Button, ErrorText, Footer, Header, IconButton, ICONS, Input, pressedStyle, Segmented, Select, T } from '../ui/index.tsx';
+import { Appear, Button, ErrorText, Footer, Header, IconButton, ICONS, Input, pressedStyle, Segmented, Select, T } from '../ui/index.tsx';
 
 const TYPE: Record<RuleType, string> = {
   timed: 'Time limit', metered: 'Meter', permit: 'Permit', loading: 'Loading zone', disabled: 'Disabled',
@@ -102,7 +102,12 @@ function Check({ label, value, onChange }: { label: string; value: boolean; onCh
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: value }}
       onPress={() => { haptic.select(); onChange(!value); }} style={({ pressed }) => [s.check, pressedStyle(pressed)]}>
-      <SymbolView name={value ? ICONS.boxOn : ICONS.boxOff} size={24} tintColor={value ? colors.action : colors.textMuted} />
+      <View style={{ width: 24, height: 24 }}>
+        <SymbolView name={ICONS.boxOff} size={24} tintColor={colors.textMuted} />
+        <Appear show={value} scale={0.6} inMs={160} outMs={100} style={StyleSheet.absoluteFill}>
+          <SymbolView name={ICONS.boxOn} size={24} tintColor={colors.action} />
+        </Appear>
+      </View>
       <T bold style={{ flexShrink: 1 }}>{label}</T>
     </Pressable>
   );
@@ -128,8 +133,36 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
   return (
     <View style={{ flex: 1, gap: space(0.5) }}>
       <T size="sm" color={colors.textMuted}>{label}</T>
-      <Input value={value.slice(0, 5)} onChangeText={(v) => onChange(typedTime(v))} placeholder="HH:MM" maxLength={5}
-        keyboardType="number-pad" accessibilityLabel={`${label} time`} style={{ width: '100%', fontVariant: ['tabular-nums'] }} />
+      {isClock24()
+        ? <Input value={value.slice(0, 5)} onChangeText={(v) => onChange(typedTime(v))} placeholder="HH:MM" maxLength={5}
+            keyboardType="number-pad" accessibilityLabel={`${label} time`} style={{ width: '100%', fontVariant: ['tabular-nums'] }} />
+        : <Time12 label={label} value={value} onChange={onChange} />}
+    </View>
+  );
+}
+
+const isPm = (t: string) => Number(t.slice(0, 2)) % 24 >= 12; // a sign end of 24:00 is 12:00 am
+const flip = (t: string) => `${String((Number(t.slice(0, 2)) + 12) % 24).padStart(2, '0')}${t.slice(2, 5)}`;
+
+/** Digits plus an am/pm button. Saves on every keystroke, so Done never reads a stale time. */
+function Time12({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const [edit, setEdit] = useState<{ typed: string; pm: boolean; before: string } | null>(null); // null = not typing
+  const saved = edit?.before ?? value;
+  const pm = edit?.pm ?? isPm(value);
+  const shown = `${Number(saved.slice(0, 2)) % 12 || 12}:${saved.slice(3, 5)}`;
+  const save = (e: NonNullable<typeof edit>) => { setEdit(e); onChange(e.typed ? time12(e.typed, e.pm) : e.before); };
+  return (
+    <View style={s.time}>
+      <Input value={edit ? edit.typed : shown} placeholder={shown} maxLength={5} keyboardType="number-pad" accessibilityLabel={`${label} time`}
+        onFocus={() => setEdit({ typed: '', pm, before: value })}
+        onChangeText={(v) => edit && save({ ...edit, typed: v.replace(/\D/g, '').slice(0, 4) })}
+        onBlur={() => { if (!value) onChange(saved); setEdit(null); }}
+        style={s.timeText} />
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${pm ? 'pm' : 'am'}`} accessibilityHint={`Switches to ${pm ? 'am' : 'pm'}`} hitSlop={{ top: 2, bottom: 2 }}
+        onPress={() => { haptic.select(); if (edit) save({ ...edit, pm: !pm, before: flip(saved) }); else onChange(flip(value)); }}
+        style={({ pressed }) => [s.ampm, pressed && { backgroundColor: colors.pressed }]}>
+        <T bold color={colors.accentInk}>{pm ? 'pm' : 'am'}</T>
+      </Pressable>
     </View>
   );
 }
@@ -138,6 +171,9 @@ const s = StyleSheet.create({
   form: { gap: space(1.5), paddingHorizontal: space(2), paddingTop: space(0.5), paddingBottom: space(1) },
   row: { flexDirection: 'row', gap: space(1) },
   day: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: radius.chip, alignItems: 'center', justifyContent: 'center' },
+  time: { flexDirection: 'row', height: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, backgroundColor: colors.surface, overflow: 'hidden' },
+  timeText: { flex: 1, minWidth: 0, minHeight: 0, borderWidth: 0, backgroundColor: 'transparent', fontVariant: ['tabular-nums'] },
+  ampm: { width: 52, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderLeftColor: colors.border },
   check: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(1), minHeight: 48 },
 });

@@ -438,6 +438,16 @@ export function typedTime(v: string): string {
   return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d
 }
 
+/** 12-hour field: digits plus am/pm -> "HH:MM", '' if not a time. "730" is 7:30, "7" is 7:00. 0 is always am, 13-23 always pm. */
+export function time12(v: string, pm: boolean): string {
+  const d = v.replace(/\D/g, '')
+  const h = Number(d.length > 2 ? d.slice(0, -2) : d)
+  const m = d.length > 2 ? Number(d.slice(-2)) : 0
+  if (!d || d.length > 4 || h > 23 || m > 59) return ''
+  const h24 = h === 0 || h > 12 ? h : (h % 12) + (pm ? 12 : 0)
+  return `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
 /** "HH:MM" (from typedTime) -> its next time after now on the device clock: "09:00" at 23:00 is tomorrow 09:00. Null if not a full time. */
 export function nextAt(hhmm: string, now: Date): Date | null {
   const m = /^(\d{2}):(\d{2})$/.exec(hhmm)

@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, typedTime, nextAt, nextTow, stayNotes, stepArrival, stepsFor, timelineAdds, verdictRule, verdictText, type Rule, type Step } from './rules.ts'
+import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, time12, typedTime, nextAt, nextTow, stayNotes, stepArrival, stepsFor, timelineAdds, verdictRule, verdictText, type Rule, type Step } from './rules.ts'
 
 setClock24(true) // most labels below are pinned to 24-hour; '12-hour clock' covers the default
 
@@ -39,6 +39,14 @@ test('sortRules: by first day, then start time', () => {
     ({ type: 'timed', days, start_time, end_time: '23:00', max_stay_min: 60, public_holidays_excepted: false })
   const got = sortRules([r([6, 7], '08:00'), r([1, 2], '18:30'), r([1, 2], '07:00')])
   assert.deepEqual(got.map((x) => `${x.days[0]} ${x.start_time}`), ['1 07:00', '1 18:30', '6 08:00'])
+})
+
+test('time12: digits plus am/pm to 24-hour', () => {
+  const cases: [string, boolean, string][] = [
+    ['730', false, '07:30'], ['7', true, '19:00'], ['1130', true, '23:30'], ['12', false, '00:00'], ['1200', true, '12:00'],
+    ['130', true, '13:30'], ['1830', false, '18:30'], ['0', true, '00:00'], ['760', false, ''], ['', true, ''],
+  ]
+  for (const [typed, pm, want] of cases) assert.equal(time12(typed, pm), want, `${typed} ${pm ? 'pm' : 'am'}`)
 })
 
 test('typedTime: inserts the colon, drops junk', () => {
