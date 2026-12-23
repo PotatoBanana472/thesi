@@ -405,7 +405,10 @@ export function Select<V extends string | number | null>({ label, value, options
   label: string; value: V; options: { value: V; label: string; icon?: ReactNode }[]; onChange: (v: V) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const menu = usePresence(open, 160, 100);
+  const reduce = useReducedMotion();
+  const menu = usePresence(open, 180, 120);
+  const [press] = useState(() => new Animated.Value(1));
+  const dim = (toValue: number, duration: number) => Animated.timing(press, { toValue, duration, easing: EASE_OUT, useNativeDriver: true }).start();
   const row = useRef<ComponentRef<typeof View>>(null);
   const [at, setAt] = useState({ top: 0, bottom: 0, right: 0 });
   const win = useWindowDimensions();
@@ -419,15 +422,23 @@ export function Select<V extends string | number | null>({ label, value, options
   return (
     <View>
       <Pressable ref={row} accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityState={{ expanded: open }}
-        onPress={() => row.current?.measureInWindow((x, y, w, h) => { setAt({ top: y, bottom: y + h, right: x + w }); setOpen(true); })} style={({ pressed }) => [s.select, pressedStyle(pressed)]}>
+        onPress={() => row.current?.measureInWindow((x, y, w, h) => { setAt({ top: y, bottom: y + h, right: x + w }); setOpen(true); })}
+        onPressIn={() => dim(0.6, 80)} onPressOut={() => dim(1, 200)} style={s.select}>
         <T bold style={{ flex: 1 }}>{label}</T>
-        {picked?.icon}
-        <T color={colors.text}>{current}</T>
-        <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }} />
+        {/* only the value answers the press; the label stays still */}
+        <Animated.View style={[s.selectValue, { opacity: press }]}>
+          <Swap on={value} style={s.selectValue}>
+            {picked?.icon}
+            <T color={colors.text}>{current}</T>
+          </Swap>
+          <Animated.View style={{ transform: [{ rotate: reduce ? (open ? '-90deg' : '90deg') : menu.v.interpolate({ inputRange: [0, 1], outputRange: ['90deg', '-90deg'] }) }] }}>
+            <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
+          </Animated.View>
+        </Animated.View>
       </Pressable>
       <Modal visible={menu.mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Close" onPress={close} />
-        <Appear show={open} presence={menu} scale={0.95} style={[shared.edge, s.menu, { right: win.width - at.right + space(1), maxHeight: up ? above : below, transformOrigin: up ? 'bottom right' : 'top right' },
+        <Appear show={open} presence={menu} y={up ? 4 : -4} style={[shared.edge, s.menu, { right: win.width - at.right + space(1), maxHeight: up ? above : below },
           up ? { bottom: win.height - at.top + 4 } : { top: at.bottom + 4 }]}>
           <ScrollView bounces={false}>{options.map((o) => (
             <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityState={{ checked: o.value === value }}
@@ -529,6 +540,7 @@ const s = themed(() => StyleSheet.create({
   segEqual: { paddingHorizontal: 0 }, // narrow padding: "System" must fit at 360 dp and 1.3x font
   floating: { minHeight: 40, paddingHorizontal: space(1.5), backgroundColor: colors.float, borderColor: colors.floatEdge, borderRadius: radius.chip },
   select: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 48, marginHorizontal: -space(1), paddingHorizontal: space(1), borderRadius: radius.control },
+  selectValue: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   payGlyphs: { flexDirection: 'row', gap: space(0.5), minWidth: 28 },
   menu: { position: 'absolute', minWidth: 180, paddingVertical: 4, backgroundColor: colors.surface, overflow: 'hidden' },
   option: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2) },
