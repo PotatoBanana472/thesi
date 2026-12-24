@@ -1,6 +1,6 @@
 // Spot detail: how free it is, capacity and car-park reports, the sign's rules, price and votes scroll; the verdict and Log my park stay in a bottom card.
 import { useState, type ReactNode } from 'react';
-import { Alert, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Modal, Pressable, Share, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { Image } from 'expo-image'; // downsamples the 1280 px sign photo to the 48x56 thumb
 import { router, useLocalSearchParams } from 'expo-router';
@@ -9,6 +9,7 @@ import { errorText, openDirections, openPayApp, useCheckInFlow, useRequireAuth, 
 import { FreeCount, StayPicker, staysFor, VerdictRow } from '../../features/SpotSheet.tsx';
 import { freeState, reportChoices } from '../../free.ts';
 import { useLocation } from '../../hooks/useLocation.ts';
+import { useSwapFade } from '../../hooks/motion.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useDeleteSpot, useSpot, useStaleDataDate, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
@@ -43,6 +44,8 @@ export default function SpotScreen() {
     ? <IconButton icon="share" label="Share" onPress={() => Share.share({ message: `${sp.label}: ${SHARE_BASE}${sp.id}` })} />
     : undefined;
 
+  const fade = useSwapFade(!sp, 0, 200); // the page under the header fades in if it had to load
+
   if (!sp) {
     return (
       <View style={{ flex: 1 }}>
@@ -70,7 +73,7 @@ export default function SpotScreen() {
       {/* The name shares the back and share row. */}
       <Header onBack={back} title={<SpotName label={sp.label} big />}
         right={<>{sp.kind === 'car_park' && <T size="sm" color={colors.textMuted}>Car park</T>}{share}</>} />
-      <ScrollView contentContainerStyle={{ gap: space(1.5), paddingTop: space(1), paddingBottom: space(1.5) }}>
+      <Animated.ScrollView style={{ opacity: fade }} contentContainerStyle={{ gap: space(1.5), paddingTop: space(1), paddingBottom: space(1.5) }}>
         <View style={{ paddingHorizontal: space(2), gap: space(1) }}><FreeCount f={f} verdict={v} now={now} compact /><VerdictRow spot={sp} verdict={v} now={now} /></View>
 
         <RulesCard spot={sp} v={v} now={now} photo={photo} onPhoto={() => setPhotoOpen(true)} vote={vote} onVote={(k) => { if (requireAuth('fix')) castVote.mutate(k); }}>
@@ -80,14 +83,14 @@ export default function SpotScreen() {
           )}
         </RulesCard>
         <Row>
-          <Card>
+          <Card style={{ overflow: 'hidden' }}>{/* clips CapacityCard's leaving buttons to the shrunk card */}
             {(v.canPark || sp.kind === 'car_park') && <FullnessCard spot={sp} />}
             <CapacityCard spot={sp} />
           </Card>
         </Row>
-      </ScrollView>
+      </Animated.ScrollView>
 
-      <View style={[shared.sheet, { paddingBottom: insets.bottom + space(2) }]}>
+      <Animated.View style={[shared.sheet, { paddingBottom: insets.bottom + space(2), opacity: fade }]}>
         {checkIn.error && <ErrorText>{checkIn.error}</ErrorText>}
         {asking ? <StayPicker stays={stays} now={now} onPick={onCheckIn} onCancel={() => setAsking(false)} /> : (
           <View style={s.actions}>
@@ -99,7 +102,7 @@ export default function SpotScreen() {
           </View>
         )}
         {!here && <Disclaimer text={fineprint(sp, stale)} />}
-      </View>
+      </Animated.View>
 
       {photo && (
         <Modal visible={photoOpen} animationType="fade" onRequestClose={() => setPhotoOpen(false)}>

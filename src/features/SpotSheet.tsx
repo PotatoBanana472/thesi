@@ -1,8 +1,8 @@
 // Bottom sheet for the selected pin: roughly how many spaces are free, when more free up, the sign, and Log my park.
 // VerdictRow is shared with the spot screen.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
-import { useSwapFade } from '../hooks/motion.ts';
+import { EASE_OUT, useReducedMotion, useSwapFade } from '../hooks/motion.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { notificationStatus } from '../hooks/useNotifications.ts';
@@ -47,7 +47,22 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const bottom = useSafeAreaInsets().bottom;
   const stale = useStaleDataDate(now);
   const [asking, setAsking] = useState(false);
-  const swap = useSwapFade(spot.id, 0.6);  // a new pin swaps the text in place: ease it in, no hard cut
+  const swap = useSwapFade(spot.id, 0.6);  // a new pin swaps the text in place: ease it in, no hard cut (the surface stays opaque)
+  // A height change while open: the top edge glides from its old place instead of jumping. Not on first mount (the map slides it in).
+  const reduce = useReducedMotion();
+  const [grow] = useState(() => new Animated.Value(0));
+  const ref = useRef<ComponentRef<typeof Animated.View>>(null);
+  const height = useRef(0);
+  useLayoutEffect(() => { // before paint, so no frame at the new height first
+    const h = (ref.current as { offsetHeight?: number } | null)?.offsetHeight;
+    if (!h) return; // 0 while hidden behind the list
+    const by = h - height.current;
+    if (height.current && Math.abs(by) > 1 && !reduce) {
+      grow.setValue(by);
+      Animated.timing(grow, { toValue: 0, duration: 200, easing: EASE_OUT, useNativeDriver: true }).start();
+    }
+    height.current = h;
+  });
   const [sheetSpot, setSheetSpot] = useState(spot.id); // a new pin closes the stay picker
   if (spot.id !== sheetSpot) { setSheetSpot(spot.id); setAsking(false); }
   const f = freeState(spot, verdict.canPark, now);
@@ -78,50 +93,55 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   ].filter(Boolean).join(' · ');
 
   return (
-    <Animated.View style={[shared.sheet, { opacity: swap, paddingTop: space(1.5), gap: space(1), paddingBottom: bottom + space(2), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
-      {/* One answer first: a small label, then the time or the word at display size. The rules follow as a short timeline. */}
-      <View style={s.labelRow}>
-        <View style={{ flex: 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><T bold color={hero.ink}>{hero.label}</T></View>
-        <IconButton icon="close" label="Close" color={colors.textMuted} onPress={onClose} style={{ marginRight: -space(1) }} />
-      </View>
-      <View style={{ marginTop: -space(1) }} accessible accessibilityLabel={`${hero.label} ${hero.big}`}>
-        <T size="xxl" fit numberOfLines={1}>{hero.big}</T>
-      </View>
-      {/* Can't park: when it opens again, or "all week", and the tow warning. */}
-      {!verdict.canPark && !unknown && <T color={colors.textMuted} style={{ marginTop: -space(1) }}>{verdictText(verdict, now).sub}</T>}
-
-      <Pressable accessibilityRole="button" accessibilityHint="Opens the signs and details for this spot" onPress={onRules}
-        style={({ pressed }) => [s.nameTap, pressedStyle(pressed)]}>
-        <SpotName label={spot.label} style={{ flex: 1 }} />
-        <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
-      </Pressable>
-
-      {(countText || stat) && (
-        <View accessible accessibilityLabel={statA11y} style={{ marginTop: -space(1) }}>
-          <T color={colors.textMuted}>{countText && <T bold color={toneInk(f)}>{countText}</T>}{countText && stat ? ' · ' : ''}{stat}</T>
+    <Animated.View ref={ref} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (h > 0) height.current = h; }} // also catches changes inside HereNow and StayPicker
+      style={[shared.sheet, { transform: [{ translateY: grow }], paddingTop: space(1.5), paddingBottom: bottom + space(2), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
+      {/* Surface colour below the bottom edge: a shrinking sheet rides above its resting place and must not show a gap. */}
+      <View style={s.under} />
+      <Animated.View style={{ opacity: swap, gap: space(1) }}>
+        {/* One answer first: a small label, then the time or the word at display size. The rules follow as a short timeline. */}
+        <View style={s.labelRow}>
+          <View style={{ flex: 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><T bold color={hero.ink}>{hero.label}</T></View>
+          <IconButton icon="close" label="Close" color={colors.textMuted} onPress={onClose} style={{ marginRight: -space(1) }} />
         </View>
-      )}
-
-      {timelineAdds(steps) && <Timeline steps={steps} now={now} />}
-
-      {/* keyed: a new pin must not inherit the last spot's "Thanks" or error */}
-      {verdict.canPark && near && <HereNow key={spot.id} spot={spot} locate={locate} />}
-
-      {error && <ErrorText>{error}</ErrorText>}
-      {asking ? (
-        <StayPicker stays={stays} now={now} onPick={(m) => { setAsking(false); onCheckIn(m); }} onCancel={() => setAsking(false)} />
-      ) : (
-        <View style={s.actions}>
-          <Button kind="secondary" label="Directions" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }}
-            icon={<SymbolView name={ICONS.directions} size={20} tintColor={colors.text} />} />
-          {verdict.canPark && (
-            <Button label="Log my park" onPress={() => { setAsking(true); }} loading={checkingIn} disabled={!stays.length}
-              style={{ flex: 1.2 }} />
-          )}
+        <View style={{ marginTop: -space(1) }} accessible accessibilityLabel={`${hero.label} ${hero.big}`}>
+          <T size="xxl" fit numberOfLines={1}>{hero.big}</T>
         </View>
-      )}
-      {/* Fix path ("Wrong?") and the reminder note live on the detail screen, one tap away via the name. */}
-      <T size="sm" color={colors.textMuted}>{foot ? `${foot} · ` : ''}<T size="sm" bold color={colors.text}>Check the sign</T></T>
+        {/* Can't park: when it opens again, or "all week", and the tow warning. */}
+        {!verdict.canPark && !unknown && <T color={colors.textMuted} style={{ marginTop: -space(1) }}>{verdictText(verdict, now).sub}</T>}
+
+        <Pressable accessibilityRole="button" accessibilityHint="Opens the signs and details for this spot" onPress={onRules}
+          style={({ pressed }) => [s.nameTap, pressedStyle(pressed)]}>
+          <SpotName label={spot.label} style={{ flex: 1 }} />
+          <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
+        </Pressable>
+
+        {(countText || stat) && (
+          <View accessible accessibilityLabel={statA11y} style={{ marginTop: -space(1) }}>
+            <T color={colors.textMuted}>{countText && <T bold color={toneInk(f)}>{countText}</T>}{countText && stat ? ' · ' : ''}{stat}</T>
+          </View>
+        )}
+
+        {timelineAdds(steps) && <Timeline steps={steps} now={now} />}
+
+        {/* keyed: a new pin must not inherit the last spot's "Thanks" or error */}
+        {verdict.canPark && near && <HereNow key={spot.id} spot={spot} locate={locate} />}
+
+        {error && <ErrorText>{error}</ErrorText>}
+        {asking ? (
+          <StayPicker stays={stays} now={now} onPick={(m) => { setAsking(false); onCheckIn(m); }} onCancel={() => setAsking(false)} />
+        ) : (
+          <View style={s.actions}>
+            <Button kind="secondary" label="Directions" onPress={() => openDirections(spot, 'drive')} style={{ flex: 1 }}
+              icon={<SymbolView name={ICONS.directions} size={20} tintColor={colors.text} />} />
+            {verdict.canPark && (
+              <Button label="Log my park" onPress={() => { setAsking(true); }} loading={checkingIn} disabled={!stays.length}
+                style={{ flex: 1.2 }} />
+            )}
+          </View>
+        )}
+        {/* Fix path ("Wrong?") and the reminder note live on the detail screen, one tap away via the name. */}
+        <T size="sm" color={colors.textMuted}>{foot ? `${foot} · ` : ''}<T size="sm" bold color={colors.text}>Check the sign</T></T>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -261,6 +281,7 @@ const s = themed(() => StyleSheet.create({
   cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   thanks: { flexDirection: 'row', alignItems: 'center', gap: space(0.5) },
   stays: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space(1), rowGap: space(0.5) },
+  under: { position: 'absolute', left: 0, right: 0, top: '100%', height: 1000, backgroundColor: colors.surface },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.5), minHeight: 44 },
   actions: { flexDirection: 'row', gap: space(1) },
   step: { flexDirection: 'row', gap: space(1.5), minHeight: 28 },

@@ -1,7 +1,7 @@
 // Post a spot: kerb or car park, sign photo, pin, label, roughly how many spaces, the sign's rules.
 import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
-import { Alert, Animated, BackHandler, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, BackHandler, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -59,7 +59,10 @@ export default function PostScreen() {
   const [price, setPrice] = useState(''); // dollars per hour, optional
   const [app, setApp] = useState(''); // '' = coins or card
   const [editing, setEditing] = useState<number | 'new' | null>(null);
-  const fade = useSwapFade(editing !== null);
+  const covered = editing !== null; // the rule editor is over the form
+  const fade = useSwapFade(covered);
+  // The form stays mounted underneath, so a focused spot name has to be told to let go of the keyboard.
+  useEffect(() => { if (covered) Keyboard.dismiss(); }, [covered]);
   const [copied, setCopied] = useState(false); // rules came from a nearby sign
   const [noRules, setNoRules] = useState(false); // Post tapped without a rule
   const [priceOpen, setPriceOpen] = useState(false);
@@ -123,25 +126,6 @@ export default function PostScreen() {
     setCopied(true); setNoRules(false); setError(null); setSheet(null);
   };
 
-  if (editing !== null) {
-    const i = editing;
-    return (
-      <Animated.View style={{ flex: 1, opacity: fade }}>
-      <RuleEditor initial={i === 'new' ? NEW_RULE : rules[i]} onCancel={() => setEditing(null)}
-        onDelete={i === 'new' ? undefined : () => {
-          const left = rules.filter((_, j) => j !== i);
-          setRules(left);
-          if (!left.length) setCopied(false);
-          setEditing(null);
-        }}
-        onDone={(nr) => {
-          setRules(sortRules(i === 'new' ? [...rules, nr] : rules.map((x, j) => (j === i ? nr : x))));
-          setNoRules(false); setError(null); setEditing(null);
-        }} />
-      </Animated.View>
-    );
-  }
-
   if (mapOpen && pin) {
     return (
       <View style={{ flex: 1 }}>
@@ -201,8 +185,11 @@ export default function PostScreen() {
   };
   const pay = payOptions();
 
+  // The rule editor draws over the form instead of replacing it: a remounted map thumbnail is blank for a few frames.
   return (
-    <Animated.View style={{ flex: 1, opacity: fade }}>
+    <View style={{ flex: 1 }}>
+    <Animated.View style={{ flex: 1, opacity: fade }} pointerEvents={covered ? 'none' : 'auto'}
+      accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Header onBack={close} close title="Post a spot" />
       <ScrollView contentContainerStyle={{ gap: space(1) }} keyboardShouldPersistTaps="handled">
@@ -330,6 +317,25 @@ export default function PostScreen() {
       </Modal>
     </KeyboardAvoidingView>
     </Animated.View>
+    {editing !== null && (
+      // Opaque and not faded itself, so the form never shows through while the editor fades in.
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} accessibilityViewIsModal>
+        <Animated.View style={{ flex: 1, opacity: fade }}>
+        <RuleEditor initial={editing === 'new' ? NEW_RULE : rules[editing]} onCancel={() => setEditing(null)}
+          onDelete={editing === 'new' ? undefined : () => {
+            const left = rules.filter((_, j) => j !== editing);
+            setRules(left);
+            if (!left.length) setCopied(false);
+            setEditing(null);
+          }}
+          onDone={(nr) => {
+            setRules(sortRules(editing === 'new' ? [...rules, nr] : rules.map((x, j) => (j === editing ? nr : x))));
+            setNoRules(false); setError(null); setEditing(null);
+          }} />
+        </Animated.View>
+      </View>
+    )}
+    </View>
   );
 }
 

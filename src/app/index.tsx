@@ -353,7 +353,7 @@ export default function MapScreen() {
       />
 
       {/* Map ↔ list: a short crossfade, no movement (toggled often). */}
-      <Appear show={listOpen} inMs={150} outMs={150} style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: topH }]}>
+      <Appear show={listOpen} inMs={150} outMs={180} style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: topH }]}>
           <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && (allFiltered ? 'No spots here fit your filters.' : 'No spots here yet. Move the map, or be the first to add one.')}>
             <FlatList
               data={nearby}
@@ -463,17 +463,17 @@ export default function MapScreen() {
           {!panel.mounted && <ParkedChip userId={userId} now={now} />}
         </Animated.View>
         {/* Status drops in from under the search bar and fades out faster than it came. */}
-        <Appear show={spots.isLoading && !listOpen && !panelShown} y={-8}>
+        <Appear show={spots.isLoading && !listOpen && !panel.mounted} y={-8}>
           <View style={[shared.edge, s.loading]} accessibilityRole="progressbar" accessibilityLabel="Loading spots">
             <ActivityIndicator size="small" color={colors.accent} />
           </View>
         </Appear>
-        <Appear show={!listOpen && !panelShown && !spots.isFetching && !offline && allFiltered} y={-8}>
+        <Appear show={!listOpen && !panel.mounted && !spots.isFetching && !offline && allFiltered} y={-8}>
           <View style={[shared.edge, s.loading]} accessibilityLiveRegion="polite">
             <T size="sm" color={colors.textMuted} style={{ flexShrink: 1 }}>No spots here fit your filters.</T>
           </View>
         </Appear>
-        <Appear show={!listOpen && !panelShown && noneHere} y={-8} style={{ alignSelf: 'stretch' }}>
+        <Appear show={!listOpen && !panel.mounted && noneHere} y={-8} style={{ alignSelf: 'stretch' }}>
           <View style={[shared.edge, s.noneHere]} accessibilityLiveRegion="polite">
             <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.noneSign}>
               <T heavy maxScale={1} color={SIGN.permit} style={{ fontSize: 28, lineHeight: 34 }}>P</T>
@@ -483,7 +483,7 @@ export default function MapScreen() {
             </View>
           </View>
         </Appear>
-        <Appear show={!!savedAt && !listOpen && !panelShown} y={-8}>
+        <Appear show={!!savedAt && !listOpen && !panel.mounted} y={-8}>
           <View style={[shared.edge, s.loading]} accessibilityLiveRegion="polite">
             <T size="sm" color={colors.textMuted}>{savedAt && `${confirmedLabel(savedAt, now, 'Offline. Spots saved')}. Check the sign.`}</T>
           </View>
@@ -512,7 +512,9 @@ export default function MapScreen() {
             </Pressable>
           </Appear>
           <View style={s.side}>
-            {(!spot || listOpen) && <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} style={[shared.edge, s.fab]} />}
+            <Appear show={!spot || listOpen} inMs={160} outMs={100}>
+              <IconButton icon={listOpen ? 'map' : 'list'} label={listOpen ? 'Show map' : 'Show list of spots'} onPress={() => setListOpen((o) => !o)} style={[shared.edge, s.fab]} />
+            </Appear>
             {!listOpen && <IconButton icon="locate" label="Show my location" color={colors.accentInk} onPress={onLocate} style={[shared.edge, s.fab]} />}
           </View>
         </View>

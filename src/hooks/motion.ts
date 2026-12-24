@@ -2,8 +2,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing } from 'react-native';
 
-/** Strong ease-out: starts fast, so the UI answers at once. Used for enter and exit. */
+/** Strong ease-out: starts fast, so the UI answers at once. For entrances and moves. */
 export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+// Exits fade over a gentler curve: under EASE_OUT a 150 ms fade is gone in 2-3 frames and reads as a hard cut.
+const EASE_EXIT = Easing.out(Easing.quad);
 
 /** The OS "reduce motion" setting, live. */
 export function useReducedMotion() {
@@ -24,7 +26,7 @@ export function usePresence(show: boolean, inMs = 200, outMs = 150) {
   if (show && !mounted) setMounted(true);
   useEffect(() => {
     // Starts from the current value, so a reopen mid-exit turns around instead of jumping.
-    const a = Animated.timing(v, { toValue: show ? 1 : 0, duration: show ? inMs : outMs, easing: EASE_OUT, useNativeDriver: true });
+    const a = Animated.timing(v, { toValue: show ? 1 : 0, duration: show ? inMs : outMs, easing: show ? EASE_OUT : EASE_EXIT, useNativeDriver: true });
     a.start(({ finished }) => { if (finished && !show) setMounted(false); });
     return () => a.stop();
   }, [show, v, inMs, outMs]);

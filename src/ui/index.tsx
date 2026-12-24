@@ -557,6 +557,7 @@ export function Blank({ title, line, children }: { title: string; line?: string;
 }
 
 export function StateView({ loading, error, onRetry, empty, children }: { loading?: boolean; error?: unknown; onRetry?: () => void; empty?: ReactNode; children?: ReactNode }) {
+  const fade = useSwapFade(!!loading, 0, 200); // content that had to load fades in; already-cached content just shows
   if (loading) return <View style={s.state}><ActivityIndicator color={colors.accent} /></View>;
   if (error) {
     return (
@@ -566,8 +567,8 @@ export function StateView({ loading, error, onRetry, empty, children }: { loadin
       </View>
     );
   }
-  if (empty) return typeof empty === 'string' ? <View style={s.state}><T color={colors.textMuted} style={{ textAlign: 'center' }}>{empty}</T></View> : <>{empty}</>;
-  return <>{children}</>;
+  const body = !empty ? children : typeof empty === 'string' ? <View style={s.state}><T color={colors.textMuted} style={{ textAlign: 'center' }}>{empty}</T></View> : empty;
+  return <Animated.View style={[s.loaded, { opacity: fade }]}>{body}</Animated.View>;
 }
 
 const s = themed(() => StyleSheet.create({
@@ -597,6 +598,7 @@ const s = themed(() => StyleSheet.create({
   signBigP: { fontSize: 96, lineHeight: 112 },
   pole: { width: space(1), height: space(2), backgroundColor: colors.border },
   kerbPaint: { alignSelf: 'stretch', height: space(1), backgroundColor: PAINT.green, transformOrigin: 'left' },
+  loaded: { flexGrow: 1, flexShrink: 1 }, // sizes like the list or scroller inside it
   state: { flex: 1, alignItems: 'center', gap: space(1.5), padding: space(3) }, // from the top; spare room collects below
   button: { minHeight: 52, paddingHorizontal: space(2), borderRadius: radius.control, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   small: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: radius.chip },
