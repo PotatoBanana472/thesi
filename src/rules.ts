@@ -299,7 +299,7 @@ export function verdictText(v: Verdict, now: Date = new Date()): { head: string;
 export type Step = { at: Date | null; label: string; tone: 'go' | 'stop' | null }
 
 /** The spot sheet's timeline: now, then what changes and when. `allow` must be the list the verdict was evaluated with. */
-export function stepsFor(rules: Rule[], v: Verdict, region: Region = 'VIC', allow: readonly RuleType[] = []): Step[] {
+export function stepsFor(rules: Rule[], v: Verdict, region: Region = 'VIC', allow: readonly RuleType[] = [], carPark = false): Step[] {
   const out: Step[] = []
   const starts = (r: Rule | null): Step['tone'] => r && BLOCKING.includes(r.type) ? 'stop' : null
   const change = (r: Rule | null) => r && BLOCKING.includes(r.type) ? `${TYPE_LABEL[r.type]} starts${TOWED.includes(r.type) ? ', towed' : ''}` : 'Time limit ends'
@@ -312,7 +312,7 @@ export function stepsFor(rules: Rule[], v: Verdict, region: Region = 'VIC', allo
     }
     return out
   }
-  out.push({ at: null, label: v.metered ? 'Pay at the meter' : 'Free to park', tone: 'go' })
+  out.push({ at: null, label: v.metered ? (carPark ? 'Pay to park' : 'Pay at the meter') : 'Free to park', tone: 'go' })
   if (v.meterFrom && (!v.until || v.meterFrom < v.until)) out.push({ at: v.meterFrom, label: 'Meter starts', tone: null })
   if (v.meterTo) out.push({ at: v.meterTo, label: 'Meter ends, free after', tone: null })
   if (v.until) {

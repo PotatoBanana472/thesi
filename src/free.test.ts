@@ -17,13 +17,22 @@ test('freeState: counts, full, freeing soon, car-park reports, can\'t park', () 
   assert.equal(freeState({ ...kerb, occupied: 6, next_free_at: '2026-12-11T02:45:00Z' }, true, now).label, 'Free soon')
   const park = { ...kerb, kind: 'car_park' as const, fullness: { level: 2, at: '2026-12-11T02:00:00Z' } }
   assert.deepEqual([freeState(park, true, now).tone, freeState(park, true, now).label], ['soon', 'Nearly full'])
-  assert.equal(freeState({ ...park, fullness: null }, true, now).label, '? full') // no report: unknown, not a guess from stays
+  assert.equal(freeState({ ...park, fullness: null }, true, now).unknown, true) // no report: unknown, not a guess from stays
   assert.equal(freeState(kerb, false, now).tone, 'no')
   const reported = freeState({ ...kerb, fullness: { level: 3, at: '2026-12-11T02:55:00Z', n: 2 } }, true, now)
   assert.deepEqual([reported.tone, reported.label, reported.count, reported.report?.n], ['full', 'Full', null, 2]) // kerb report beats the stay count
   assert.equal(reported.report?.at.toISOString(), '2026-12-11T02:55:00.000Z')
   assert.equal(freeState({ ...kerb, fullness: { level: 0, at: '2026-12-11T02:55:00Z' } }, true, now).label, 'Spaces free')
   assert.equal(freeState({ ...kerb, fullness: { level: 0, at: '2026-12-11T02:55:00Z' } }, false, now).tone, 'no') // the sign still wins
+})
+
+test('freeState: a count 3 hours old is unknown, not free', () => {
+  const at = '2026-12-10T23:40:00Z'
+  for (const old of [{ sensors: { free: 2, total: 8, at } }, { fullness: { level: 0, at } }]) {
+    const f = freeState({ ...kerb, ...old }, true, now)
+    assert.deepEqual([f.unknown, f.count, f.label], [true, null, 'No recent count'])
+  }
+  assert.equal(freeState({ ...kerb, sensors: { free: 2, total: 8, at: '2026-12-11T02:50:00Z' } }, true, now).unknown, undefined)
 })
 
 test('longEnough: the "I need N hours" filter', () => {
@@ -52,13 +61,12 @@ test('stayOptions: capped by the sign', () => {
   assert.deepEqual(stayOptions(null), [])
 })
 
-test('countAge: fresh, stale, dropped', () => {
+test('countAge: fresh, stale', () => {
   const f = (m: number): Free => ({ tone: 'free', label: '~2 free', count: 2, capacity: 4, soonAt: null, report: { at: new Date(now.getTime() - m * 60_000), n: 1, sensors: true } })
-  assert.deepEqual(countAge(f(0), now), { text: 'updated just now', old: false, drop: false })
+  assert.deepEqual(countAge(f(0), now), { text: 'updated just now', old: false })
   assert.equal(countAge(f(2), now)?.text, 'updated 2 min ago')
-  assert.deepEqual(countAge(f(40), now), { text: 'last seen 40 min ago', old: true, drop: false })
+  assert.deepEqual(countAge(f(40), now), { text: 'last seen 40 min ago', old: true })
   assert.equal(countAge(f(90), now)?.text, 'last seen 1 h ago')
-  assert.deepEqual(countAge(f(200), now), { text: 'No recent count', old: true, drop: true })
   assert.equal(countAge({ ...f(1), report: undefined }, now), null)
 })
 

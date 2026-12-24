@@ -364,14 +364,14 @@ export function SpotRow({ spot, now, at, bay, onPress }: { spot: SpotCard; now: 
   const base = verdictText(v, t).head;
   // Lead with the stay: "Up to 2h" (or "No time limit"), then how free it is (live counts say nothing about later).
   const head = v.canPark && v.until ? `Up to ${duration(v.until, t)}` : base;
-  const free = v.canPark && !at ? freeState(spot, true, now).label : '';
+  const free = v.canPark && !at ? freeState(spot, true, now) : null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}${free ? `, ${free}` : ''}`} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}${free ? `, ${free.label}` : ''}`} onPress={onPress}
       style={({ pressed }) => [s.listRow, pressed && { backgroundColor: colors.pressed }]}>
       <SignGlyph rule={rule} />
       <View style={{ flex: 1 }}>
         <SpotName label={spot.label} />
-        <T size="sm" bold color={v.canPark ? colors.pinLongInk : colors.signNo}>{head}{free ? ` • ${free}` : ''}</T>
+        <T size="sm" bold color={v.canPark ? colors.pinLongInk : colors.signNo}>{head}{free && <T size="sm" bold={!free.unknown} color={free.unknown ? colors.textMuted : colors.pinLongInk}>{` • ${free.label}`}</T>}</T>
       </View>
       <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
     </Pressable>

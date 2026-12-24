@@ -152,7 +152,7 @@ export default function MapScreen() {
       const fr: Free = later ? { tone: v.canPark ? 'free' : 'no', label: pinLabel(v, t), count: null, capacity: sp.approx_bays, soonAt: null } : freeState(sp, v.canPark, now);
       const meterOk = !f.noMeter || (v.canPark && !v.metered);
       const long = longEnough(minutesLeft(v, t), f.need);
-      const keep = (!f.freeOnly || fr.tone === 'free') && (!f.carParks || sp.kind === 'car_park') && (!f.bay || sp.rules.some((r) => r.type === f.bay));
+      const keep = (!f.freeOnly || (fr.tone === 'free' && !fr.unknown)) && (!f.carParks || sp.kind === 'car_park') && (!f.bay || sp.rules.some((r) => r.type === f.bay));
       m.set(sp.id, { v, f: fr, short: v.canPark && !long, keep, ok: long && meterOk && keep });
     }
     return m;
@@ -166,14 +166,14 @@ export default function MapScreen() {
 
   // Unselected: a dark plate with the paint as kerb and stencil. Selected: the plate fills with the paint.
   const pins: Pin[] = useMemo(() => {
-    const rank = (sp: SpotCard) => { const st = states.get(sp.id)!; return sp.id === selected ? 0 : st.short ? 3.5 : RANK[st.f.tone]; };
+    const rank = (sp: SpotCard) => { const st = states.get(sp.id)!; return sp.id === selected ? 0 : st.short ? 3.5 : RANK[st.f.tone] + (st.f.unknown ? 0.5 : 0); }; // real counts get the labels first
     return [...shown].sort((a, b) => rank(a) - rank(b)).map((sp) => {
       const { v, f, short } = states.get(sp.id)!;
       const p = paint(short ? 'soon' : f.tone);
       const sel = sp.id === selected;
       return {
         id: String(sp.id), lat: sp.lat, lng: sp.lng,
-        label: short && v.canPark && v.until ? `Only ${duration(v.until, new Date(fAtKey))}` : f.tone === 'no' ? pinLabel(v, new Date(fAtKey)) : f.label,
+        label: short && v.canPark && v.until ? `Only ${duration(v.until, new Date(fAtKey))}` : f.tone === 'no' ? pinLabel(v, new Date(fAtKey)) : f.unknown ? 'P' : f.label, // unknown: you may park, no claim of room
         plate: sel ? p.fill : PAINT.ink, text: sel ? p.text : p.ink, kerb: p.fill,
         lines: sp.kerb, selected: sel, rank: rank(sp),
       };
@@ -310,7 +310,8 @@ export default function MapScreen() {
     const from = coords ?? center;
     let best: SpotCard | null = null, bestD = Infinity;
     for (const sp of data ?? []) {
-      if (states.get(sp.id)?.f.tone !== 'free') continue;
+      const fr = states.get(sp.id)?.f;
+      if (fr?.tone !== 'free' || fr.unknown) continue;
       const d = distanceM(from, { lat: sp.lat, lng: sp.lng });
       if (d < bestD) { best = sp; bestD = d; }
     }

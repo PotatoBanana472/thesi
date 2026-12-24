@@ -32,12 +32,12 @@ type Props = {
 // Calibration knob: up to this many bays the capacity bar draws one cell per bay.
 const BAY_CELLS = 16;
 
-/** Count colour by tone: green free, yellow freeing soon, paint-white full, red can't park. */
+/** Count colour by tone: green free, yellow freeing soon, paint-white full, red can't park; grey when nothing recent says. */
 export const toneInk = (f: Free) =>
-  ({ free: colors.accentInk, soon: colors.highlightInk, full: colors.text, no: colors.signNo })[f.tone];
+  f.unknown ? colors.textMuted : ({ free: colors.accentInk, soon: colors.highlightInk, full: colors.text, no: colors.signNo })[f.tone];
 /** Tint behind the count block, same tone. */
 const toneTint = (f: Free) =>
-  ({ free: colors.accentTint, soon: colors.highlightTint, full: colors.sunken, no: colors.pinNoTint })[f.tone];
+  f.unknown ? colors.sunken : ({ free: colors.accentTint, soon: colors.highlightTint, full: colors.sunken, no: colors.pinNoTint })[f.tone];
 
 /** "1 h", "30 min", or the sign's cap as a time ("Until 15:40"). */
 const stayLabel = (m: number, now: Date) =>
@@ -72,19 +72,19 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const near = here !== null && distanceM(here, spot) < 200; // only someone at the kerb can say it's full
   const unknown = spot.rules.length === 0; // nothing on file: neutral, never a green "park here"
   const hero = heroOf(verdict, unknown, now);
-  const steps = unknown ? [] : stepsFor(spot.rules, verdict, regionAt(spot), allow);
+  const steps = unknown ? [] : stepsFor(spot.rules, verdict, regionAt(spot), allow, spot.kind === 'car_park');
   const apart = here && distanceM(here, spot) < 50_000 ? distanceLabel(distanceM(here, spot)) : null; // far away: noise, not help
   const count = f.tone !== 'no' && f.count !== null && f.count > 0 ? f.count : null;
   // One compact stat line under the street: the count (tone colour), then the meter price, or the distance when there's no price.
   const metered = verdict.canPark && verdict.metered && price;
-  const countText = f.tone === 'no' ? null : age?.drop ? 'No recent count' : count ? `~${count} free` : f.label;
+  const countText = f.tone === 'no' ? null : count ? `~${count} free` : f.label;
   const stat = [
-    age && !age.drop && f.report ? (f.report.sensors ? 'council sensors' : f.report.n > 1 ? `${f.report.n} drivers` : '1 driver') : null, // who the count comes from, next to the count
-    f.tone !== 'no' && !age?.drop ? (age?.text ?? (count ? null : f.count === null ? null : 'from logged stays')) : null,
-    f.tone !== 'no' && !age?.drop && f.soonAt && f.soonAt > now ? `more free by ${formatUntil(f.soonAt, now)}` : null,
+    age && f.report ? (f.report.sensors ? 'council sensors' : f.report.n > 1 ? `${f.report.n} drivers` : '1 driver') : null, // who the count comes from, next to the count
+    f.tone !== 'no' ? (age?.text ?? (count ? null : f.count === null ? null : 'from logged stays')) : null,
+    f.tone !== 'no' && f.soonAt && f.soonAt > now ? `more free by ${formatUntil(f.soonAt, now)}` : null,
     metered ? formatPrice(price.cents) : apart,
   ].filter(Boolean).join(' · ');
-  const statA11y = [count && !age?.drop ? `About ${count} spaces free` : countText, stat].filter(Boolean).join(', ');
+  const statA11y = [count ? `About ${count} spaces free` : countText, stat].filter(Boolean).join(', ');
   const foot = [
     metered ? apart : null, // the stat line shows the price, so distance goes here
     spot.kind === 'car_park' ? 'Car park' : null,
@@ -233,7 +233,7 @@ export function FreeCount({ f, verdict, now, compact }: { f: Free; verdict: Verd
     <View style={[s.countBlock, compact && { gap: space(0.5) }, { backgroundColor: toneTint(f) }]} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : word}>
       <View style={s.countRow}>
         {big && <T heavy color={ink} style={compact ? s.countSm : s.count}>{big}</T>}
-        <T size={big ? 'lg' : 'xl'} heavy color={ink}>{word}</T>
+        <T size={big || f.unknown ? 'lg' : 'xl'} heavy={!f.unknown} bold={f.unknown} color={ink}>{word}</T>
       </View>
       {f.report && f.tone !== 'no' && (
         <T size="sm" mono color={colors.textMuted}>

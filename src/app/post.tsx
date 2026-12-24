@@ -1,7 +1,7 @@
 // Post a spot: kerb or car park, sign photo, pin, label, roughly how many spaces, the sign's rules.
 import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
-import { Alert, Animated, BackHandler, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, BackHandler, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -23,6 +23,7 @@ const MAX_RULES = 10;
 
 export default function PostScreen() {
   useScheme();
+  const tight = useWindowDimensions().fontScale > 1.15; // large text: trim padding so the form still fits one screen
   const { userId } = useSession();
   const { locate, error: locError } = useLocation();
   const create = useCreateSpot();
@@ -174,7 +175,7 @@ export default function PostScreen() {
       {icon('copy')}
       <View style={{ flex: 1 }}>
         <T size="sm" bold>{`Same as ${splitLabel(sp.label).title}, ${distanceLabel(m).replace(' ', '\u00a0')}?`}</T>
-        <T size="sm" color={colors.textMuted} numberOfLines={2}>{sp.rules.map(formatRule).join('; ')}</T>
+        <T size="sm" color={colors.textMuted} numberOfLines={tight ? 1 : 2}>{sp.rules.map(formatRule).join('; ')}</T>
       </View>
     </Pressable>
   );
@@ -192,7 +193,7 @@ export default function PostScreen() {
       accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Header onBack={close} close title="Post a spot" />
-      <ScrollView contentContainerStyle={{ gap: space(1) }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ gap: space(tight ? 0.5 : 1) }} keyboardShouldPersistTaps="handled">
         <View style={s.tiles}>
           <View style={s.tile}>
             <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Retake sign photo' : 'Photograph the sign'}
@@ -214,7 +215,7 @@ export default function PostScreen() {
           </View>
         </View>
 
-        <Card style={{ paddingVertical: space(1) }}>
+        <Card style={[{ paddingVertical: space(1) }, tight && s.tightCard]}>
           <View style={s.row}>
             <Segmented equal value={kind} onChange={pickKind} options={[{ value: 'kerb', label: 'Kerb' }, { value: 'car_park', label: 'Car park' }]} />
           </View>
@@ -231,7 +232,7 @@ export default function PostScreen() {
           </View>
         </Card>
 
-        <Card style={[{ gap: space(0.5), paddingVertical: space(1) }, noRules && { borderColor: colors.text, borderWidth: 2 }]}>
+        <Card style={[{ gap: space(0.5), paddingVertical: space(tight ? 0.5 : 1) }, noRules && { borderColor: colors.text, borderWidth: 2 }]}>
           <View style={[s.between, !rules.length && { minHeight: 0 }]}>
             <View style={{ flex: 1 }}>
               <T bold>{copied && rules.length ? 'Check the copied rules' : 'Rules on the sign'}</T>
@@ -282,7 +283,7 @@ export default function PostScreen() {
           </Card>
         ) : (
           <Card style={{ padding: 0 }}>
-            <Pressable accessibilityRole="button" onPress={() => setPriceOpen(true)} style={s.addPrice}>{icon('plus')}<T bold>Add price (optional)</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setPriceOpen(true)} style={[s.addPrice, tight && { minHeight: 48 }]}>{icon('plus')}<T bold>Add price (optional)</T></Pressable>
           </Card>
         )}
         </Animated.View>
@@ -351,6 +352,7 @@ const s = themed(() => StyleSheet.create({
   },
   note: { position: 'absolute', top: 0, left: 0, right: 0, padding: space(1), backgroundColor: colors.surface },
   snap: { position: 'absolute', top: 10, flexDirection: 'row', alignItems: 'center', gap: space(0.5) },
+  tightCard: { paddingVertical: space(0.5), gap: space(0.5) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(1), minHeight: 48 },
   count: { minWidth: 32, textAlign: 'center' },

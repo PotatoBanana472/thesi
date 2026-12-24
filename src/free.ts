@@ -3,8 +3,9 @@ import { formatUntil } from './rules.ts'
 
 /** free = green paint, soon = yellow (full now, a stay ends soon; or a car park nearly full), full = white, no = can't park. */
 export type Tone = 'free' | 'soon' | 'full' | 'no'
-/** report: the latest driver report behind the label, n = drivers who agree with it (reporter included). */
-export type Free = { tone: Tone; label: string; count: number | null; capacity: number; soonAt: Date | null; report?: { at: Date; n: number; sensors?: true } }
+/** report: the latest driver report behind the label, n = drivers who agree with it (reporter included).
+ *  unknown: you may park there, but nothing recent says whether there is room, so never offer it as free. */
+export type Free = { tone: Tone; label: string; count: number | null; capacity: number; soonAt: Date | null; report?: { at: Date; n: number; sensors?: true }; unknown?: true }
 
 type Card = {
   kind: 'kerb' | 'car_park'
@@ -29,20 +30,27 @@ export const reportChoices = (kind: Card['kind']) => kind === 'kerb'
   : ['Nearly empty', 'About half', 'Nearly full', 'Full'].map((label, level) => ({ level, label }))
 const KERB_LABEL = ['Spaces free', 'Spaces free', 'Nearly full', 'Full']
 
+/** A reading this old says nothing about now. */
+const STALE_MS = 180 * 60_000
+
 /** Approximate only: never names bays. A recent report beats the stay count (most drivers don't log). */
 export function freeState(s: Card, canPark: boolean, now: Date): Free {
   const capacity = s.approx_bays
   const soonAt = s.next_free_at ? new Date(s.next_free_at) : null
   if (!canPark) return { tone: 'no', label: 'No park', count: null, capacity, soonAt: null }
+  const unknown: Free = { tone: 'free', label: 'No recent count', count: null, capacity, soonAt: null, unknown: true }
+  const stale = (at: string) => now.getTime() - new Date(at).getTime() >= STALE_MS
   // Sensors measure every bay, so they beat reports and stays, unless a driver reported after the last reading.
   const sn = s.sensors
   if (sn && sn.total > 0 && !(s.fullness && new Date(s.fullness.at) > new Date(sn.at))) {
+    if (stale(sn.at)) return unknown
     const report = { at: new Date(sn.at), n: sn.total, sensors: true as const }
     return sn.free > 0
       ? { tone: 'free', label: `~${sn.free} free`, count: sn.free, capacity: sn.total, soonAt, report }
       : { tone: 'full', label: 'Full', count: 0, capacity: sn.total, soonAt, report }
   }
   if (s.fullness) {
+    if (stale(s.fullness.at)) return unknown
     const level = Math.min(3, Math.max(0, s.fullness.level))
     const r = REPORT[level]
     const label = s.kind === 'kerb' ? KERB_LABEL[level] : r.label
@@ -50,7 +58,7 @@ export function freeState(s: Card, canPark: boolean, now: Date): Free {
     return { tone: r.tone, label, count: null, capacity, soonAt, report }
   }
   // A car park's logged stays say little about how full it is (most drivers never log): unknown until someone reports.
-  if (s.kind === 'car_park') return { tone: 'free', label: '? full', count: null, capacity, soonAt: null }
+  if (s.kind === 'car_park') return unknown
   const count = Math.max(0, capacity - s.occupied)
   if (count > 0) return { tone: 'free', label: `~${count} free`, count, capacity, soonAt }
   if (soonAt) return { tone: 'soon', label: soonAt > now ? `Free ${formatUntil(soonAt, now)}` : 'Free soon', count, capacity, soonAt }
@@ -63,15 +71,14 @@ export function agoLabel(at: Date, now: Date): string {
   return m < 1 ? 'JUST NOW' : m < 60 ? `${m} MIN AGO` : `${Math.floor(m / 60)} H AGO`
 }
 
-/** How old the count is, for the sheet's meta line: "updated 2 min ago", "last seen 40 min ago" (over 30 min), and
- *  over 3 h the count itself is dropped ("No recent count"). Null when the count has no report behind it (stay-based). */
-export function countAge(f: Free, now: Date): { text: string; old: boolean; drop: boolean } | null {
+/** How old the count is, for the sheet's meta line: "updated 2 min ago", "last seen 40 min ago" (over 30 min).
+ *  Null when the count has no report behind it (stay-based). */
+export function countAge(f: Free, now: Date): { text: string; old: boolean } | null {
   if (!f.report || f.tone === 'no') return null
   const m = Math.max(0, Math.floor((now.getTime() - f.report.at.getTime()) / 60_000))
   const ago = m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`
-  return m >= 180 ? { text: 'No recent count', old: true, drop: true }
-    : m > 30 ? { text: `last seen ${ago}`, old: true, drop: false }
-    : { text: m < 1 ? 'updated just now' : `updated ${ago}`, old: false, drop: false }
+  return m > 30 ? { text: `last seen ${ago}`, old: true }
+    : { text: m < 1 ? 'updated just now' : `updated ${ago}`, old: false }
 }
 
 /** Sort order for "Longest stay": minutes left, longest first; null (can't park) last, Infinity (no limit) first. */

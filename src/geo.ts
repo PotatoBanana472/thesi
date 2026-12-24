@@ -104,3 +104,52 @@ export function declutter<T extends LatLng & { label: string }>(pins: T[], zoom:
   }
   return kept.map((k) => ({ ...k.pin, more: k.more }))
 }
+
+type Line = [number, number][]
+// Calibration knob: lines closer than this across paint on top of each other (the two sides of a street are 8 m+ apart).
+const SAME_KERB_M = 6
+
+/**
+ * Kerb lines per spot, with shared kerb split up: where several spots' lines run along the same kerb, that stretch is
+ * cut into consecutive pieces, one a spot (ordered by where each one's own line sits), so no paint covers another.
+ * ponytail: the pieces say "these spots are along here", not which bays are whose. Greedy O(lines * kerbs), fine for 300 pins.
+ */
+export function shareKerbs(spots: { id: string; lines: Line[] }[]): Map<string, Line[]> {
+  const out = new Map<string, Line[]>(spots.map((s) => [s.id, []]))
+  const o = spots[0]?.lines[0]?.[0]
+  if (!o) return out
+  const ky = 111_320, kx = ky * Math.cos((o[0] * Math.PI) / 180) // metres per degree
+  const xy = ([lat, lng]: [number, number]) => ({ x: (lng - o[1]) * kx, y: (lat - o[0]) * ky })
+  const all = spots.flatMap((s) => s.lines.map((line) => {
+    const p = xy(line[0]), q = xy(line[line.length - 1])
+    return { id: s.id, line, p, q, len: Math.hypot(q.x - p.x, q.y - p.y) }
+  })).sort((a, b) => b.len - a.len || (a.id < b.id ? -1 : 1))
+  // A kerb = the longest line on it (from p, unit u), the stretch lo..hi covered, and each spot's middle along it.
+  const kerbs: { p: { x: number; y: number }; ux: number; uy: number; lo: number; hi: number; first: Line; mids: Map<string, number> }[] = []
+  for (const l of all) {
+    const found = kerbs.some((k) => {
+      const along = (v: { x: number; y: number }) => (v.x - k.p.x) * k.ux + (v.y - k.p.y) * k.uy
+      const across = (v: { x: number; y: number }) => Math.abs((v.y - k.p.y) * k.ux - (v.x - k.p.x) * k.uy)
+      const a = along(l.p), b = along(l.q)
+      // Both ends close = parallel and on this kerb; 2 m of shared length so end-to-end neighbours stay whole.
+      if (across(l.p) >= SAME_KERB_M || across(l.q) >= SAME_KERB_M || Math.min(k.hi, Math.max(a, b)) - Math.max(k.lo, Math.min(a, b)) <= 2) return false
+      k.lo = Math.min(k.lo, a, b)
+      k.hi = Math.max(k.hi, a, b)
+      k.mids.set(l.id, (a + b) / 2)
+      return true
+    })
+    if (!found) kerbs.push({ p: l.p, ux: (l.q.x - l.p.x) / (l.len || 1), uy: (l.q.y - l.p.y) / (l.len || 1), lo: 0, hi: l.len, first: l.line, mids: new Map([[l.id, l.len / 2]]) })
+  }
+  for (const k of kerbs) {
+    const ids = [...k.mids].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([id]) => id)
+    if (ids.length === 1) {
+      out.get(ids[0])!.push(k.first)
+      continue
+    }
+    const gap = Math.min(SAME_KERB_M, (k.hi - k.lo) / (2 * ids.length))
+    const len = (k.hi - k.lo - gap * (ids.length - 1)) / ids.length
+    const at = (t: number): [number, number] => [o[0] + (k.p.y + k.uy * t) / ky, o[1] + (k.p.x + k.ux * t) / kx]
+    ids.forEach((id, i) => out.get(id)!.push([at(k.lo + i * (len + gap)), at(k.lo + i * (len + gap) + len)]))
+  }
+  return out
+}

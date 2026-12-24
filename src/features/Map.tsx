@@ -3,7 +3,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } f
 import { PixelRatio, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { Image, type ImageRef } from 'expo-image';
-import { bboxOf, declutter, DOT, pillWidth, PILL_H } from '../geo.ts';
+import { bboxOf, declutter, DOT, pillWidth, PILL_H, shareKerbs } from '../geo.ts';
 import type { Bbox } from '../queries.ts';
 import { colors, scheme, space } from '../theme.ts';
 import { T } from '../ui/index.tsx';
@@ -170,14 +170,16 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   // positional list doesn't redraw the rest. Dashing stays off-camera-move: zoomNow only changes once a pan settles.
   const dashed = zoomNow >= DASH_ZOOM;
   const baseKey = street ? `${scheme}|${dashed}|` + allPins.filter((p) => p.lines).map((p) => `${p.id}:${p.kerb}:${p.lines!.flat(2).join(',')}`).sort().join(';') : '';
+  // Several spots can carry the same kerb (one per sign zone on a segment): each gets its own stretch of it.
+  const shared = useMemo(() => shareKerbs(street ? allPins.flatMap((p) => (p.lines ? [{ id: p.id, lines: p.lines }] : [])) : []), [baseKey]); // eslint-disable-line react-hooks/exhaustive-deps -- baseKey covers the lines
   const base = useMemo(() => {
     if (!street) return [];
     const lined = allPins.filter((p) => p.lines).sort((a, b) => (a.kerb < b.kerb ? -1 : a.kerb > b.kerb ? 1 : a.id < b.id ? -1 : 1));
-    return lined.flatMap((p) => kerbLines(p, dashed, false));
+    return lined.flatMap((p) => kerbLines({ ...p, lines: shared.get(p.id) }, dashed, false));
   }, [baseKey]); // eslint-disable-line react-hooks/exhaustive-deps -- baseKey covers what base reads from allPins/street/dashed
   const sel = street ? allPins.find((p) => p.selected && p.lines) : undefined;
   const selKey = sel ? `${sel.id}:${sel.kerb}:${dashed}` : '';
-  const polylines = useMemo(() => (sel ? base.concat(kerbLines(sel, dashed, true)) : base), [base, selKey]); // eslint-disable-line react-hooks/exhaustive-deps -- selKey tracks sel
+  const polylines = useMemo(() => (sel ? base.concat(kerbLines({ ...sel, lines: shared.get(sel.id) }, dashed, true)) : base), [base, selKey]); // eslint-disable-line react-hooks/exhaustive-deps -- selKey tracks sel
 
   // Google markers can't show text or colour, so each pin becomes a plate image (loaded once per colour + label).
   const [shown, setShown] = useState(() => new globalThis.Map<string, ImageRef>()); // per pin id: kept while a new label loads

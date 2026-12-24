@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, matchPlaces, parsePoint, splitLabel, stretch, walkMin } from './geo.ts'
+import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, matchPlaces, parsePoint, shareKerbs, splitLabel, stretch, walkMin } from './geo.ts'
 
 test('matchPlaces: word-start match, nearest first, 2+ chars', () => {
   const p = [
@@ -67,6 +67,23 @@ test('stretch: line, midpoint, bays at ~6 m a car, 5 to 300 m allowed', () => {
   const far = stretch(a, { lat: -37.8, lng: 144.97 }) // ~880 m
   assert.equal(far.bays, 50)
   assert.equal(far.ok, false)
+})
+
+test('shareKerbs: spots on one kerb get separate stretches; the other side and end-to-end lines stay whole', () => {
+  const line = (lat: number, a: number, b: number): [number, number][] => [[lat, a], [lat, b]]
+  const north = line(-37.8, 144.98, 144.984), south = line(-37.80011, 144.98, 144.984) // ~12 m apart
+  const out = shareKerbs([
+    { id: '1', lines: [north, south] },
+    { id: '2', lines: [north] },
+    { id: '3', lines: [line(-37.800015, 144.983, 144.984)] }, // part of north, under 2 m off
+    { id: '4', lines: [line(-37.8, 144.984, 144.985)] }, // carries on from north
+  ])
+  assert.deepEqual(out.get('4'), [line(-37.8, 144.984, 144.985)])
+  assert.ok(out.get('1')!.some((l) => l[0][0] === south[0][0]))
+  const onNorth = ['1', '2', '3'].map((id) => out.get(id)!.find((l) => Math.abs(l[0][0] + 37.8) < 5e-5)!)
+    .sort((a, b) => a[0][1] - b[0][1])
+  for (let i = 1; i < 3; i++) assert.ok(onNorth[i][0][1] > onNorth[i - 1][1][1], 'no overlap')
+  assert.ok(Math.abs(onNorth[0][0][1] - 144.98) < 1e-6 && Math.abs(onNorth[2][1][1] - 144.984) < 1e-6)
 })
 
 test('parsePoint: only a real saved point opens the map there', () => {

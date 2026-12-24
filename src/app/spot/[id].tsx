@@ -206,15 +206,17 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
   const [draft, setDraft] = useState<number | null>(null);
   const step = spot.kind === 'car_park' ? 10 : 1;
   const max = spot.kind === 'car_park' ? 2000 : 50;
+  // ponytail: imported station car parks hold 50 as a placeholder, so a real 50 reads as unknown too; a null column would fix that.
+  const unknown = spot.official && spot.kind === 'car_park' && spot.approx_bays === 50;
   return (
     <View style={{ gap: space(1) }}>
       <View style={s.cardHead}>
         <View style={{ flex: 1 }}>
-          <T bold>About {spot.approx_bays} spaces</T>
+          <T bold>{unknown ? 'Number of spaces unknown' : `About ${spot.approx_bays} spaces`}</T>
           {estimate.isSuccess && <T size="sm" color={colors.textMuted}>Thanks!</T>}
         </View>
         {draft === null
-          ? <Button kind="secondary" small label="Correct" onPress={() => { if (requireAuth('fix')) setDraft(spot.approx_bays); }} />
+          ? <Button kind="secondary" small label={unknown ? 'Add' : 'Correct'} onPress={() => { if (requireAuth('fix')) setDraft(spot.approx_bays); }} />
           : (
             <View style={s.stepper}>
               <IconButton icon="minus" label="Fewer spaces" onPress={() => setDraft((b) => Math.max(1, (b ?? 1) - step))} />
