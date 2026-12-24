@@ -250,7 +250,7 @@ export function RuleRow({ rule, active, note }: { rule: Rule; active?: boolean; 
 
 export const DISCLAIMER = 'Posted by users. May be wrong or out of date. Always check the sign.';
 // CC BY 4.0 attribution for imported spots (scripts/import-com.ts).
-export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0), Brisbane City Council data (CC BY 4.0) and OpenStreetMap data (© OpenStreetMap contributors, ODbL).';
+export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0), Brisbane City Council data (CC BY 4.0), Public Transport Victoria data (CC BY 4.0) and OpenStreetMap data (© OpenStreetMap contributors, ODbL).';
 /** Only worth saying when council data is old. stale: the import date, once it's over 2 weeks old (useStaleDataDate). */
 export const spotSource = (sp: { official: boolean; kind: string }, stale?: Date | null) =>
   stale && sp.official && sp.kind !== 'car_park' ? `Council data from ${stale.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : null;
