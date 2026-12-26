@@ -74,7 +74,7 @@ export default function SettingsScreen() {
           <Row icon="street" label="Your spots" onPress={() => router.push('/your-spots')} />
           <Row icon="camera" label="Proof of parking" onPress={() => router.push('/proof')} />
           <Row icon="mail" label="Send feedback" onPress={() => Linking.openURL(FEEDBACK_URL).catch(() => setError(`Couldn't open your email app. Write to ${FEEDBACK_EMAIL}.`))} />
-          <Row icon="info" label="Credits" onPress={() => router.push('/credits')} />
+          <Row icon="info" label="Data sources" onPress={() => router.push('/credits')} />
           <Row icon="lock" label="Privacy policy" onPress={() => Linking.openURL(new URL('privacy/', process.env.EXPO_PUBLIC_SHARE_BASE_URL).href).catch(() => setError("Couldn't open the privacy policy."))} />
         </Card>
         <Card>

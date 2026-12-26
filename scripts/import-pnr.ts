@@ -14,29 +14,6 @@ const MIRRORS = [
 const BBOXES = ['-38.4,144.3,-37.35,145.8', '-28.1,152.6,-26.95,153.4'] // Melbourne, SEQ
 const NEAR_STATION_M = 1000 // calibration knob: drops trailheads and shopping-centre P&Rs far from a train
 const DEFAULT_BAYS = 50
-// Counts OSM lacks, by OSM id. Public Transport Victoria, Train Car Park dataset (2013), CC BY 4.0.
-// Only stations with a single car park here: the dataset gives one total per station.
-const KNOWN_BAYS: Record<string, number> = {
-  w10631556: 676, // East Malvern
-  w12460964: 413, // Frankston
-  w25699283: 107, // Moonee Ponds
-  w31954775: 364, // Pakenham
-  w46342322: 292, // Murrumbeena
-  w84719803: 70, // Kooyong
-  w85546043: 353, // Bayswater
-  w107693055: 122, // Sandringham
-  w182936544: 214, // Mount Waverley
-  w201513558: 255, // Yarraman
-  w201705913: 590, // Hallam
-  w395921785: 300, // Heidelberg
-  w474296926: 125, // Canterbury
-  w641044685: 6, // Merri
-  w641099885: 159, // Regent
-  w1023107880: 26, // Darebin
-  w1212630005: 261, // Preston
-  r951995: 486, // Coolaroo
-  r19270519: 444, // South Morang
-}
 
 export type OsmParking = { type: string; id: number; center?: { lat: number; lon: number }; lat?: number; lon?: number; tags: Record<string, string> }
 type Station = [name: string, lat: number, lng: number]
@@ -58,7 +35,7 @@ export function transform(els: OsmParking[], stations: Station[]): OfficialSpot[
       ref: `pnr:${e.type[0]}${e.id}`,
       label: (e.tags.name ?? `${near[0]} Station car park`).slice(0, 120),
       lat, lng,
-      approx_bays: Number.isFinite(cap) ? Math.min(2000, Math.max(1, cap)) : KNOWN_BAYS[`${e.type[0]}${e.id}`] ?? DEFAULT_BAYS,
+      approx_bays: Number.isFinite(cap) ? Math.min(2000, Math.max(1, cap)) : DEFAULT_BAYS,
       rules: [], kerb: null, kind: 'car_park',
     })
   }
