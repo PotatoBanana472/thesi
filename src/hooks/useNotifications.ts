@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
-import { formatUntil, reminderAt } from '../rules.ts';
+import { formatUntil, reminderAt, towAlertAt } from '../rules.ts';
 import { startParkTimer, stopParkTimer } from '../../modules/park-timer/index.ts';
 
 const KEY = 'moveCarReminder';
@@ -92,10 +92,10 @@ export async function cancelTowAlert() {
   await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
 }
 
-/** "Clearway in 15 min" before `tow` (from nextTow), if it starts while the car is still checked in (before `expires`). */
+/** "Clearway in 15 min" before `tow` (from nextTow), if it starts before the stay ends or right as it does (see towAlertAt). */
 export async function scheduleTowAlert(tow: Date | null, expires: Date, spotLabel: string): Promise<void> {
   await cancelTowAlert();
-  const at = tow && tow < expires ? reminderAt(tow, new Date(), TOW_LEAD_MIN) : null;
+  const at = towAlertAt(tow, expires, new Date(), TOW_LEAD_MIN);
   if (!at || !(await allowed())) return;
   const id = await Notifications.scheduleNotificationAsync({
     content: {

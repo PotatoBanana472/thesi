@@ -425,6 +425,11 @@ export function reminderAt(until: Date, now: Date = new Date(), leadMin = 10): D
   return new Date(Math.max(until.getTime() - leadMin * 60_000, t + 60_000))
 }
 
+/** When to send the tow alert, or null if the stay ends well before the clearway. Stays are capped in whole minutes at the
+ *  clearway's start, so one that runs right up to it ends up to a minute early: that still needs the alert. */
+export const towAlertAt = (tow: Date | null, expires: Date, now: Date, leadMin: number): Date | null =>
+  tow && tow.getTime() <= expires.getTime() + 60_000 ? reminderAt(tow, now, leadMin) : null
+
 // Sign order: earliest first day, then earliest start.
 export const sortRules = (rules: Rule[]): Rule[] =>
   [...rules].sort((a, b) => Math.min(...a.days) - Math.min(...b.days) || a.start_time.localeCompare(b.start_time))
