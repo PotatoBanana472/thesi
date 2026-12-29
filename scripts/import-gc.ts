@@ -12,6 +12,9 @@ const DOW: Record<string, number> = { MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SA
 const ALL = [1, 2, 3, 4, 5, 6, 7]
 const UNRESTRICTED_DESC = new Set(['', 'UNRESTRICTED', 'NO LIMIT', 'NO SIGN'])
 
+// A second restriction on the sign that we can't model: a zone, a no-stopping window (NSAT), a sub-hour limit, or bays for some drivers only.
+const RESTRICTED = /\bNSAT\b|\bZONE\b|\bONLY\b|\bEXCEPTED\b|\d\/\d+P\b/
+
 const TIME = String.raw`(\d{1,2}(?:[:.]\d{2})?\s*(?:AM|PM)|12\s*NOON|NOON|MIDNIGHT)`
 const RANGE = new RegExp(`${TIME}\\s*(?:-|TO)\\s*${TIME}`)
 
@@ -46,7 +49,7 @@ export function parseBay(type: string, desc: string | null): Rule[] | null {
   const d = (desc ?? '').toUpperCase().replace(/\s+/g, ' ').trim()
   if (type === 'UNRESTRICTED') return UNRESTRICTED_DESC.has(d) ? [] : null
   const hours = /^(\d+) HOUR TIMED$/.exec(type)
-  if (!hours || !d) return null
+  if (!hours || !d || RESTRICTED.test(d)) return null
   const signP = /\b(\d+)P\b/.exec(d)
   if (signP && signP[1] !== hours[1]) return null // type and sign disagree: trust neither
   const allDay = /\bALL DAY\b/.test(d) || (!!signP && !/\d/.test(d.replace(signP[0], ''))) // "8P SAT, SUN": all day on those days

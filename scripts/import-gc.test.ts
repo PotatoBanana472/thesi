@@ -29,6 +29,17 @@ test('Gold Coast sign text -> rules', () => {
   assert.equal(parseBay('2 HOUR TIMED', '3P 9AM-5PM'), null) // type and sign disagree
   assert.equal(parseBay('2 HOUR TIMED', null), null)
   assert.equal(parseBay('ALL DAY PAID', '9am - 5pm'), null)
+  // Signs with a second restriction we can't model must not become plain public parking (real feed text).
+  for (const [type, desc] of [
+    ['2 HOUR TIMED', '2P 9AM - 4PM MON - FRI , NSAT 7AM - 9AM, 4PM - 6PM'],
+    ['2 HOUR TIMED', '2P 9AM-5PM & TAXI ZONE 5PM-MIDNIGHT'],
+    ['2 HOUR TIMED', '9AM - 5PM MON - SAT , LOADING ZONE 6AM - 6PM'],
+    ['2 HOUR TIMED', '2P 9.30AM-2.30PM MON-FRI & 1/4P 7-9AM & 2.30-3.30PM'],
+    ['3 HOUR TIMED', '3P 7AM-5PM MON-FRI CITY OPERATIONAL VEHICLES ONLY'],
+    ['2 HOUR TIMED', '2P VISITORS ONLY'],
+    ['2 HOUR TIMED', 'WASTE MANAGEMENT VEHICLES EXCEPTED 6-6AM. 2P 9am - 10pm (all days)'],
+  ]) assert.equal(parseBay(type, desc), null, desc)
+  assert.deepEqual(one('2 HOUR TIMED', '2P 9AM - 5PM MON - SAT EXCEPT AS SIGNED'), [['123456', '09:00', '17:00', 120]])
 })
 
 test('bays on one street stretch become one spot; far ones split', () => {
