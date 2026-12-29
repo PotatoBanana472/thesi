@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorText, openDirections, openPayApp, useCheckInFlow, useRequireAuth, useSendFullness } from '../../features/actions.ts';
 import { FreeCount, StayPicker, staysFor, VerdictRow } from '../../features/SpotSheet.tsx';
-import { freeState, reportChoices } from '../../free.ts';
+import { freeState, reportChoices, sizeUnknown } from '../../free.ts';
 import { useLocation } from '../../hooks/useLocation.ts';
 import { useSwapFade } from '../../hooks/motion.ts';
 import { useNow } from '../../hooks/useNow.ts';
@@ -206,8 +206,7 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
   const [draft, setDraft] = useState<number | null>(null);
   const step = spot.kind === 'car_park' ? 10 : 1;
   const max = spot.kind === 'car_park' ? 2000 : 50;
-  // ponytail: imported station car parks hold 50 as a placeholder, so a real 50 reads as unknown too; a null column would fix that.
-  const unknown = spot.official && spot.kind === 'car_park' && spot.approx_bays === 50;
+  const unknown = sizeUnknown(spot);
   return (
     <View style={{ gap: space(1) }}>
       <View style={s.cardHead}>

@@ -32,12 +32,12 @@ type Props = {
 // Calibration knob: up to this many bays the capacity bar draws one cell per bay.
 const BAY_CELLS = 16;
 
-/** Count colour by tone: green free, yellow freeing soon, paint-white full, red can't park; grey when nothing recent says. */
+/** Count colour by tone: green free, yellow freeing soon, paint-white full, red can't park; muted when nothing recent says. */
 export const toneInk = (f: Free) =>
-  f.unknown ? colors.textMuted : ({ free: colors.accentInk, soon: colors.highlightInk, full: colors.text, no: colors.signNo })[f.tone];
+  ({ free: colors.accentInk, soon: colors.highlightInk, full: colors.text, unknown: colors.textMuted, no: colors.signNo })[f.tone];
 /** Tint behind the count block, same tone. */
 const toneTint = (f: Free) =>
-  f.unknown ? colors.sunken : ({ free: colors.accentTint, soon: colors.highlightTint, full: colors.sunken, no: colors.pinNoTint })[f.tone];
+  ({ free: colors.accentTint, soon: colors.highlightTint, full: colors.sunken, unknown: colors.sunken, no: colors.pinNoTint })[f.tone];
 
 /** "1 h", "30 min", or the sign's cap as a time ("Until 15:40"). */
 const stayLabel = (m: number, now: Date) =>
@@ -80,7 +80,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const countText = f.tone === 'no' ? null : count ? `~${count} free` : f.label;
   const stat = [
     age && f.report ? (f.report.sensors ? 'council sensors' : f.report.n > 1 ? `${f.report.n} drivers` : '1 driver') : null, // who the count comes from, next to the count
-    f.tone !== 'no' ? (age?.text ?? (count ? null : f.count === null ? null : 'from logged stays')) : null,
+    f.unknown ? 'no recent count' : f.tone !== 'no' ? (age?.text ?? (count ? null : f.count === null ? null : 'from logged stays')) : null,
     f.tone !== 'no' && f.soonAt && f.soonAt > now ? `more free by ${formatUntil(f.soonAt, now)}` : null,
     metered ? formatPrice(price.cents) : apart,
   ].filter(Boolean).join(' · ');
@@ -230,11 +230,12 @@ export function FreeCount({ f, verdict, now, compact }: { f: Free; verdict: Verd
   const word = f.tone === 'no' ? verdictText(verdict, now).head : big ? 'free' : f.label;
   const taken = f.count === null ? null : f.capacity - f.count;
   return (
-    <View style={[s.countBlock, compact && { gap: space(0.5) }, { backgroundColor: toneTint(f) }]} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : word}>
+    <View style={[s.countBlock, compact && { gap: space(0.5) }, { backgroundColor: toneTint(f) }]} accessible accessibilityLabel={big ? `About ${f.count} of about ${f.capacity} spaces free` : f.unknown ? `${word}, no recent count` : word}>
       <View style={s.countRow}>
         {big && <T heavy color={ink} style={compact ? s.countSm : s.count}>{big}</T>}
         <T size={big || f.unknown ? 'lg' : 'xl'} heavy={!f.unknown} bold={f.unknown} color={ink}>{word}</T>
       </View>
+      {f.unknown && <T size="sm" color={colors.textMuted}>No recent count</T>}
       {f.report && f.tone !== 'no' && (
         <T size="sm" mono color={colors.textMuted}>
           {[f.report.sensors ? 'COUNCIL SENSORS' : f.report.n > 1 ? `${f.report.n} DRIVERS` : '1 DRIVER', agoLabel(f.report.at, now)].join(' · ')}

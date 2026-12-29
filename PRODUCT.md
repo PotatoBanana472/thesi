@@ -23,11 +23,11 @@ Thesi is crowdsourced parking information, not a payment app. It doesn't compete
 ## Operating Context
 - Used on the street, often one-handed, in sunlight, at a glance, sometimes while a passenger navigates.
 - Seeded with City of Melbourne open data. Community-posted spots sit on top, with accurate/outdated votes.
-- A spot is a stretch of kerb (or a car park), not a single bay. The map shows a rough free count per spot ("~3 free"), worked out from the number of logged stays. It never shows individual bays.
+- A spot is a stretch of kerb (or a car park), not a single bay. The map says a spot is free only when a fresh council sensor or driver report backs it; otherwise it shows that you may park there, and about how many spaces it has. It never shows individual bays.
 - Logging a stay asks how long the driver will stay. An "I've left" action ends the stay early.
-- Each spot has an estimated capacity, set by whoever posts it and correctable by others. Free count = capacity minus logged stays.
-- Car parks also take a quick "how full is it?" report (nearly empty, half, nearly full, full); a recent report takes over from the logged-stay count.
-- Other drivers only see totals ("~3 free, more by 14:30"), never one person's stay or its end time.
+- Each spot has an estimated capacity, set by whoever posts it and correctable by others. Logged stays can only show a spot filling up (every space logged = full), never that it has room.
+- Car parks also take a quick "how full is it?" report (nearly empty, half, nearly full, full); without a recent one, a car park's room is unknown.
+- Other drivers only see totals ("Full, more by 14:30"), never one person's stay or its end time.
 - The filter takes how long the driver needs ("I need 3 hours") and hides spots that can't give it.
 - When a stay is nearly up, a notification offers "Add 30 min" (capped by the sign's time limit). At its end, it asks "Still parked?" so a forgotten "I've left" doesn't hold the count. No background location.
 - The map filters out spots where the driver can't park right now; it doesn't just colour them.

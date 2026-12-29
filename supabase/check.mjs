@@ -22,6 +22,7 @@ await db.exec(`
   alter table storage.objects enable row level security;
   create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name, '/') $$;
   grant usage on schema public, extensions, auth, storage to anon, authenticated;
+  grant select, insert, delete on storage.objects to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   grant execute on all functions in schema auth to anon, authenticated;
@@ -134,6 +135,11 @@ await db.query(`update public.profiles set banned = true where id = $1`, [D])
 await fails(as(D, `select public.create_spot('Banned user', $1, $2, 1::smallint, null, $3::jsonb)`, [LYGON.lat, LYGON.lng, rules]), /not allowed|banned/i)
 
 // delete account cascades
+// deleting an account lists the user's sign photos first, then removes them: only their own folder shows
+await db.query(`insert into storage.objects (bucket_id, name) values ('sign-photos', $1), ('sign-photos', $2)`, [`${A}/sign1.jpg`, `${B}/sign2.jpg`])
+assert.deepEqual((await as(A, `select name from storage.objects`)).map((o) => o.name), [`${A}/sign1.jpg`])
+assert.equal((await as(null, `select name from storage.objects`)).length, 0)
+assert.equal((await as(A, `delete from storage.objects returning name`)).length, 1)
 await as(A, `select public.delete_account()`)
 assert.equal((await db.query(`select count(*)::int n from public.spots`)).rows[0].n, 0)
 assert.equal((await db.query(`select count(*)::int n from public.profiles where id = $1`, [A])).rows[0].n, 0)

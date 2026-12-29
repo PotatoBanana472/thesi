@@ -1,8 +1,9 @@
 // How free a spot is, from logged stays: the map's stencil and the sheet's big count. Pure, no React imports.
 import { formatUntil } from './rules.ts'
 
-/** free = green paint, soon = yellow (full now, a stay ends soon; or a car park nearly full), full = white, no = can't park. */
-export type Tone = 'free' | 'soon' | 'full' | 'no'
+/** free = green paint, soon = yellow (full now, a stay ends soon; or a car park nearly full), full = white,
+ *  unknown = slate (you may park, room not known), no = can't park. */
+export type Tone = 'free' | 'soon' | 'full' | 'unknown' | 'no'
 /** report: the latest driver report behind the label, n = drivers who agree with it (reporter included).
  *  unknown: you may park there, but nothing recent says whether there is room, so never offer it as free. */
 export type Free = { tone: Tone; label: string; count: number | null; capacity: number; soonAt: Date | null; report?: { at: Date; n: number; sensors?: true }; unknown?: true }
@@ -15,6 +16,7 @@ type Card = {
   fullness: { level: number; at: string; n?: number } | null
   /** Council bay sensors (CBD), only sent when the feed is fresh. */
   sensors?: { free: number; total: number; at: string } | null
+  official?: boolean
 }
 
 const REPORT: { tone: Tone; label: string }[] = [
@@ -30,15 +32,22 @@ export const reportChoices = (kind: Card['kind']) => kind === 'kerb'
   : ['Nearly empty', 'About half', 'Nearly full', 'Full'].map((label, level) => ({ level, label }))
 const KERB_LABEL = ['Spaces free', 'Spaces free', 'Nearly full', 'Full']
 
+/** Imported station car parks hold 50 as a placeholder for "size not known".
+ *  ponytail: so a real 50 reads as unknown too; a null column would fix that. */
+export const sizeUnknown = (s: { official?: boolean; kind: Card['kind']; approx_bays: number }) =>
+  !!s.official && s.kind === 'car_park' && s.approx_bays === 50
+
 /** A reading this old says nothing about now. */
 const STALE_MS = 180 * 60_000
 
-/** Approximate only: never names bays. A recent report beats the stay count (most drivers don't log). */
+/** Approximate only: never names bays. Only a fresh sensor or report can say there is room: most drivers
+ *  don't log, so logged stays can only show a kerb filling up. */
 export function freeState(s: Card, canPark: boolean, now: Date): Free {
   const capacity = s.approx_bays
   const soonAt = s.next_free_at ? new Date(s.next_free_at) : null
   if (!canPark) return { tone: 'no', label: 'No park', count: null, capacity, soonAt: null }
-  const unknown: Free = { tone: 'free', label: 'No recent count', count: null, capacity, soonAt: null, unknown: true }
+  const size = sizeUnknown(s) ? 'Number of spaces unknown' : capacity === 1 ? '~1 space' : `~${capacity} spaces`
+  const unknown: Free = { tone: 'unknown', label: size, count: null, capacity, soonAt: null, unknown: true }
   const stale = (at: string) => now.getTime() - new Date(at).getTime() >= STALE_MS
   // Sensors measure every bay, so they beat reports and stays, unless a driver reported after the last reading.
   const sn = s.sensors
@@ -60,7 +69,7 @@ export function freeState(s: Card, canPark: boolean, now: Date): Free {
   // A car park's logged stays say little about how full it is (most drivers never log): unknown until someone reports.
   if (s.kind === 'car_park') return unknown
   const count = Math.max(0, capacity - s.occupied)
-  if (count > 0) return { tone: 'free', label: `~${count} free`, count, capacity, soonAt }
+  if (count > 0) return unknown
   if (soonAt) return { tone: 'soon', label: soonAt > now ? `Free ${formatUntil(soonAt, now)}` : 'Free soon', count, capacity, soonAt }
   return { tone: 'full', label: 'Full', count, capacity, soonAt: null }
 }

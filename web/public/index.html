@@ -18,7 +18,9 @@ a{color:inherit;text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .m{font-family:var(--m);font-weight:600;font-variant-numeric:tabular-nums}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:8px;background:var(--ink);color:#fff;font-weight:800;font-size:17px;text-decoration:none}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:8px;background:var(--ink);color:#fff;font-weight:800;font-size:17px;text-decoration:none;transition:transform .16s var(--out)}
+.btn:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.btn:hover{transform:translateY(-2px)}}
 
 /* hero: three real screens composed, notification floating over them */
 .hero{background:var(--bg);overflow:hidden;padding-bottom:0}
@@ -78,6 +80,10 @@ h1{font-weight:800;font-size:clamp(40px,12vw,48px);line-height:1.02;letter-spaci
 .plate p{margin-top:10px;color:var(--muted)}
 .perks{margin:16px 0 22px;padding:0;list-style:none;display:grid;gap:10px;font-weight:800;font-size:18px}
 .perks li{display:flex;gap:12px;align-items:baseline}.perks li:before{content:"";flex:none;width:12px;height:12px;background:var(--green);border:2px solid var(--ink);border-radius:50%;transform:translateY(1px)}
+.join{margin:16px 0;padding:0;list-style:none;display:grid;gap:14px;counter-reset:s}
+.join li{counter-increment:s;display:flex;align-items:center;gap:12px}.join li:before{content:counter(s);flex:none;width:32px;height:32px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px}
+.join .btn{flex:1;max-width:320px;min-height:60px;padding:0 12px;font-size:18px;white-space:normal;text-align:center}.join .gp img{height:48px}
+.plate .wait{font-size:15px}
 .fcard{background:var(--yellow);border:3px solid var(--ink);border-radius:14px;padding:26px 22px;display:flex;flex-direction:column;justify-content:center;gap:18px}
 .fcard img{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;filter:drop-shadow(0 .6em 1em rgba(0,0,0,.3))}
 .fcard p{font-weight:800;font-size:19px;line-height:1.25;text-align:center}
@@ -132,7 +138,7 @@ h1{font-size:68px}.sub{font-size:21px}.cta{margin-top:28px}
 <div>
 <h1>Stop circling. Start parking.</h1>
 <p class="sub">Thesi reads the sign for you. See which streets have room, and until when you can stay.</p>
-<div class="cta"><a class="gp" data-cta href="https://play.google.com/apps/testing/com.thesi.app"><img src="/img/google-play-badge.png" width="564" height="168" alt="Get it on Google Play"></a><span class="note">Free. Closed testing. Android.</span><span class="trust">Built on City of Melbourne, Brisbane and Gold Coast council data</span></div>
+<div class="cta"><a class="btn" href="#join">Join the Android beta</a><span class="note">Free. Closed testing. Android.</span><span class="trust">Built on City of Melbourne, Brisbane and Gold Coast council data</span></div>
 </div>
 <div class="stage">
 <div class="ph real s-l"><div class="sb" style="--bg:#E7E6DD;--fg:#1B1C1E" aria-hidden="true"><b>21:45</b><svg viewBox="0 0 55 12"><use href="#sbi"/></svg></div><img src="/img/light-map-wide.webp" width="560" height="1140" alt="Thesi map of the Melbourne CBD with green kerbs on Collins St, Little Collins St and other streets where parking is available."></div>
@@ -177,13 +183,18 @@ h1{font-size:68px}.sub{font-size:21px}.cta{margin-top:28px}
 
 </div></div></section>
 
-<section class="founder"><div class="wrap">
+<section class="founder" id="join"><div class="wrap">
 <div class="fgrid">
 <div class="plate">
 <h2>Join the beta, get in early.</h2>
 <p>Thesi is in closed testing on Google Play. Testers who join now get:</p>
 <ul class="perks"><li>Ad-free for life</li><li>Your name or handle in the app credits, if you want it</li><li>First access to new features and new cities</li></ul>
-<a class="gp" data-cta href="https://play.google.com/apps/testing/com.thesi.app"><img src="/img/google-play-badge.png" width="564" height="168" alt="Get it on Google Play"></a>
+<p>Use the same Google account as Google Play on your phone for both steps.</p>
+<ol class="join">
+<li><a class="btn" data-cta href="https://groups.google.com/g/thesi-testers/about">Join the testers group</a></li>
+<li><a class="gp" data-cta href="https://play.google.com/apps/testing/com.thesi.app"><img src="/img/google-play-badge.png" width="564" height="168" alt="Get it on Google Play"></a></li>
+</ol>
+<p class="wait">If Google Play says the app isn't available yet, testing opens soon. Join the group and try again in a few days.</p>
 </div>
 <div class="fcard"><img class="flogo" src="/img/logo.svg" width="120" height="120" alt="" loading="lazy"><p>Park without watching the clock.</p></div>
 </div>

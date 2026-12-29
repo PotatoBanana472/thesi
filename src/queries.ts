@@ -151,16 +151,19 @@ export function useSpot(id: number) {
 }
 
 // Signed-out drivers park locally: the stay lives on this phone and the server never hears of it.
+// It outlives signing in, and wins while it's there: a signed-in check-in clears it, so it's always the newer one.
 const GUEST_KEY = 'guestStay';
 const guestStay = (graceMs = 0) => activeGuestStay(localStorage.getItem(GUEST_KEY), new Date(), graceMs);
-const saveGuestStay = (s: CheckIn | null) => (s ? localStorage.setItem(GUEST_KEY, JSON.stringify(s)) : localStorage.removeItem(GUEST_KEY));
+const saveGuestStay = (s: CheckIn) => localStorage.setItem(GUEST_KEY, JSON.stringify(s));
+export const clearGuestStay = () => localStorage.removeItem(GUEST_KEY);
 
 /** The stay still running, or with `graceMs` one that ended up to that long ago (Parked shows time's up). */
 export function useMyCheckIn(userId: string | null, graceMs = 0) {
   return useQuery({
     queryKey: ['checkin', userId, graceMs],
     queryFn: async () => {
-      if (!userId) return guestStay(graceMs);
+      const local = guestStay(graceMs);
+      if (!userId || local) return local;
       const data = must(await supabase.from('check_ins')
         .select('id, spot_id, started_at, expires_at, ended_at')
         .is('ended_at', null).gt('expires_at', new Date(Date.now() - graceMs).toISOString())
@@ -245,9 +248,11 @@ export function useCheckIn() {
   return useMutation({
     mutationFn: async (v: { spotId: number; lat: number; lng: number; minutes: number }) => {
       if (!userId) { const g = newGuestStay(v.spotId, v.minutes, new Date()); saveGuestStay(g); return g; }
-      return CheckInSchema.parse(must(await supabase.rpc('check_in', {
+      const ci = CheckInSchema.parse(must(await supabase.rpc('check_in', {
         p_spot_id: v.spotId, p_lat: v.lat, p_lng: v.lng, p_minutes: v.minutes,
       })));
+      clearGuestStay();
+      return ci;
     },
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
   });
@@ -255,11 +260,10 @@ export function useCheckIn() {
 
 export function useExtendStay() {
   const qc = useQueryClient();
-  const { userId } = useSession();
   return useMutation({
     mutationFn: async (minutes: number) => {
       const g = guestStay();
-      if (!userId && g) { const next = extendGuestStay(g, minutes); saveGuestStay(next); return next; }
+      if (g) { const next = extendGuestStay(g, minutes); saveGuestStay(next); return next; }
       return CheckInSchema.parse(must(await supabase.rpc('extend_stay', { p_minutes: minutes })));
     },
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
@@ -288,7 +292,7 @@ export function useCheckOut() {
   const qc = useQueryClient();
   const { userId } = useSession();
   return useMutation({
-    mutationFn: async () => { if (userId) must(await supabase.rpc('check_out')); else saveGuestStay(null); },
+    mutationFn: async () => { if (userId) must(await supabase.rpc('check_out')); clearGuestStay(); },
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
   });
 }

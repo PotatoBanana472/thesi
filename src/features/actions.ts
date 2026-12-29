@@ -14,7 +14,7 @@ import { useLocation } from '../hooks/useLocation.ts';
 import { cancelMoveCarReminder, cancelTowAlert, hideParkTimer, scheduleMoveCarReminder, scheduleTowAlert, showParkTimer } from '../hooks/useNotifications.ts';
 import { clearParked, setParked } from '../parked.ts';
 import { addProof } from '../parkLog.ts';
-import { useCheckIn, useCheckOut, useExtendStay, useReportFullness, useSession, type CheckIn, type SpotCard } from '../queries.ts';
+import { clearGuestStay, useCheckIn, useCheckOut, useExtendStay, useReportFullness, useSession, type CheckIn, type SpotCard } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { evaluate, formatUntil, moveBy, nextTow, regionAt, verdictText } from '../rules.ts';
 import { must, supabase } from '../supabase.ts';
@@ -138,6 +138,7 @@ export async function signOut() {
   await cancelMoveCarReminder();
   await cancelTowAlert();
   hideParkTimer();
+  clearGuestStay();
   must(await supabase.auth.signOut());
 }
 
@@ -151,6 +152,7 @@ export async function deleteAccount(userId: string) {
   await cancelTowAlert();
   hideParkTimer();
   clearParked();
+  clearGuestStay();
   await supabase.auth.signOut();
 }
 

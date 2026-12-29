@@ -2,9 +2,10 @@ import { useSyncExternalStore } from 'react';
 
 // Asphalt & Line Paint (2026-12-11, .impeccable/surfaces/src-app-index-tsx.md): the map is the street, painted like a road.
 // Paint (muted 2026-12-11, softer than raw road paint): white #F4F3EE, yellow #E3BC4E (freeing soon only), green #5FA97E (free), red #D06A5F (can't park only).
-// All three fills take ink text (>= 4.8:1); white on the muted red would be 3.8:1.
+// Slate #7189B5 (2026-12-29): you may park, room not known. Not paint that claims anything.
+// All fills take ink text (>= 4.8:1); white on the muted red would be 3.8:1.
 // Dark = asphalt (bluestone-cool); light = concrete daylight, same paint. rounded plates and chrome (radius below), 2 dp painted rules, no shadows.
-export const PAINT = { white: '#F4F3EE', yellow: '#E3BC4E', green: '#5FA97E', red: '#D06A5F', ink: '#1B1C1E' };
+export const PAINT = { white: '#F4F3EE', yellow: '#E3BC4E', green: '#5FA97E', red: '#D06A5F', slate: '#7189B5', ink: '#1B1C1E' };
 export const RED_ON_ASPHALT = '#F2766B'; // red as text or a ring on the dark hero/map plates: at least 4:1 (rings), 6:1 on dark bg
 
 const dark = {
@@ -186,7 +187,7 @@ export const rule = 2; // painted line width
 
 /** Paint for a free tone (src/free.ts). Map plates are asphalt in both themes, so `ink` is the tone as text on asphalt;
  *  `fill` + `text` are the tone as a solid block (selected pin, sheet count bar). */
-export function paint(tone: 'free' | 'soon' | 'full' | 'no'): { fill: string; text: string; ink: string } {
-  const fill = { free: PAINT.green, soon: PAINT.yellow, full: PAINT.white, no: PAINT.red }[tone];
+export function paint(tone: 'free' | 'soon' | 'full' | 'unknown' | 'no'): { fill: string; text: string; ink: string } {
+  const fill = { free: PAINT.green, soon: PAINT.yellow, full: PAINT.white, unknown: PAINT.slate, no: PAINT.red }[tone];
   return { fill, text: PAINT.ink, ink: tone === 'no' ? RED_ON_ASPHALT : fill }; // red text on asphalt: 5.3:1
 }

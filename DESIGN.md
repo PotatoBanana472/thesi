@@ -15,6 +15,7 @@ colors:
   paint-yellow: "#E3BC4E"
   paint-green: "#5FA97E"
   paint-red: "#D06A5F"
+  paint-slate: "#7189B5"
   action: "#F4F3EE"
   on-action: "#1B1C1E"
   accent-tint: "#173F38"
@@ -140,13 +141,13 @@ components:
 
 > `src/theme.ts` (and `src/ui`) is the source of truth; if this file disagrees with the code, the code wins.
 
-Thesi answers one question, can I park here and until when, by looking like the road itself: plain ground, kerb-grey edges, and four colours of road-marking paint. Dark is the street at night, in navy; light is concrete in daylight with the same paint. Soft everywhere, but shape = kind: sign plates 6, chips and small buttons 10, anything 44 dp or taller (buttons, inputs, rows, the segmented bar) 12, cards 20, the spot sheet 28; only the search bar, FABs, avatar and map pins/status pills are pills. Rules are 2 dp painted lines, and there are no shadows or gradients. The type is Public Sans (civic, neutral), set no lighter than Medium 500, because thin text washes out in sunlight.
+Thesi answers one question, can I park here and until when, by looking like the road itself: plain ground, kerb-grey edges, four colours of road-marking paint, and a slate for "you may park, room not known". Dark is the street at night, in navy; light is concrete in daylight with the same paint. Soft everywhere, but shape = kind: sign plates 6, chips and small buttons 10, anything 44 dp or taller (buttons, inputs, rows, the segmented bar) 12, cards 20, the spot sheet 28; only the search bar, FABs, avatar and map pins/status pills are pills. Rules are 2 dp painted lines, and there are no shadows or gradients. The type is Public Sans (civic, neutral), set no lighter than Medium 500, because thin text washes out in sunlight.
 
 Built for the street: one-handed, in sunlight, mid-glance. 52 dp primary buttons, 40 dp chips (44 dp hit target) and 48 dp inputs, an 84 px count, and layouts that must survive 1.3x font scale. The colour scheme is read once at launch.
 
 **Key Characteristics:**
-- Paint is meaning: green = free, yellow = "freeing soon" and nothing else; the primary action is ink (white on navy, ink on concrete), white = full, red = can't park and nothing else.
-- Every number the map shows is approximate: "~3 free" per street stretch, never individual bays, always credited to logged stays.
+- Paint is meaning: green = free, yellow = "freeing soon" and nothing else; the primary action is ink (white on navy, ink on concrete), white = full, slate = may park but no recent count, red = can't park and nothing else.
+- Every number the map shows is approximate, per street stretch, never individual bays. "Free" needs a fresh council sensor or driver report; logged stays only show a street filling up. Without one the spot shows its size ("~12 spaces"), never a free count.
 - Flat. Hierarchy comes from size, weight, and painted 2 dp rules, never shadow.
 - Android first; same look on iOS.
 
@@ -160,17 +161,18 @@ Single source: `PAINT` and the `dark`/`light` objects in `src/theme.ts`. Values 
 - **Line Yellow** `#E3BC4E`: freeing-soon pins and counts, and the parked marker. Status only, never a button; as text it is only used on navy (8.1:1 on surface). On concrete the text variant is dark ochre `#7A5F00`.
 - **Bike-Lane Green** `#5FA97E`: free pins, the count bar fill, switches. Green as text uses `accent-ink` (`#5FC98B` dark, `#17663A` light).
 - **Stop Red** `#D06A5F`: can't-park only (pins, no_parking / no_stopping / clearway signs, overdue). Text variants `red-on-asphalt` `#F2766B` (6.3:1 on bg), `no-ink`, `sign-no`.
+- **Slate** `#7189B5` (`paint-slate`): you may park, no recent count. Pins ("P"), dots, kerb lines, the sheet stripe, the legend. Ink on it 4.8:1; 3.2:1 from Line White (full), 3.2:1 on ordinary dark roads (2.4 on major roads, casing separates) and 4.5:1 on the dark base. It is close to green in lightness, so hue and the label tell them apart.
 - **Ink** `#1B1C1E`: text on any paint fill; the search slab fill in dark; text in light.
 
 ### Ground
 - Night navy `#101A2E` (bg, map), `surface #1A2844`, block fill `sunken #0A1222`, kerb `line #2E4166`, control edge `border #7189B5` (4.2:1 on surface). The Parked! hero is `#21335A` in dark and `#26282A` in light.
 - Light: concrete `bg #F3F1EB`, map `#E7E5DD`, surface `#FBFAF6`, sunken `#E8E5DD`, line `#D6D3CA`, border `#7A7F84`.
-- **Map paint contrast (WCAG 1.4.11, 3:1 for graphics).** Raw on the light map: green 2.2, yellow 1.4, white 1.1, red 2.8; no tone passes on its own. So kerb paint carries a casing each side: warm grey `#78766E` in light (3.6:1 on the map, 4.3:1 on roads; not a black outline), ink on dark. On the dark map every tone is already >= 4.6 on the base (>= 3.0 on the lightest road), so the ink casing is for separation only. Ink text on paint fills: green 6.1, yellow 9.4, white 15.3, red 4.8.
+- **Map paint contrast (WCAG 1.4.11, 3:1 for graphics).** Raw on the light map: green 2.2, yellow 1.4, white 1.1, red 2.8; no tone passes on its own. So kerb paint carries a casing each side: warm grey `#78766E` in light (3.6:1 on the map, 4.3:1 on roads; not a black outline), ink on dark. On the dark map green, yellow, white and red are >= 4.6 on the base (>= 3.0 on the lightest road) and slate is 4.5 on the base, 3.2 on ordinary roads and 2.4 on major roads (#364C74), where its dark casing (5.3) carries it: no slate clears 3:1 against both that road and Line White. Ink text on paint fills: green 6.1, yellow 9.4, white 15.3, red 4.8.
 
 ### Named Rules
 **Ink Is the Action.** The one thing to press next is `action` (`#F4F3EE` on navy, `#1B1C1E` on concrete, text `on-action`), not paint, so no status colour doubles as a tap target. Yellow means "freeing soon" only. Not decoration.
 **The Red Means No.** Red appears only where parking is prohibited.
-**The Paint Pair Rule.** Each paint is paired with its own text colour (`paint()` in `theme.ts`): ink on every fill (green 6.1, yellow 9.4, white 15.3, red 4.8). Never put white text on a paint fill; on the muted red it is 3.8:1.
+**The Paint Pair Rule.** Each paint is paired with its own text colour (`paint()` in `theme.ts`): ink on every fill (green 6.1, yellow 9.4, white 15.3, red 4.8, slate 4.8). Never put white text on a paint fill; on the muted red it is 3.8:1.
 
 ## Typography
 
@@ -207,7 +209,7 @@ None. No shadows, no blur, no gradients. Layers separate by fill step (ground, s
 **Do**
 - Use the radius tokens in `src/theme.ts`: plate 6, thumb 8, chip and small button 10, control 12 (44 dp and taller), card 20, sheet 28; `pill` only for the search bar, FABs, avatar, user dot, stay ring, map pins and status pills (the Parked pill).
 - On the spot sheet, the tone (free green, soon yellow, no red) paints a 4 dp stripe on the sheet's top edge and tints the count block.
-- Show counts as "~N" and say they come from logged stays.
+- Show counts as "~N" and say what they come from (council sensors or drivers). Never call a spot free from logged stays.
 - Check text contrast on the actual fill, light and dark.
 
 **Don't**

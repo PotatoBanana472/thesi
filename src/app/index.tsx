@@ -1,4 +1,4 @@
-// Map home: search, kerbs painted by how free they are (from logged stays), sheet for the selected spot.
+// Map home: search, kerbs painted by how free they are (sensors, driver reports, stays filling up), sheet for the selected spot.
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, BackHandler, FlatList, Keyboard, PanResponder, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
@@ -37,8 +37,8 @@ function minutesLeft(v: Verdict, at: Date): number | null {
 const NEEDS = [1, 2, 3, 4].map((h) => ({ label: h === 4 ? '4 h+' : `${h} h`, min: h * 60 }));
 // Bays a regular driver can't use: picking one shows only those, as parkable (permit holders, couriers).
 const BAYS = { disabled: 'Accessible bays', loading: 'Loading zones' } as const;
-/** Declutter order after the selected pin: free spots never hide under full or no-park ones. */
-const RANK: Record<Tone, number> = { free: 1, soon: 2, full: 3, no: 4 };
+/** Declutter order after the selected pin: parkable spots never hide under full or no-park ones; real counts get the labels first. */
+const RANK: Record<Tone, number> = { free: 1, soon: 2, unknown: 2.5, full: 3, no: 4 };
 /** Train stations in Greater Melbourne and SE Queensland (OpenStreetMap, ODbL), [name, lat, lng]. */
 const STATIONS = (stationRows as [string, number, number][]).map(([name, lat, lng]) => ({ name, lat, lng }));
 
@@ -141,7 +141,7 @@ export default function MapScreen() {
     return () => sub.remove();
   }, [filterOpen, listOpen, selected]));
 
-  // Arriving later: stay counts say nothing about then, so pins read the sign only (green = can park, label = its limit).
+  // Arriving later: live counts say nothing about then, so pins read the sign only (green = can park, label = its limit).
   // short = parkable but under `need` (yellow "Only 1h20"); keep = passes the free/bay filters; ok = passes every filter.
   const h24 = isClock24();
   const states = useMemo(() => {
@@ -166,7 +166,7 @@ export default function MapScreen() {
 
   // Unselected: a dark plate with the paint as kerb and stencil. Selected: the plate fills with the paint.
   const pins: Pin[] = useMemo(() => {
-    const rank = (sp: SpotCard) => { const st = states.get(sp.id)!; return sp.id === selected ? 0 : st.short ? 3.5 : RANK[st.f.tone] + (st.f.unknown ? 0.5 : 0); }; // real counts get the labels first
+    const rank = (sp: SpotCard) => { const st = states.get(sp.id)!; return sp.id === selected ? 0 : st.short ? 3.5 : RANK[st.f.tone]; };
     return [...shown].sort((a, b) => rank(a) - rank(b)).map((sp) => {
       const { v, f, short } = states.get(sp.id)!;
       const p = paint(short ? 'soon' : f.tone);
@@ -187,6 +187,7 @@ export default function MapScreen() {
   // Spots the "How long do you need?" filter keeps off the list: say so instead of hiding them silently.
   const tooShort = useMemo(() => shown.filter((sp) => states.get(sp.id)!.short && states.get(sp.id)!.keep).length, [shown, states]);
   const allFiltered = !!data?.length && shown.length === 0;
+  const filteredText = f.freeOnly ? 'Nothing here is known to be free. Turn off Free spaces to see the rest.' : 'No spots here fit your filters.';
   const noneHere = !spots.isFetching && !offline && data?.length === 0;
 
   const spot: SpotCard | undefined = data?.find((sp) => sp.id === selected);
@@ -316,7 +317,11 @@ export default function MapScreen() {
       if (d < bestD) { best = sp; bestD = d; }
     }
     setFilterOpen(false);
-    if (!best) { setSearchError('No free spaces showing here. Zoom out or move the map.'); return; }
+    if (!best) {
+      const mayHave = (data ?? []).some((sp) => states.get(sp.id)?.f.unknown);
+      setSearchError(mayHave ? 'Nothing here is known to be free. Spots with no recent count may have room.' : 'No free spaces showing here. Zoom out or move the map.');
+      return;
+    }
     setListOpen(false);
     setTouched(true);
     map.current?.moveTo({ lat: best.lat, lng: best.lng }, 17);
@@ -355,7 +360,7 @@ export default function MapScreen() {
 
       {/* Map ↔ list: a short crossfade, no movement (toggled often). */}
       <Appear show={listOpen} inMs={150} outMs={180} style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: topH }]}>
-          <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && (allFiltered ? 'No spots here fit your filters.' : 'No spots here yet. Move the map, or be the first to add one.')}>
+          <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && (allFiltered ? filteredText : 'No spots here yet. Move the map, or be the first to add one.')}>
             <FlatList
               data={nearby}
               keyExtractor={(sp) => String(sp.id)}
@@ -471,7 +476,7 @@ export default function MapScreen() {
         </Appear>
         <Appear show={!listOpen && !panel.mounted && !spots.isFetching && !offline && allFiltered} y={-8}>
           <View style={[shared.edge, s.loading]} accessibilityLiveRegion="polite">
-            <T size="sm" color={colors.textMuted} style={{ flexShrink: 1 }}>No spots here fit your filters.</T>
+            <T size="sm" color={colors.textMuted} style={{ flexShrink: 1 }}>{filteredText}</T>
           </View>
         </Appear>
         <Appear show={!listOpen && !panel.mounted && noneHere} y={-8} style={{ alignSelf: 'stretch' }}>
@@ -569,6 +574,7 @@ const LEGEND: { tone: Tone; sample: string; text: string }[] = [
   // getter: follows the 12/24h clock setting, which can change after import
   { tone: 'soon', get sample() { const d = new Date(2000, 0, 1, 14, 30); return `FREE ${formatUntil(d, d).toUpperCase()}`; }, text: 'Free soon, or only for a short stay' },
   { tone: 'full', sample: 'FULL', text: 'Full for now' },
+  { tone: 'unknown', sample: 'P', text: 'Can park but no recent count' },
   { tone: 'no', sample: 'NO STOPPING', text: "Can't park now" },
 ];
 

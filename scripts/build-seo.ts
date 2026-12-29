@@ -92,7 +92,7 @@ ${o.ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replac
 Contact <a href="mailto:thesi.parking.app@gmail.com">thesi.parking.app@gmail.com</a>.</footer></main></body></html>`
 }
 
-const cta = `<p><a class="btn" href="${PLAY}">Get Thesi on Android (free beta)</a></p>`
+const cta = `<p><a class="btn" href="/#join">Get Thesi on Android (free beta)</a></p>`
 
 export function suburbPage(place: string, city: string, spots: Spot[], site: string, updated: string) {
   const s = summarize(spots)

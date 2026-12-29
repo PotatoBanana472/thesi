@@ -371,7 +371,7 @@ export function SpotRow({ spot, now, at, bay, onPress }: { spot: SpotCard; now: 
       <SignGlyph rule={rule} />
       <View style={{ flex: 1 }}>
         <SpotName label={spot.label} />
-        <T size="sm" bold color={v.canPark ? colors.pinLongInk : colors.signNo}>{head}{free && <T size="sm" bold={!free.unknown} color={free.unknown ? colors.textMuted : colors.pinLongInk}>{` • ${free.label}`}</T>}</T>
+        <T size="sm" bold color={!v.canPark ? colors.signNo : free?.unknown ? colors.text : colors.pinLongInk}>{head}{free && <T size="sm" bold={!free.unknown} color={free.unknown ? colors.textMuted : colors.pinLongInk}>{` • ${free.label}`}</T>}</T>
       </View>
       <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
     </Pressable>
