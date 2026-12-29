@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { esc, formatRule } from './s.js';
-import { formatRule as appFormatRule } from '../../src/rules.ts';
+import { formatRule as appFormatRule, setClock24 } from '../../src/rules.ts';
 
 const rules = [
   { type: 'timed', days: [1, 2, 3, 4, 5], start_time: '08:00:00', end_time: '18:00:00', max_stay_min: 120, public_holidays_excepted: false },
@@ -12,6 +12,7 @@ const rules = [
 ];
 
 test('formatRule matches src/rules.ts', () => {
+  setClock24(false); // the share page is 12-hour only
   for (const r of rules) assert.equal(formatRule(r), appFormatRule(r));
 });
 

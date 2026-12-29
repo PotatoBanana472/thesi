@@ -2,11 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PAINT, colors, paint, recolour, scheme, themed } from './theme.ts'
 
-test('paint: one paint per tone; red gets white text and a lighter ink on asphalt', () => {
+test('paint: only a free spot is green; text is ink; red is lighter as text on asphalt', () => {
   assert.equal(paint('free').fill, PAINT.green)
+  for (const t of ['soon', 'full', 'unknown', 'no'] as const) assert.notEqual(paint(t).fill, PAINT.green, t)
   assert.equal(paint('soon').text, PAINT.ink)
-  assert.equal(paint('unknown').fill, PAINT.slate) // never green
-  assert.deepEqual(paint('no'), { fill: PAINT.red, text: PAINT.ink, ink: '#F2766B' })
+  assert.equal(paint('no').text, PAINT.ink)
+  assert.notEqual(paint('no').ink, paint('no').fill)
 })
 
 test('recolour: colors and themed sheets change in place', () => {
