@@ -76,7 +76,7 @@ function Detail({ p, onBack }: { p: Proof; onBack: () => void }) {
           <T size="sm" mono color={colors.textMuted}>{when(p)}</T>
         </View>
         <View style={[s.plate, { backgroundColor: v.bg, borderColor: v.edge }]}>
-          <T size="sm" bold color={v.muted}>Thesi said</T>
+          <T size="sm" bold color={v.muted}>ParkTill said</T>
           <T size="xl" heavy color={v.ink}>{head}</T>
           {!!sub && <T size="sm" color={v.ink}>{sub}</T>}
         </View>

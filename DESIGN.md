@@ -1,5 +1,5 @@
 ---
-name: Thesi
+name: ParkTill
 description: Street parking answered at a glance, painted like a road: night navy or daylight concrete, muted line paint, soft chrome, civic road-sign type.
 colors:
   bg: "#101A2E"
@@ -133,7 +133,7 @@ components:
     height: "56px"
 ---
 
-# Design System: Thesi
+# Design System: ParkTill
 
 ## Overview
 
@@ -141,7 +141,7 @@ components:
 
 > `src/theme.ts` (and `src/ui`) is the source of truth; if this file disagrees with the code, the code wins.
 
-Thesi answers one question, can I park here and until when, by looking like the road itself: plain ground, kerb-grey edges, four colours of road-marking paint, and a slate for "you may park, room not known". Dark is the street at night, in navy; light is concrete in daylight with the same paint. Soft everywhere, but shape = kind: sign plates 6, chips and small buttons 10, anything 44 dp or taller (buttons, inputs, rows, the segmented bar) 12, cards 20, the spot sheet 28; only the search bar, FABs, avatar and map pins/status pills are pills. Rules are 2 dp painted lines, and there are no shadows or gradients. The type is Public Sans (civic, neutral), set no lighter than Medium 500, because thin text washes out in sunlight.
+ParkTill answers one question, can I park here and until when, by looking like the road itself: plain ground, kerb-grey edges, four colours of road-marking paint, and a slate for "you may park, room not known". Dark is the street at night, in navy; light is concrete in daylight with the same paint. Soft everywhere, but shape = kind: sign plates 6, chips and small buttons 10, anything 44 dp or taller (buttons, inputs, rows, the segmented bar) 12, cards 20, the spot sheet 28; only the search bar, FABs, avatar and map pins/status pills are pills. Rules are 2 dp painted lines, and there are no shadows or gradients. The type is Public Sans (civic, neutral), set no lighter than Medium 500, because thin text washes out in sunlight.
 
 Built for the street: one-handed, in sunlight, mid-glance. 52 dp primary buttons, 40 dp chips (44 dp hit target) and 48 dp inputs, an 84 px count, and layouts that must survive 1.3x font scale. The colour scheme is read once at launch.
 

@@ -43,7 +43,7 @@ export default function CreditsScreen() {
       <ScrollView contentContainerStyle={{ gap: space(1.5), paddingBottom: space(3) }}>
         <Card>
           <T bold>Data sources</T>
-          <T>{"Thesi is independent. It doesn't represent any council or government."}</T>
+          <T>{"ParkTill is independent. It doesn't represent any council or government."}</T>
           {error && <ErrorText>{error}</ErrorText>}
           <View style={s.groups}>
             {SOURCES.map(({ publisher, links }) => (

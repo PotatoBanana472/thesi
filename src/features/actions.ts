@@ -31,7 +31,7 @@ export function openDirections(to: { lat: number; lng: number }, mode: 'walk' | 
   Linking.openURL(directionsUrl(to, mode, Platform.OS === 'ios')).catch(() => Alert.alert("Couldn't open maps."));
 }
 
-// Thesi doesn't take payment: metered spots hand off to the paid apps. The store page shows "Open" when the app is installed.
+// ParkTill doesn't take payment: metered spots hand off to the paid apps. The store page shows "Open" when the app is installed.
 // ponytail: Android ids not verified for CellOPark/PayByPhone, so those open a Play search; add ids once checked.
 const PAY_STORE: Record<string, { android?: string; ios: string }> = {
   EasyPark: { android: 'net.easypark.android', ios: 'id449594317' },

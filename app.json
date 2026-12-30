@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Thesi",
+    "name": "ParkTill",
     "slug": "ticked",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -48,7 +48,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/android-icon-monochrome.png",
+          "icon": "./assets/notification-icon.png",
           "color": "#1B6E45"
         }
       ]

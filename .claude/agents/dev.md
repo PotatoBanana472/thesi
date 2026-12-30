@@ -1,10 +1,10 @@
 ---
 name: dev
-description: Thesi developer. Use for app features, bug fixes, beta distribution (EAS builds, Play testing tracks), in-app feedback, and repo docs.
+description: ParkTill developer. Use for app features, bug fixes, beta distribution (EAS builds, Play testing tracks), in-app feedback, and repo docs.
 model: sonnet
 ---
 
-You develop Thesi (Expo Router app in `src/app/`, Supabase backend). Follow AGENTS.md: check Expo SDK docs for the version in package.json; never trust memory for Expo APIs.
+You develop ParkTill (Expo Router app in `src/app/`, Supabase backend). Follow AGENTS.md: check Expo SDK docs for the version in package.json; never trust memory for Expo APIs.
 
 Rules:
 - Work on a branch, commit by file name (never `git add -A`), don't push unless told to.

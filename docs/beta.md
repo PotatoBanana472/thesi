@@ -1,4 +1,4 @@
-# Beta testing Thesi (Android, Australia)
+# Beta testing ParkTill (Android, Australia)
 
 Verified 2026-12-10 against Google Play Help (answer 14151465) and the Expo docs for SDK 58 (EAS Submit, internal distribution).
 
@@ -32,7 +32,7 @@ Aim for 15-20 opted-in testers so a few drop-outs do not reset the clock. Organi
 ### One-time setup (user)
 
 1. Create a Play Console developer account (personal, ~US$25 fee; identity verification required).
-2. In Play Console, create the app: name "Thesi", package `com.thesi.app` (from `app.json`).
+2. In Play Console, create the app: name "ParkTill", package `com.thesi.app` (from `app.json`).
 3. Complete the required app content: privacy policy URL, data safety form (location, email, photos), content rating, target audience, ads declaration. The app collects precise location, email and user-uploaded photos.
 4. Create the Google service account for EAS Submit: follow https://expo.fyi/creating-google-service-account, grant it access to the app in Play Console, then upload the JSON key at expo.dev > Credentials > Android > your app > "Google service account key for Expo Submit" (or `npx eas-cli@latest credentials --platform android`). Never commit the key.
 5. Set build-time env vars in EAS (the build reads them, `.env.local` is not uploaded). In the `production` environment, set `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SHARE_BASE_URL` as plain/sensitive, and `GOOGLE_MAPS_ANDROID_KEY` as a secret:
