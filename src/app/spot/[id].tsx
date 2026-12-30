@@ -213,7 +213,7 @@ function CapacityCard({ spot }: { spot: SpotCard }) {
     <View style={{ gap: space(1) }}>
       <View style={s.cardHead}>
         <View style={{ flex: 1 }}>
-          <T bold>{unknown ? 'Number of spaces unknown' : `About ${spot.approx_bays} spaces`}</T>
+          <T bold>{unknown ? 'Number of spaces unknown' : `About ${spot.approx_bays} ${spot.approx_bays === 1 ? 'space' : 'spaces'}`}</T>
           {estimate.isSuccess && <T size="sm" color={colors.textMuted}>Thanks!</T>}
         </View>
         {draft === null
