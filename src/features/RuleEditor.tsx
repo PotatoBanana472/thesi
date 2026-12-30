@@ -40,7 +40,7 @@ export function RuleEditor({ initial, onDone, onCancel, onDelete }: Props) {
   }
 
   function save() {
-    const candidate = anytime ? { ...r, start_time: '00:00', end_time: '00:00' } : r;
+    const candidate = anytime || r.start_time === r.end_time ? { ...r, start_time: '00:00', end_time: '00:00' } : r;
     const res = RuleSchema.safeParse(candidate);
     if (!res.success) {
       setError(r.days.length ? res.error.issues[0].message : 'Pick at least one day');
