@@ -55,7 +55,7 @@ const STAY: Record<string, number> = { '1/4': 15, '1/2': 30 }
 /**
  * One sign -> what it says. park: a sign you can park under (rules may be [] = no limit). overlay: a part-time
  * no stopping / no parking / clearway on the same stretch. null: can't read it. 'ignore': not about free kerb parking.
- * ponytail: "any time" no-stopping signs are ignored (they mark corners and driveways, and would wipe out whole stretches);
+ * ponytail: "any time" no-stopping and clearway signs are ignored (they mark corners and driveways, and would wipe out whole stretches);
  * use parking-line-locations geometry to place them if a spot shows parking where it shouldn't.
  */
 export function parseSign(type: string, times: string | null): { park: Rule[] } | { overlay: Rule[] } | null | 'ignore' {
@@ -83,7 +83,8 @@ export function parseSign(type: string, times: string | null): { park: Rule[] } 
   }
   if (t === 'P (No Limit)' || t === 'P Angle (No Limit)') return times === null ? { park: [] } : null
   const block = t === 'No Stopping Specified Times' ? 'no_stopping' : t === 'No Parking Specified Times' ? 'no_parking'
-    : /^Clearway.*Specified Times$/.test(t) ? 'clearway' : null
+    : /^Clearway.*Specified Times$/.test(t) ? 'clearway'
+    : /^(Clearway C|C Tow Away)$/.test(t) && times !== null && !/^\s*AT ALL TIMES/i.test(times) ? 'clearway' : null
   if (block) {
     const rules = make({ type: block, max_stay_min: null }, true)
     return rules && { overlay: rules }

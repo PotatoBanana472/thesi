@@ -34,6 +34,10 @@ test('Brisbane sign types', () => {
   assert.deepEqual(rule('P (No Limit)', null), [['park', []]])
   assert.equal(rule('P (No Limit)', 'ALL OTHER TIMES:-'), null)
   assert.deepEqual(rule('Clearway C Linear Repeater-Specified Times', 'MON-FRI:4pm-7pm'), [['overlay', ['clearway/null']]])
+  assert.deepEqual(rule('Clearway C', 'MON-FRI:4pm-7pm'), [['overlay', ['clearway/null']]])
+  assert.deepEqual(rule('C Tow Away', ':7am-9am ,MON-FRI:4pm-6pm'), [['overlay', ['clearway/null', 'clearway/null']]])
+  assert.equal(rule('C Tow Away', 'AT ALL TIMES:-'), 'ignore') // like No Stopping Any Time
+  assert.equal(rule('Clearway C', null), 'ignore')
   assert.equal(rule('No Stopping Specified Times', null), null) // "specified" but no times given
   assert.equal(rule('No Stopping Any Time', null), 'ignore')
   assert.equal(rule('Bus Zone', null), 'ignore')
