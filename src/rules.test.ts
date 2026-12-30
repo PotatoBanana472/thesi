@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, time12, typedTime, nextAt, nextTow, stayNotes, stepArrival, stepsFor, timelineAdds, verdictRule, verdictText, type Rule, type Step } from './rules.ts'
+import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, time12, towAlertAt, typedTime, nextAt, nextTow, stayNotes, stepArrival, stepsFor, timelineAdds, verdictRule, verdictText, type Rule, type Step } from './rules.ts'
 
 setClock24(true) // most labels below are pinned to 24-hour; '12-hour clock' covers the default
 
@@ -337,6 +337,15 @@ test('isPayApp: apps open, meter-only values and empty do not', () => {
   assert.equal(isPayApp('Card'), false)
   assert.equal(isPayApp(null), false)
   assert.equal(isPayApp(''), false)
+})
+
+test('towAlertAt: a stay that runs up to the clearway gets the alert; one that ends before it does not', () => {
+  const now = AEDT('2026-11-30T14:00:20'), tow = AEDT('2026-11-30T16:30')
+  const stay = (min: number) => new Date(now.getTime() + min * 60_000)
+  assert.deepEqual(towAlertAt(tow, stay(149), now, 15), AEDT('2026-11-30T16:15')) // the longest stay offered: ends 16:29:20
+  assert.deepEqual(towAlertAt(tow, stay(180), now, 15), AEDT('2026-11-30T16:15'))
+  assert.equal(towAlertAt(tow, stay(120), now, 15), null)
+  assert.equal(towAlertAt(null, stay(180), now, 15), null)
 })
 
 test('nextTow: next clearway start after check-in, or now if one is on; none without a clearway', () => {
