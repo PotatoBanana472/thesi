@@ -67,6 +67,7 @@ export default function MapScreen() {
   const [bay, setBay] = useState<'disabled' | 'loading' | null>(null); // only these bays, parkable for the driver
   // "Arriving": the sign is read at that time. Device clock (AU users' phones are on local time). null = now.
   const [arrive, setArrive] = useState<Date | null>(null);
+  if (arrive && arrive <= now) setArrive(null); // that time has come: back to Now, or the pins keep showing its answer
   const [typed, setTyped] = useState<string | null>(null); // the time field while editing
   // Map work (rules for every spot, pins, kerb lines) reads deferred filters: a chip tap paints the chip first, and
   // quick taps in a row skip the in-between map redraws.
