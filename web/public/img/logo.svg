@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <rect width="1024" height="1024" fill="#1B6E45"/>
-<g transform="translate(512 512) scale(1) translate(-512 -512)">
-  <rect x="322" y="462" width="380" height="100" rx="20" fill="#FFCB47"/>
-  <path d="M512 202 A230 310 0 1 1 312.8 357" fill="none" stroke="#F2F1EC" stroke-width="100" stroke-linecap="round"/>
+<g transform="translate(512 512) scale(1) translate(-512 -512)" fill="#F2F1EC">
+  <circle cx="512" cy="512" r="336" fill="none" stroke="#468866" stroke-width="88"/>
+  <path d="M803 680A336 336 0 1 1 512 176" fill="none" stroke="#FFCB47" stroke-width="88" stroke-linecap="round"/>
+  <path fill-rule="evenodd" d="M320 533Q320 501 345 489L395 331Q406 299 438 299H586Q618 299 629 331L679 489Q704 501 704 533V619Q704 640 683 640H341Q320 640 320 619ZM448 341L408 451Q401 469 420 469H604Q623 469 616 451L576 341ZM395 512a32 32 0 0 0 0 64h21a32 32 0 0 0 0-64ZM608 512a32 32 0 0 0 0 64h21a32 32 0 0 0 0-64Z"/>
+  <path d="M341 606H448V662Q448 683 427 683H362Q341 683 341 662ZM576 606H683V662Q683 683 662 683H597Q576 683 576 662Z"/>
 </g></svg>
