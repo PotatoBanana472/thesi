@@ -67,3 +67,16 @@ test('a part-time zone on the same post and arrow blocks that parking', () => {
   assert.deepEqual(types(at('Taxi Zone', ':7pm-midnight', 'Right', -27.4652)), [['timed']]) // another post, 11 m away
   assert.deepEqual(types(at('Taxi Zone', 'ALL OTHER TIMES:-', 'Right')), []) // can't read it: don't show the parking
 })
+
+test('a restriction just over the grid line still joins the parking beside it', () => {
+  const at = (type: string, times: string | null, lat: number, street = 'KNAPP STREET', suburb = 'FORTITUDE VALLEY') =>
+    ({ type, times, street, suburb, lat, lng: 153.0301 })
+  const park = at('2P Parallel', 'MON-FRI:7am-7pm', -27.47999) // the grid line is at -27.48
+  const clearway = 'Clearway C', peak = 'MON-FRI:4pm-7pm'
+  const types = (...near: ReturnType<typeof at>[]) => transform([park, ...near]).spots.map((s) => s.rules.map((r) => r.type))
+  assert.deepEqual(types(at(clearway, peak, -27.48001)), [['timed', 'clearway']]) // 2 m
+  assert.deepEqual(types(at(clearway, peak, -27.48001, 'KNAPP STREET', 'NEWSTEAD')), [['timed', 'clearway']]) // the street crosses into another suburb
+  assert.deepEqual(types(at(clearway, peak, -27.4806)), [['timed']]) // 68 m
+  assert.deepEqual(types(at(clearway, peak, -27.48001, 'ANN STREET')), [['timed']])
+  assert.deepEqual(types(at('No Parking Specified Times', null, -27.48001)), []) // can't read it: don't show the parking
+})
