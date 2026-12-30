@@ -360,7 +360,7 @@ export default function MapScreen() {
 
       {/* Map ↔ list: a short crossfade, no movement (toggled often). */}
       <Appear show={listOpen} inMs={150} outMs={180} style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, paddingTop: topH }]}>
-          <StateView loading={spots.isLoading} empty={!spots.isLoading && nearby.length === 0 && (allFiltered ? filteredText : 'No spots here yet. Move the map, or be the first to add one.')}>
+          <StateView loading={spots.isLoading} error={offline && nearby.length === 0 && !allFiltered} onRetry={() => spots.refetch()} empty={!spots.isLoading && nearby.length === 0 && (allFiltered ? filteredText : 'No spots here yet. Move the map, or be the first to add one.')}>
             <FlatList
               data={nearby}
               keyExtractor={(sp) => String(sp.id)}
