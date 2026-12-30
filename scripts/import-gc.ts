@@ -176,7 +176,8 @@ async function main() {
   const nSkipped = [...skipped.values()].reduce((a, b) => a + b, 0)
   console.log(`${bays.length} bays -> ${spots.length} spots, ${spots.filter((s) => s.kerb).length} with kerb lines; skipped ${nSkipped} bays`)
   for (const [why, n] of [...skipped].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${n} skipped: ${why}`)
-  if (spots.length < 500) throw new Error(`Only ${spots.length} spots; feed looks broken, not importing`)
+  if (spots.length < 740) // about 10% under the 831 of Dec 2026: spots missing from the feed get removed
+    throw new Error(`Only ${spots.length} spots; feed looks broken, not importing`)
   if (process.argv.includes('--dry-run')) return
 
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY

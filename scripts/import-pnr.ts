@@ -42,14 +42,18 @@ export function transform(els: OsmParking[], stations: Station[]): OfficialSpot[
   return out
 }
 
-async function overpass(bbox: string): Promise<OsmParking[]> {
+export async function overpass(bbox: string): Promise<OsmParking[]> {
   const q = `[out:json][timeout:120];nwr[amenity=parking][park_ride~"^(yes|train|bus|tram)"](${bbox});out center tags;`
   for (const m of MIRRORS) {
     try {
       const res = await fetch(m, { method: 'POST', body: new URLSearchParams({ data: q }), signal: AbortSignal.timeout(150_000) })
       const text = await res.text()
-      if (res.ok && text.startsWith('{')) return (JSON.parse(text) as { elements: OsmParking[] }).elements
-      console.log(`${m}: HTTP ${res.status}, trying the next mirror`)
+      if (res.ok && text.startsWith('{')) {
+        // A query that ran out of time still answers 200, with a remark and only some (or none) of the car parks.
+        const { elements, remark } = JSON.parse(text) as { elements: OsmParking[]; remark?: string }
+        if (!remark && elements.length) return elements
+        console.log(`${m}: ${remark ?? 'no car parks'}, trying the next mirror`)
+      } else console.log(`${m}: HTTP ${res.status}, trying the next mirror`)
     } catch (e) { console.log(`${m}: ${(e as Error).message}, trying the next mirror`) }
   }
   throw new Error(`No Overpass mirror answered for ${bbox}`)

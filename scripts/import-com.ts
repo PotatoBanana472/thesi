@@ -205,7 +205,8 @@ async function main() {
   console.log(`${spots.length} spots, ${spots.reduce((n, s) => n + s.rules.length, 0)} rules, ${spots.filter((s) => s.kerb).length} with kerb lines; skipped ${skipped.length}`)
   for (const s of skipped) console.log(`  skipped ${s}`)
   // A broken or half-empty feed would otherwise mark every official spot removed.
-  if (spots.length < 500) throw new Error(`Only ${spots.length} spots; feed looks broken, not importing`)
+  if (spots.length < 600) // about 10% under the 676 of Dec 2026
+    throw new Error(`Only ${spots.length} spots; feed looks broken, not importing`)
   if (meters.length < 500) throw new Error(`Only ${meters.length} meters; paid bays would import as free, not importing`)
   if (process.argv.includes('--dry-run')) return
 
