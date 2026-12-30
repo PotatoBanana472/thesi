@@ -5,7 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { importSource, RuleSchema, type Rule } from './rules.ts';
 import 'expo-sqlite/localStorage/install';
-import { activeGuestStay, extendGuestStay, newGuestStay } from './guestStay.ts';
+import { activeGuestStay, extendGuestStay, newGuestStay, nextKept, orKept } from './guestStay.ts';
 import { must, supabase } from './supabase.ts';
 
 export const SpotCardSchema = z.object({
@@ -139,14 +139,25 @@ export function useDataDate(at: { lat: number; lng: number } | undefined) {
   return row ? new Date(row.imported_at) : null;
 }
 
+// The card of the stay's spot, kept so a parked driver still has the timer after an offline restart.
+const CARD_KEY = 'stayCard';
+export const keepCard = (card: SpotCard) => localStorage.setItem(CARD_KEY, JSON.stringify(card));
+function keptCard(id: number) {
+  try {
+    const card = SpotCardSchema.safeParse(JSON.parse(localStorage.getItem(CARD_KEY) ?? 'null')).data;
+    return card?.id === id ? card : undefined;
+  } catch { return undefined; }
+}
+
 export function useSpot(id: number) {
   const client = useQueryClient();
   return useQuery({
     queryKey: ['spot', id],
     enabled: id > 0,
     // Opened from the map or a list: show that card at once (no spinner, no pop-in); the fetch refines it.
-    placeholderData: () => client.getQueriesData<SpotCard[]>({ queryKey: ['spots'] }).flatMap(([, d]) => d ?? []).find((sp) => sp.id === id),
-    queryFn: async () => SpotCardSchema.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id }))),
+    // The kept card covers a weak signal, where the fetch hangs.
+    placeholderData: () => client.getQueriesData<SpotCard[]>({ queryKey: ['spots'] }).flatMap(([, d]) => d ?? []).find((sp) => sp.id === id) ?? keptCard(id),
+    queryFn: () => orKept(async () => SpotCardSchema.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id }))), () => keptCard(id)),
   });
 }
 
@@ -155,20 +166,35 @@ export function useSpot(id: number) {
 const GUEST_KEY = 'guestStay';
 const guestStay = (graceMs = 0) => activeGuestStay(localStorage.getItem(GUEST_KEY), new Date(), graceMs);
 const saveGuestStay = (s: CheckIn) => localStorage.setItem(GUEST_KEY, JSON.stringify(s));
-export const clearGuestStay = () => localStorage.removeItem(GUEST_KEY);
+// The last stay the server told us about. Not keyed by user: offline with an expired token there is no user id.
+const STAY_KEY = 'serverStay';
+const keptStay = (graceMs = 0) => CheckInSchema.safeParse(activeGuestStay(localStorage.getItem(STAY_KEY), new Date(), graceMs)).data ?? null;
+function keepStay(answer: CheckIn | null) {
+  const next = nextKept(answer, localStorage.getItem(STAY_KEY), new Date());
+  if (next) localStorage.setItem(STAY_KEY, next);
+  else localStorage.removeItem(STAY_KEY);
+}
+/** Forget the stay on this phone: the guest one, the server copy and its spot card. */
+export const clearGuestStay = () => [GUEST_KEY, STAY_KEY, CARD_KEY].forEach((k) => localStorage.removeItem(k));
 
 /** The stay still running, or with `graceMs` one that ended up to that long ago (Parked shows time's up). */
 export function useMyCheckIn(userId: string | null, graceMs = 0) {
   return useQuery({
     queryKey: ['checkin', userId, graceMs],
+    placeholderData: () => guestStay(graceMs) ?? keptStay(graceMs) ?? undefined, // shown while a weak signal hangs
     queryFn: async () => {
       const local = guestStay(graceMs);
-      if (!userId || local) return local;
-      const data = must(await supabase.from('check_ins')
-        .select('id, spot_id, started_at, expires_at, ended_at')
-        .is('ended_at', null).gt('expires_at', new Date(Date.now() - graceMs).toISOString())
-        .order('expires_at', { ascending: false }).limit(1).maybeSingle());
-      return CheckInSchema.nullable().parse(data);
+      if (local) return local;
+      if (!userId) return keptStay(graceMs); // signed out, or offline with an expired token
+      return orKept(async () => {
+        const data = must(await supabase.from('check_ins')
+          .select('id, spot_id, started_at, expires_at, ended_at')
+          .is('ended_at', null).gt('expires_at', new Date(Date.now() - graceMs).toISOString())
+          .order('expires_at', { ascending: false }).limit(1).maybeSingle());
+        const stay = CheckInSchema.nullable().parse(data);
+        keepStay(stay);
+        return stay;
+      }, () => keptStay(graceMs));
     },
   });
 }
@@ -252,6 +278,7 @@ export function useCheckIn() {
         p_spot_id: v.spotId, p_lat: v.lat, p_lng: v.lng, p_minutes: v.minutes,
       })));
       clearGuestStay();
+      keepStay(ci);
       return ci;
     },
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
@@ -264,7 +291,9 @@ export function useExtendStay() {
     mutationFn: async (minutes: number) => {
       const g = guestStay();
       if (g) { const next = extendGuestStay(g, minutes); saveGuestStay(next); return next; }
-      return CheckInSchema.parse(must(await supabase.rpc('extend_stay', { p_minutes: minutes })));
+      const next = CheckInSchema.parse(must(await supabase.rpc('extend_stay', { p_minutes: minutes })));
+      keepStay(next);
+      return next;
     },
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
   });
@@ -292,7 +321,11 @@ export function useCheckOut() {
   const qc = useQueryClient();
   const { userId } = useSession();
   return useMutation({
-    mutationFn: async () => { if (userId) must(await supabase.rpc('check_out')); clearGuestStay(); },
+    mutationFn: async () => {
+      // A server stay but no user id means offline with an expired token: call anyway, so it fails instead of claiming the stay ended.
+      if (userId || (!guestStay(Infinity) && keptStay(Infinity))) must(await supabase.rpc('check_out'));
+      clearGuestStay();
+    },
     onSuccess: () => qc.invalidateQueries(touches('checkin', 'spot', 'spots')),
   });
 }

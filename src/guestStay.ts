@@ -20,3 +20,16 @@ export function activeGuestStay(raw: string | null, now: Date, graceMs = 0): Che
     return ok && !s.ended_at && new Date(s.expires_at!).getTime() + graceMs > now.getTime() ? s as CheckIn : null
   } catch { return null }
 }
+
+/** The server's answer, or the phone's copy when asking fails. A null answer is still an answer. */
+export async function orKept<T>(ask: () => Promise<T>, kept: () => T | null | undefined): Promise<T> {
+  try { return await ask() } catch (e) {
+    const copy = kept()
+    if (copy == null) throw e
+    return copy
+  }
+}
+
+/** What to keep after the server answered. null drops a running copy (ended elsewhere); an expired one stays for the grace view. */
+export const nextKept = (answer: CheckIn | null, raw: string | null, now: Date) =>
+  answer ? JSON.stringify(answer) : activeGuestStay(raw, now) ? null : raw

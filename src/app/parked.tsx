@@ -110,7 +110,8 @@ export default function ParkedScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Header onBack={back} title={active ? `Parked • ${splitLabel(active.spot.label).title}` : 'Where I parked'} />
-      <StateView loading={loading} error={ci.error ?? spot.error} onRetry={() => { ci.refetch(); spot.refetch(); }}
+      {/* Where the car is lives on this phone: a slow or failed server never hides it. */}
+      <StateView loading={loading && !parked} error={parked ? null : ci.error ?? spot.error} onRetry={() => { ci.refetch(); spot.refetch(); }}
         empty={!active && !parked && !done && (
           <Blank title="No park logged">
             <Button label="Find a spot" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
