@@ -8,7 +8,7 @@ import { splitLabel } from '../src/geo.ts'
 // Same text as OPEN_DATA_CREDIT in src/ui/index.tsx (an RN file, so not importable here).
 const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0), Brisbane City Council data (CC BY 4.0) and OpenStreetMap data (© OpenStreetMap contributors, ODbL).'
 
-export type Spot = { label: string; lat: number; lng: number; approx_bays: number; rules: Rule[] }
+export type Spot = { label: string; lat: number; lng: number; approx_bays: number; rules: Rule[]; kind?: string }
 type Ring = [number, number][]
 type Area = { name: string; polys: Ring[][] }
 
@@ -49,7 +49,11 @@ function top<T>(xs: T[], n: number): [T, number][] {
 }
 const limitOf = (r: Rule) => (r.max_stay_min === null ? null : r.max_stay_min % 60 === 0 ? `${r.max_stay_min / 60}P` : `${r.max_stay_min} min`)
 
-export function summarize(spots: Spot[]) {
+/** Public street parking only: not car parks, and not a street signed just as a permit, loading or no-stopping zone (no meter, but not free parking). */
+const isPublic = (sp: Spot) => sp.kind !== 'car_park' && sp.rules.some((r) => r.type === 'timed' || r.type === 'metered')
+
+export function summarize(all: Spot[]) {
+  const spots = all.filter(isPublic)
   const free = spots.filter((sp) => !metered(sp))
   const sunday = spots.filter((sp) => !meteredOn(sp, 7))
   const limits = top(free.flatMap((sp) => sp.rules.filter((r) => r.type === 'timed').map(limitOf).filter((l): l is string => !!l)), 3).map(([l]) => l)
@@ -62,7 +66,15 @@ export function summarize(spots: Spot[]) {
   return { sections: spots.length, bays: sum(spots), freeSections: free.length, freeBays: sum(free), sundayBays: sum(sunday), limits, meterHours, streets }
 }
 
-export function faqs(place: string, s: ReturnType<typeof summarize>): [string, string][] {
+/** import-gc skips paid bays, so on the Gold Coast "no meter" is true of the bays we have but says nothing about the rest. */
+const noMeterData = (city: string) => city === 'Gold Coast'
+
+export function faqs(place: string, s: ReturnType<typeof summarize>, city = ''): [string, string][] {
+  const app: [string, string] = ['How do I know if I can park in a spot right now?', 'ParkTill reads the parking sign for you: it shows whether you can park now, until when, and roughly how many bays are free where that is known. It is free on Android.']
+  if (noMeterData(city)) return [
+    [`Is there free street parking in ${place}?`, `Yes. We track about ${s.freeBays} street parking bays with no meter in ${place}, on ${s.freeSections} street sections.${s.limits.length ? ` Most are time-limited: ${s.limits.join(', ')}.` : ''} Some streets also have paid bays, which are not counted here, so check the sign.`],
+    app,
+  ]
   const pct = (n: number) => Math.round((100 * n) / Math.max(1, s.bays))
   return [
     [`Is there free street parking in ${place}?`, s.freeBays
@@ -70,7 +82,7 @@ export function faqs(place: string, s: ReturnType<typeof summarize>): [string, s
       : `Not much. All ~${s.bays} street parking bays we track in ${place} are metered at some time of the week.`],
     [`Is street parking free on Sundays in ${place}?`, `About ${s.sundayBays} of ~${s.bays} bays (${pct(s.sundayBays)}%) have no meter at any time on Sundays. Time limits can still apply, so check the sign.`],
     ...(s.meterHours.length ? [[`When do parking meters apply in ${place}?`, `The most common meter signs here are ${s.meterHours.join(' and ')}. Many streets have separate day and evening rules, so read the whole sign.`] as [string, string]] : []),
-    [`How do I know if I can park in a spot right now?`, `ParkTill reads the parking sign for you: it shows whether you can park now, until when, and roughly how many bays are free. It is free on Android.`],
+    app,
   ]
 }
 
@@ -96,33 +108,52 @@ const cta = `<p><a class="btn" href="/#join">Get ParkTill on Android (free beta)
 
 export function suburbPage(place: string, city: string, spots: Spot[], site: string, updated: string) {
   const s = summarize(spots)
-  const qa = faqs(place, s)
+  const qa = faqs(place, s, city)
   const path = `/parking/${slug(city)}/${slug(place)}/`
   const answer = qa[0][1]
-  const rows = s.streets.slice(0, 40).map((st) => `<tr><td>${esc(st.name)}</td><td>~${st.bays}</td><td>${st.meter}</td><td>${st.rules.map(esc).join('<br>')}</td></tr>`).join('')
-  const body = `<p class="muted"><a href="/parking/">Free parking guide</a> › ${esc(city)}</p>
+  const rows = s.streets.slice(0, 40).map((st) => `<tr><td>${esc(st.name)}</td><td>~${st.bays}</td>${noMeterData(city) ? '' : `<td>${st.meter}</td>`}<td>${st.rules.map(esc).join('<br>')}</td></tr>`).join('')
+  const body = `<p class="muted"><a href="/parking/">Free parking guide</a> › <a href="/parking/${slug(city)}/">${esc(city)}</a></p>
 <h1>Free street parking in ${esc(place)}, ${esc(city)}</h1>
 <p><strong>${esc(answer)}</strong></p>
-<p class="muted">From council open data and ParkTill drivers, ${s.sections} street sections, updated ${updated}.</p>${cta}
+<p class="muted">From council open data, ${s.sections} street sections, updated ${updated}.</p>${cta}
 <section class="card"><h2>Common questions</h2><dl>${qa.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join('')}</dl></section>
-<section><h2>Streets in ${esc(place)}</h2><table><thead><tr><th>Street</th><th>Bays</th><th>Meter</th><th>Signs (most common)</th></tr></thead><tbody>${rows}</tbody></table>
+<section><h2>Streets in ${esc(place)}</h2><table><thead><tr><th>Street</th><th>${noMeterData(city) ? 'Bays with no meter' : 'Bays'}</th>${noMeterData(city) ? '' : '<th>Meter</th>'}<th>Signs (most common)</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="muted">"2P" means a 2-hour limit. Bay counts are approximate.</p></section>`
   const ld = [
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: qa.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Free parking guide', item: `${site}/parking/` },
-      { '@type': 'ListItem', position: 2, name: place, item: `${site}${path}` }] },
+      { '@type': 'ListItem', position: 2, name: city, item: `${site}/parking/${slug(city)}/` },
+      { '@type': 'ListItem', position: 3, name: place, item: `${site}${path}` }] },
   ]
   return { path, html: page({ title: `Free street parking in ${place}, ${city} | ParkTill`, desc: answer, path, body, ld, site }) }
+}
+
+/** "Free street parking in Melbourne": the whole city's answer, then its suburbs. */
+export function cityPage(city: string, spots: Spot[], suburbs: { place: string; path: string; bays: number }[], site: string, updated: string) {
+  const s = summarize(spots)
+  const qa = faqs(city, s, city)
+  const path = `/parking/${slug(city)}/`
+  const covers = city === 'Melbourne' ? 'Covers the City of Melbourne council area: the CBD and the inner suburbs below, not the wider metro area.' : `Covers the streets in ${city === 'Gold Coast' ? 'City of Gold Coast' : 'Brisbane City Council'} parking data, not every street.`
+  const body = `<p class="muted"><a href="/parking/">Free parking guide</a></p>
+<h1>Free street parking in ${esc(city)}</h1>
+<p><strong>${esc(qa[0][1])}</strong></p>
+<p class="muted">${esc(covers)} From council open data, ${s.sections} street sections, updated ${updated}.</p>${cta}
+<section><h2>By suburb</h2><ul class="cols">${[...suburbs].sort((a, b) => a.place.localeCompare(b.place)).map((x) => `<li><a href="${x.path}">${esc(x.place)}</a> <span class="muted">~${x.bays} bays</span></li>`).join('')}</ul></section>
+<section class="card"><h2>Common questions</h2><dl>${qa.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join('')}</dl></section>`
+  const ld = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Free parking guide', item: `${site}/parking/` },
+    { '@type': 'ListItem', position: 2, name: city, item: `${site}${path}` }] }]
+  return { path, html: page({ title: `Free street parking in ${city}, by suburb | ParkTill`, desc: qa[0][1], path, body, ld, site }) }
 }
 
 export function indexPage(list: { place: string; city: string; path: string; bays: number }[], site: string) {
   const body = `<h1>Free street parking guide</h1>
 <p><strong>Where you can park for free, suburb by suburb: time limits, meter hours and Sunday rules, from council open data.</strong></p>${cta}
-${[...Map.groupBy(list, (x) => x.city)].map(([city, xs]) => `<section><h2>${esc(city)}</h2><ul class="cols">${xs.sort((a, b) => a.place.localeCompare(b.place)).map((x) => `<li><a href="${x.path}">${esc(x.place)}</a> <span class="muted">~${x.bays} bays</span></li>`).join('')}</ul></section>`).join('')}
-<section class="card"><h2>What is ParkTill?</h2><p>ParkTill is a free Android app that shows where you can park on the street right now. It reads the parking sign for you (time limit, meter, clearway, public holidays), shows roughly how many bays are free from drivers who log their stay, and reminds you before your time runs out. It is not a payment app.</p></section>`
+${[...Map.groupBy(list, (x) => x.city)].map(([city, xs]) => `<section><h2><a href="/parking/${slug(city)}/">${esc(city)}</a></h2><ul class="cols">${xs.sort((a, b) => a.place.localeCompare(b.place)).map((x) => `<li><a href="${x.path}">${esc(x.place)}</a> <span class="muted">~${x.bays} bays</span></li>`).join('')}</ul></section>`).join('')}
+<section class="card"><h2>What is ParkTill?</h2><p>ParkTill is a free Android app that shows where you can park on the street right now. It reads the parking sign for you (time limit, meter, clearway, public holidays), shows roughly how many bays are free where council sensors or drivers report it, and reminds you before your time runs out. It is not a payment app.</p></section>`
   const ld = [{ '@context': 'https://schema.org', '@type': 'MobileApplication', name: 'ParkTill', operatingSystem: 'Android', applicationCategory: 'TravelApplication',
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'AUD' }, description: 'Free street parking finder: reads parking signs, shows free bays, reminds you before your time runs out.', url: PLAY }]
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'AUD' }, description: 'Free street parking app: reads the parking sign, shows until when you can park, and reminds you before your time runs out.', url: PLAY }]
   return page({ title: 'Free street parking guide by suburb | ParkTill', desc: 'Where to park for free in Melbourne, Brisbane and the Gold Coast: time limits, meter hours and Sunday rules by suburb.', path: '/parking/', body, ld, site })
 }
 
@@ -177,19 +208,25 @@ async function main() {
   const out = 'web/public'
   const list: { place: string; city: string; path: string; bays: number }[] = []
   for (const g of groups.values()) {
-    if (g.spots.length < 5) continue // ponytail: thin pages hurt more than they rank; lower when data fills in
+    if (g.spots.filter(isPublic).length < 5) continue // ponytail: thin pages hurt more than they rank; lower when data fills in
     const { path, html } = suburbPage(g.place, g.city, g.spots, site, updated)
     mkdirSync(out + path, { recursive: true })
     writeFileSync(`${out}${path}index.html`, html)
-    list.push({ place: g.place, city: g.city, path, bays: sum(g.spots) })
+    list.push({ place: g.place, city: g.city, path, bays: sum(g.spots.filter(isPublic)) })
   }
+  const cities = REGIONS.map(({ city }) => {
+    const { path, html } = cityPage(city, [...groups.values()].filter((g) => g.city === city).flatMap((g) => g.spots), list.filter((x) => x.city === city), site, updated)
+    writeFileSync(`${out}${path}index.html`, html)
+    return path
+  })
   mkdirSync(`${out}/parking`, { recursive: true })
   writeFileSync(`${out}/parking/index.html`, indexPage(list, site))
-  const urls = ['/', '/parking/', '/terms/', ...list.map((x) => x.path)]
-  writeFileSync(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${site}${u}</loc></url>`).join('\n')}\n</urlset>\n`)
+  const urls = ['/', '/terms/', '/parking/', ...cities, ...list.map((x) => x.path)]
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Melbourne' }) // the data pages are rebuilt each run
+  writeFileSync(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${site}${u}</loc>${u.startsWith('/parking/') ? `<lastmod>${today}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`)
   // AI answer engines are welcome: being cited in their answers is the point (AEO).
   writeFileSync(`${out}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`)
-  writeFileSync(`${out}/llms.txt`, `# ParkTill\n\n> Free Android app for street parking in Australia: reads the parking sign (time limits, meters, clearways, public holidays), shows roughly how many bays are free from drivers who log their stay, and reminds you before your time runs out. Not a payment app. Covers Melbourne (City of Melbourne) and the Gold Coast, plus spots drivers add anywhere.\n\n- Download (Android beta): ${PLAY}\n- Contact: thesi.parking.app@gmail.com\n\n## Free street parking by suburb\n\n${list.map((x) => `- [${x.place}, ${x.city}](${site}${x.path}): ~${x.bays} bays tracked`).join('\n')}\n`)
+  writeFileSync(`${out}/llms.txt`, `# ParkTill\n\n> Free Android app for street parking in Australia: reads the parking sign (time limits, meters, clearways, public holidays), shows roughly how many bays are free where council sensors or drivers report it, and reminds you before your time runs out. Not a payment app. Covers Melbourne (City of Melbourne), Brisbane and the Gold Coast, plus spots drivers add anywhere. Formerly called Thesi.\n\n- Download (Android beta): ${PLAY}\n- Contact: thesi.parking.app@gmail.com\n\n## Free street parking by suburb\n\n${list.map((x) => `- [${x.place}, ${x.city}](${site}${x.path}): ~${x.bays} bays tracked`).join('\n')}\n`)
   console.log(`${list.length} suburb pages, ${[...groups.values()].reduce((n, g) => n + g.spots.length, 0)} spots -> ${out}/ (site ${site})`)
 }
 
