@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { transform, type OsmParking } from './import-pnr.ts'
+import { mock, test } from 'node:test'
+import { overpass, transform, type OsmParking } from './import-pnr.ts'
 
 const BOX_HILL: [string, number, number] = ['Box Hill', -37.8193, 145.1218]
 
@@ -19,4 +19,12 @@ test('keeps public car parks near a station, names them, clamps capacity', () =>
     ['pnr:w5', 'Box Hill Station car park', 50, 'car_park'],
     ['pnr:w12460964', 'Box Hill Station car park', 7, 'car_park'], // OSM's own count wins
   ])
+})
+
+test('a cut-off or empty Overpass answer is not used', async () => {
+  const el = { type: 'way', id: 1, tags: {} }
+  const answers = [{ elements: [el], remark: 'runtime error: Query timed out' }, { elements: [] }, { elements: [el, el] }]
+  const f = mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(answers.shift())))
+  assert.equal((await overpass('box')).length, 2)
+  f.mock.restore()
 })

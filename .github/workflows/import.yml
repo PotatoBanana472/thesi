@@ -21,4 +21,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run import:${{ matrix.source }}
+      # The feeds drop connections now and then. An import can safely run again.
+      - run: |
+          for try in 1 2 3; do
+            npm run import:${{ matrix.source }} && exit 0
+            [ $try = 3 ] || sleep 120
+          done
+          exit 1
