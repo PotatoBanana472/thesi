@@ -45,7 +45,9 @@ export const saveSpots = (spots: SpotCard[]) => localStorage.setItem(SAVED_SPOTS
 export function readSavedSpots(): { at: number; spots: SpotCard[] } | null {
   try {
     const v = z.object({ at: z.number(), spots: z.array(SpotCardSchema) }).safeParse(JSON.parse(localStorage.getItem(SAVED_SPOTS) ?? 'null'));
-    return v.success ? v.data : null;
+    if (!v.success) return null;
+    // Logged stays carry no age, so a saved count would read as now. Reports and sensors do, and free.ts drops old ones.
+    return { at: v.data.at, spots: v.data.spots.map((sp) => ({ ...sp, occupied: 0, next_free_at: null })) };
   } catch { return null; }
 }
 
@@ -157,7 +159,9 @@ export function useSpot(id: number) {
     // Opened from the map or a list: show that card at once (no spinner, no pop-in); the fetch refines it.
     // The kept card covers a weak signal, where the fetch hangs.
     placeholderData: () => client.getQueriesData<SpotCard[]>({ queryKey: ['spots'] }).flatMap(([, d]) => d ?? []).find((sp) => sp.id === id) ?? keptCard(id),
-    queryFn: () => orKept(async () => SpotCardSchema.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id }))), () => keptCard(id)),
+    queryFn: () => orKept(async () => SpotCardSchema.nullable().parse(must(await supabase.rpc('get_spot', { p_id: id }))),
+      // Not in placeholderData: that runs on every render, and this parses ~300 spots.
+      () => keptCard(id) ?? readSavedSpots()?.spots.find((sp) => sp.id === id)),
   });
 }
 
