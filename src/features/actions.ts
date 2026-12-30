@@ -14,7 +14,7 @@ import { useLocation } from '../hooks/useLocation.ts';
 import { cancelMoveCarReminder, cancelTowAlert, hideParkTimer, scheduleMoveCarReminder, scheduleTowAlert, showParkTimer } from '../hooks/useNotifications.ts';
 import { clearParked, setParked } from '../parked.ts';
 import { addProof } from '../parkLog.ts';
-import { clearGuestStay, useCheckIn, useCheckOut, useExtendStay, useReportFullness, useSession, type CheckIn, type SpotCard } from '../queries.ts';
+import { clearGuestStay, keepCard, useCheckIn, useCheckOut, useExtendStay, useReportFullness, useSession, type CheckIn, type SpotCard } from '../queries.ts';
 import { extendBy } from '../free.ts';
 import { evaluate, formatUntil, moveBy, nextTow, regionAt, verdictText } from '../rules.ts';
 import { must, supabase } from '../supabase.ts';
@@ -178,6 +178,7 @@ export function useCheckInFlow() {
       if (!here) { haptic.error(); setError('Turn on location to check in.'); return false; }
       const ci = await checkIn.mutateAsync({ spotId: spot.id, lat: here.lat, lng: here.lng, minutes });
       setParked({ lat: here.lat, lng: here.lng, spotId: spot.id });
+      keepCard(spot);
       const start = new Date(ci.started_at);
       const v = evaluate(spot.rules, start, regionAt(spot));
       const said = verdictText(v, start);
