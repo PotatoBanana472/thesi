@@ -12,7 +12,7 @@ import { useLocation } from '../../hooks/useLocation.ts';
 import { useSwapFade } from '../../hooks/motion.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useDeleteSpot, useSpot, useDataDate, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
-import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
+import { clearwayNote, confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
 import { colors, PAINT, radius, space, themed, useScheme } from '../../theme.ts';
 import { allowFor, setPermit, usePermits } from '../../permits.ts';
 import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, spotSource, Header, IconButton, Input, ICONS, PayAppSelect, PayButton, Row, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
@@ -62,6 +62,8 @@ export default function SpotScreen() {
 
   const f = freeState(sp, v.canPark, now);
   const stays = staysFor(v, now);
+  // Parked here: the sign has been read, but the data date still shows. A clearway note already says to check it.
+  const fine = here || clearwayNote(sp, v.canPark) ? spotSource(sp, imported) : fineprint(sp, imported);
 
   async function onCheckIn(minutes: number) {
     setAsking(false);
@@ -101,8 +103,7 @@ export default function SpotScreen() {
               loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else setAsking(true); }} />
           </View>
         )}
-        {/* Parked here: the sign has been read, but the data date still shows. */}
-        {(!here || spotSource(sp, imported)) && <Disclaimer text={here ? spotSource(sp, imported)! : fineprint(sp, imported)} />}
+        {fine && <Disclaimer text={fine} />}
       </Animated.View>
 
       {photo && (
