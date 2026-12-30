@@ -86,7 +86,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
     f.tone !== 'no' && f.soonAt && f.soonAt > now ? `more free by ${formatUntil(f.soonAt, now)}` : null,
     metered ? formatPrice(price.cents) : apart,
   ].filter(Boolean).join(' · ');
-  const statA11y = [count ? `About ${count} spaces free` : countText, stat].filter(Boolean).join(', ');
+  const statA11y = [count ? `About ${count} ${count === 1 ? 'space' : 'spaces'} free` : countText, stat].filter(Boolean).join(', ');
   const foot = [
     metered ? apart : null, // the stat line shows the price, so distance goes here
     spot.kind === 'car_park' ? 'Car park' : null,
