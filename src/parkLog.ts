@@ -67,7 +67,7 @@ export const clearLog = () => { getLog().forEach((x) => drop(x.photo)); write([]
 export const proofText = (p: Proof) => [
   `Parked: ${new Date(p.at).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' })}`,
   `Where: ${p.label} (${p.lat.toFixed(5)}, ${p.lng.toFixed(5)})`,
-  `Thesi said: ${p.answer}`,
+  `ParkTill said: ${p.answer}`,
   `Signs on file: ${p.rules.map(formatRule).join('; ') || 'none'}`,
 ].join('\n');
 

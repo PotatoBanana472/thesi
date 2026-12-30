@@ -14,7 +14,7 @@ import { Button, Card, ErrorText, Footer, Header, ICONS, MilestoneBays, Segmente
 // Public app address (not personal).
 const FEEDBACK_EMAIL = 'thesi.parking.app@gmail.com';
 // Credits are opt-in: only a name written on this line gets listed.
-const FEEDBACK_URL = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Thesi beta feedback')}&body=${encodeURIComponent('\n\n\nName for Credits (optional, leave blank to stay off the list): ')}`;
+const FEEDBACK_URL = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('ParkTill beta feedback')}&body=${encodeURIComponent('\n\n\nName for Credits (optional, leave blank to stay off the list): ')}`;
 
 function Row({ icon, label, onPress }: { icon: keyof typeof ICONS; label: string; onPress: () => void }) {
   return (

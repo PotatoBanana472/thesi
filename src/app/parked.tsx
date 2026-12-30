@@ -297,7 +297,7 @@ function Countdown({ label, start, end, now, notes, note }: { label: string; sta
   );
 }
 
-/** In the Add time stepper: Thesi's timer doesn't pay the meter, so point at the way to pay for the extra time. */
+/** In the Add time stepper: ParkTill's timer doesn't pay the meter, so point at the way to pay for the extra time. */
 function PayLine({ app, zone }: { app: string | null; zone: string | null }) {
   const note = (t: string) => <T size="sm" color={colors.textMuted} style={s.center}>{t}</T>;
   if (app && !isPayApp(app)) return note(`Meter not included. Takes ${METER_PAY[app as keyof typeof METER_PAY]}.`);

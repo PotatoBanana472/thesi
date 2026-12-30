@@ -70,7 +70,7 @@ export function faqs(place: string, s: ReturnType<typeof summarize>): [string, s
       : `Not much. All ~${s.bays} street parking bays we track in ${place} are metered at some time of the week.`],
     [`Is street parking free on Sundays in ${place}?`, `About ${s.sundayBays} of ~${s.bays} bays (${pct(s.sundayBays)}%) have no meter at any time on Sundays. Time limits can still apply, so check the sign.`],
     ...(s.meterHours.length ? [[`When do parking meters apply in ${place}?`, `The most common meter signs here are ${s.meterHours.join(' and ')}. Many streets have separate day and evening rules, so read the whole sign.`] as [string, string]] : []),
-    [`How do I know if I can park in a spot right now?`, `Thesi reads the parking sign for you: it shows whether you can park now, until when, and roughly how many bays are free. It is free on Android.`],
+    [`How do I know if I can park in a spot right now?`, `ParkTill reads the parking sign for you: it shows whether you can park now, until when, and roughly how many bays are free. It is free on Android.`],
   ]
 }
 
@@ -88,11 +88,11 @@ function page(o: { title: string; desc: string; path: string; body: string; ld: 
 <meta property="og:title" content="${esc(o.title)}"><meta property="og:description" content="${esc(o.desc)}"><meta property="og:type" content="website">
 ${o.ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('')}
 <style>${CSS}</style></head><body><main>${o.body}
-<footer class="muted">Thesi: free street parking, read off the sign. ${esc(OPEN_DATA_CREDIT)} Rules change: always check the sign.
+<footer class="muted">ParkTill: free street parking, read off the sign. ${esc(OPEN_DATA_CREDIT)} Rules change: always check the sign.
 Contact <a href="mailto:thesi.parking.app@gmail.com">thesi.parking.app@gmail.com</a>.</footer></main></body></html>`
 }
 
-const cta = `<p><a class="btn" href="/#join">Get Thesi on Android (free beta)</a></p>`
+const cta = `<p><a class="btn" href="/#join">Get ParkTill on Android (free beta)</a></p>`
 
 export function suburbPage(place: string, city: string, spots: Spot[], site: string, updated: string) {
   const s = summarize(spots)
@@ -103,7 +103,7 @@ export function suburbPage(place: string, city: string, spots: Spot[], site: str
   const body = `<p class="muted"><a href="/parking/">Free parking guide</a> › ${esc(city)}</p>
 <h1>Free street parking in ${esc(place)}, ${esc(city)}</h1>
 <p><strong>${esc(answer)}</strong></p>
-<p class="muted">From council open data and Thesi drivers, ${s.sections} street sections, updated ${updated}.</p>${cta}
+<p class="muted">From council open data and ParkTill drivers, ${s.sections} street sections, updated ${updated}.</p>${cta}
 <section class="card"><h2>Common questions</h2><dl>${qa.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join('')}</dl></section>
 <section><h2>Streets in ${esc(place)}</h2><table><thead><tr><th>Street</th><th>Bays</th><th>Meter</th><th>Signs (most common)</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="muted">"2P" means a 2-hour limit. Bay counts are approximate.</p></section>`
@@ -113,17 +113,17 @@ export function suburbPage(place: string, city: string, spots: Spot[], site: str
       { '@type': 'ListItem', position: 1, name: 'Free parking guide', item: `${site}/parking/` },
       { '@type': 'ListItem', position: 2, name: place, item: `${site}${path}` }] },
   ]
-  return { path, html: page({ title: `Free street parking in ${place}, ${city} | Thesi`, desc: answer, path, body, ld, site }) }
+  return { path, html: page({ title: `Free street parking in ${place}, ${city} | ParkTill`, desc: answer, path, body, ld, site }) }
 }
 
 export function indexPage(list: { place: string; city: string; path: string; bays: number }[], site: string) {
   const body = `<h1>Free street parking guide</h1>
 <p><strong>Where you can park for free, suburb by suburb: time limits, meter hours and Sunday rules, from council open data.</strong></p>${cta}
 ${[...Map.groupBy(list, (x) => x.city)].map(([city, xs]) => `<section><h2>${esc(city)}</h2><ul class="cols">${xs.sort((a, b) => a.place.localeCompare(b.place)).map((x) => `<li><a href="${x.path}">${esc(x.place)}</a> <span class="muted">~${x.bays} bays</span></li>`).join('')}</ul></section>`).join('')}
-<section class="card"><h2>What is Thesi?</h2><p>Thesi is a free Android app that shows where you can park on the street right now. It reads the parking sign for you (time limit, meter, clearway, public holidays), shows roughly how many bays are free from drivers who log their stay, and reminds you before your time runs out. It is not a payment app.</p></section>`
-  const ld = [{ '@context': 'https://schema.org', '@type': 'MobileApplication', name: 'Thesi', operatingSystem: 'Android', applicationCategory: 'TravelApplication',
+<section class="card"><h2>What is ParkTill?</h2><p>ParkTill is a free Android app that shows where you can park on the street right now. It reads the parking sign for you (time limit, meter, clearway, public holidays), shows roughly how many bays are free from drivers who log their stay, and reminds you before your time runs out. It is not a payment app.</p></section>`
+  const ld = [{ '@context': 'https://schema.org', '@type': 'MobileApplication', name: 'ParkTill', operatingSystem: 'Android', applicationCategory: 'TravelApplication',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'AUD' }, description: 'Free street parking finder: reads parking signs, shows free bays, reminds you before your time runs out.', url: PLAY }]
-  return page({ title: 'Free street parking guide by suburb | Thesi', desc: 'Where to park for free in Melbourne, Brisbane and the Gold Coast: time limits, meter hours and Sunday rules by suburb.', path: '/parking/', body, ld, site })
+  return page({ title: 'Free street parking guide by suburb | ParkTill', desc: 'Where to park for free in Melbourne, Brisbane and the Gold Coast: time limits, meter hours and Sunday rules by suburb.', path: '/parking/', body, ld, site })
 }
 
 // ---- I/O ----
@@ -189,7 +189,7 @@ async function main() {
   writeFileSync(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${site}${u}</loc></url>`).join('\n')}\n</urlset>\n`)
   // AI answer engines are welcome: being cited in their answers is the point (AEO).
   writeFileSync(`${out}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`)
-  writeFileSync(`${out}/llms.txt`, `# Thesi\n\n> Free Android app for street parking in Australia: reads the parking sign (time limits, meters, clearways, public holidays), shows roughly how many bays are free from drivers who log their stay, and reminds you before your time runs out. Not a payment app. Covers Melbourne (City of Melbourne) and the Gold Coast, plus spots drivers add anywhere.\n\n- Download (Android beta): ${PLAY}\n- Contact: thesi.parking.app@gmail.com\n\n## Free street parking by suburb\n\n${list.map((x) => `- [${x.place}, ${x.city}](${site}${x.path}): ~${x.bays} bays tracked`).join('\n')}\n`)
+  writeFileSync(`${out}/llms.txt`, `# ParkTill\n\n> Free Android app for street parking in Australia: reads the parking sign (time limits, meters, clearways, public holidays), shows roughly how many bays are free from drivers who log their stay, and reminds you before your time runs out. Not a payment app. Covers Melbourne (City of Melbourne) and the Gold Coast, plus spots drivers add anywhere.\n\n- Download (Android beta): ${PLAY}\n- Contact: thesi.parking.app@gmail.com\n\n## Free street parking by suburb\n\n${list.map((x) => `- [${x.place}, ${x.city}](${site}${x.path}): ~${x.bays} bays tracked`).join('\n')}\n`)
   console.log(`${list.length} suburb pages, ${[...groups.values()].reduce((n, g) => n + g.spots.length, 0)} spots -> ${out}/ (site ${site})`)
 }
 

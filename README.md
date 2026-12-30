@@ -1,4 +1,4 @@
-# Thesi
+# ParkTill
 
 A mobile app that turns confusing street-parking signs into a plain answer: **can I park here now, and until when?** Spots are shown on a map with a colour-coded verdict, the rules are decoded from the sign, and you can check in and get a reminder before your time runs out.
 

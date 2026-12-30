@@ -6,7 +6,7 @@
 
 android
 
-One shared Thesi look on Android and iOS, following Android (Material) conventions where the two differ. The beta ships as an Android APK.
+One shared ParkTill look on Android and iOS, following Android (Material) conventions where the two differ. The beta ships as an Android APK.
 
 ## Users
 Anyone looking for a street parking spot, in two situations:
@@ -15,10 +15,10 @@ Anyone looking for a street parking spot, in two situations:
 - **Commuters:** drivers parking at train-station car parks, who need to know how full the car park is before they leave home.
 
 ## Product Purpose
-Thesi helps drivers find a street parking spot. Drivers log when they park and how long they'll stay, so other drivers can see which spots are taken and when they come free, and head for one that is opening up. Each spot also carries a decoded verdict from its sign (can I park here now, and until when), and a reminder before the driver's own time runs out. Success means a driver finds a spot faster, trusts the answer, and doesn't get a ticket; and the drivers who log their stay are what make the next driver's search work.
+ParkTill helps drivers find a street parking spot. Drivers log when they park and how long they'll stay, so other drivers can see which spots are taken and when they come free, and head for one that is opening up. Each spot also carries a decoded verdict from its sign (can I park here now, and until when), and a reminder before the driver's own time runs out. Success means a driver finds a spot faster, trusts the answer, and doesn't get a ticket; and the drivers who log their stay are what make the next driver's search work.
 
 ## Positioning
-Thesi is crowdsourced parking information, not a payment app. It doesn't compete with EasyPark or PayStay. When a spot needs paying, Thesi can send the driver to those apps. Its own value is live, community-logged availability (who is parked where, until when), plus the decoded verdict and community-posted and community-checked spots.
+ParkTill is crowdsourced parking information, not a payment app. It doesn't compete with EasyPark or PayStay. When a spot needs paying, ParkTill can send the driver to those apps. Its own value is live, community-logged availability (who is parked where, until when), plus the decoded verdict and community-posted and community-checked spots.
 
 ## Operating Context
 - Used on the street, often one-handed, in sunlight, at a glance, sometimes while a passenger navigates.
@@ -43,8 +43,8 @@ Thesi is crowdsourced parking information, not a payment app. It doesn't compete
 - **Open decision:** hand-off to EasyPark/PayStay for paid spots isn't built yet.
 
 ## Brand Commitments
-- Name: Thesi.
-- Contact: Thesi's public email only, never a personal address.
+- Name: ParkTill.
+- Contact: ParkTill's public email only, never a personal address.
 - Never use the founder's name in the product or marketing.
 - Red is reserved for no stopping, clearway, can't-park, and overdue on the Parked! screen.
 

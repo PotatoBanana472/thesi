@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-11T00:00:00Z",
-  "title": "Design System: Thesi",
+  "title": "Design System: ParkTill",
   "extensions": {
     "colorMeta": {
       "paint-yellow": { "role": "primary", "displayName": "Line Yellow", "canonical": "#F2C200", "tonalRamp": ["#1B1C1E", "#7A5F00", "#F2C200"] },
