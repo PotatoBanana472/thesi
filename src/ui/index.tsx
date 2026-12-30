@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import { Image } from 'expo-image';
 import type { SpotCard } from '../queries.ts';
-import { duration, evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type RuleType, type Verdict } from '../rules.ts';
+import { dataDateText, duration, evaluate, formatRule, PAY_APPS, formatUntil, regionAt, stayLabel, verdictRule, verdictText, type Rule, type RuleType, type Verdict } from '../rules.ts';
 import { allowFor, usePermits } from '../permits.ts';
 import { freeState } from '../free.ts';
 import { colors, PAINT, family, font, leading, radius, rule, space, tracking, type, themed } from '../theme.ts';
@@ -251,9 +251,8 @@ export function RuleRow({ rule, active, note }: { rule: Rule; active?: boolean; 
 export const DISCLAIMER = 'Posted by users. May be wrong or out of date. Always check the sign.';
 // CC BY 4.0 attribution for imported spots (scripts/import-com.ts).
 export const OPEN_DATA_CREDIT = 'Contains City of Melbourne open data (CC BY 4.0), City of Gold Coast data (CC BY 3.0), Brisbane City Council data (CC BY 4.0) and OpenStreetMap data (© OpenStreetMap contributors, ODbL).';
-/** Only worth saying when council data is old. stale: the import date, once it's over 2 weeks old (useStaleDataDate). */
-export const spotSource = (sp: { official: boolean; kind: string }, stale?: Date | null) =>
-  stale && sp.official && sp.kind !== 'car_park' ? `Council data from ${stale.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : null;
+/** Where a council spot's data came from and when (useDataDate); null for car parks, driver posts or no date. */
+export const spotSource = dataDateText;
 export const fineprint = (...of: Parameters<typeof spotSource>) => [spotSource(...of), 'Check the sign.'].filter(Boolean).join('. ');
 
 /** Verdict headline on the sheet and spot detail; lists keep the short verdictText head. */
@@ -363,7 +362,8 @@ export function SpotRow({ spot, now, at, bay, onPress }: { spot: SpotCard; now: 
   const rule = verdictRule(v, spot.rules, t, regionAt(spot));
   const base = verdictText(v, t).head;
   // Lead with the stay: "Up to 2h" (or "No time limit"), then how free it is (live counts say nothing about later).
-  const head = v.canPark && v.until ? `Up to ${duration(v.until, t)}` : base;
+  const noSign = !spot.rules.length; // nothing on file: neutral, never "No time limit"
+  const head = noSign ? 'No sign on file' : v.canPark && v.until ? `Up to ${duration(v.until, t)}` : base;
   const free = v.canPark && !at ? freeState(spot, true, now) : null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${spot.label}, ${head}${free ? `, ${free.label}` : ''}`} onPress={onPress}
@@ -371,7 +371,7 @@ export function SpotRow({ spot, now, at, bay, onPress }: { spot: SpotCard; now: 
       <SignGlyph rule={rule} />
       <View style={{ flex: 1 }}>
         <SpotName label={spot.label} />
-        <T size="sm" bold color={!v.canPark ? colors.signNo : free?.unknown ? colors.text : colors.pinLongInk}>{head}{free && <T size="sm" bold={!free.unknown} color={free.unknown ? colors.textMuted : colors.pinLongInk}>{` • ${free.label}`}</T>}</T>
+        <T size="sm" bold color={!v.canPark ? colors.signNo : noSign || free?.unknown ? colors.text : colors.pinLongInk}>{head}{free && <T size="sm" bold={!free.unknown} color={free.unknown ? colors.textMuted : colors.pinLongInk}>{` • ${free.label}`}</T>}</T>
       </View>
       <SymbolView name={ICONS.chevron} size={20} tintColor={colors.textMuted} />
     </Pressable>

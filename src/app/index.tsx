@@ -5,14 +5,14 @@ import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { checkInUntil, useCheckInFlow, useRequireAuth } from '../features/actions.ts';
-import { Map, MELBOURNE, type LatLng, type MapHandle, type Pin } from '../features/Map.tsx';
-import { bboxOf, distanceM, matchPlaces, parsePoint } from '../geo.ts';
+import { DOT_ZOOM, Map, MELBOURNE, type LatLng, type MapHandle, type Pin } from '../features/Map.tsx';
+import { bareMap, bboxOf, cityNamed, distanceM, findPlace, matchPlaces, parsePoint } from '../geo.ts';
 import stationRows from '../stations.json';
 import { SpotSheet } from '../features/SpotSheet.tsx';
 import { useLocation } from '../hooks/useLocation.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { readSavedSpots, saveSpots, useMyCheckIn, useMySpots, useSession, useSpot, useSpots, useStreetSearch, type Bbox, type SpotCard } from '../queries.ts';
-import { confirmedLabel, duration, evaluate, formatUntil, isClock24, nextAt, pinLabel, regionAt, stepArrival, typedTime, type Verdict } from '../rules.ts';
+import { confirmedLabel, duration, evaluate, formatUntil, isClock24, mapLabel, nextAt, pinLabel, regionAt, stepArrival, typedTime, type Verdict } from '../rules.ts';
 import { compareStay, freeState, longEnough, type Free, type Tone } from '../free.ts';
 import { EASE_OUT, usePresence, useReducedMotion } from '../hooks/motion.ts';
 import { colors, family, font, paint, PAINT, radius, space, themed, useScheme } from '../theme.ts';
@@ -26,6 +26,7 @@ import { allowFor, usePermits } from '../permits.ts';
 /** The last place the map was used, on this phone only: opening there saves loading central Melbourne first. */
 const LAST_KEY = 'lastPlace';
 const saveLast = (c: LatLng) => localStorage.setItem(LAST_KEY, `${c.lat},${c.lng}`);
+const NO_RULES = "No rules on file here. That doesn't mean it's free.";
 
 /** Minutes the sign lets you stay from `at`; null = can't park, Infinity = no limit. */
 function minutesLeft(v: Verdict, at: Date): number | null {
@@ -78,6 +79,8 @@ export default function MapScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const filterLabel = [late ? 'Free after 10pm' : arrive && `Arrive ${formatUntil(arrive, now)}`, need !== null && `Need ${need / 60} h`, !late && noMeter && 'No meter', freeOnly && 'Free spaces', carParks && 'Car parks', bay && BAYS[bay]].filter(Boolean).join(' • ');
 
+  const [noRules, setNoRules] = useState(false); // tapped bare map
+
   // Controls under the search bar fade out while the map pans and come back when it settles.
   const [moving, setMoving] = useState(false);
   const [fade] = useState(() => new Animated.Value(1));
@@ -85,6 +88,7 @@ export default function MapScreen() {
   const onMoving = useCallback((m: boolean) => {
     if (movingNow.current === m) return; // camera events stream; act on changes only
     movingNow.current = m;
+    if (m) setNoRules(false); // "here" has moved on
     setMoving(m);
     Animated.timing(fade, { toValue: m ? 0 : 1, duration: m ? 120 : 200, easing: EASE_OUT, useNativeDriver: true }).start();
   }, [fade]);
@@ -146,14 +150,19 @@ export default function MapScreen() {
   const h24 = isClock24();
   const states = useMemo(() => {
     const t = new Date(fAtKey), later = f.arrive !== null;
-    const m = new globalThis.Map<number, { v: Verdict; f: Free; short: boolean; keep: boolean; ok: boolean }>();
+    const m = new globalThis.Map<number, { v: Verdict; f: Free; short: boolean; rule: boolean; keep: boolean; ok: boolean }>();
     for (const sp of data ?? []) {
       const v = evaluate(sp.rules, t, regionAt(sp), allowFor(f.permits, sp.id, f.bay));
-      const fr: Free = later ? { tone: v.canPark ? 'free' : 'no', label: pinLabel(v, t), count: null, capacity: sp.approx_bays, soonAt: null } : freeState(sp, v.canPark, now);
+      // No sign on file stays slate when arriving later too: green would claim you can park.
+      const noSign = !sp.rules.length;
+      const fr: Free = later ? { tone: !v.canPark ? 'no' : noSign ? 'unknown' : 'free', label: mapLabel(sp.rules, v, t), count: null, capacity: sp.approx_bays, soonAt: null, unknown: noSign || undefined } : freeState(sp, v.canPark, now);
       const meterOk = !f.noMeter || (v.canPark && !v.metered);
       const long = longEnough(minutesLeft(v, t), f.need);
       const keep = (!f.freeOnly || (fr.tone === 'free' && !fr.unknown)) && (!f.carParks || sp.kind === 'car_park') && (!f.bay || sp.rules.some((r) => r.type === f.bay));
-      m.set(sp.id, { v, f: fr, short: v.canPark && !long, keep, ok: long && meterOk && keep });
+      const short = v.canPark && !long;
+      // The label will be the sign's rule (no count to show), so it gets the rule-label cap.
+      const rule = !short && !noSign && v.canPark && (later || !!fr.unknown);
+      m.set(sp.id, { v, f: fr, short, rule, keep, ok: long && meterOk && keep });
     }
     return m;
   }, [data, now, fAtKey, f, h24]); // eslint-disable-line react-hooks/exhaustive-deps -- pinLabel reads the clock setting
@@ -168,14 +177,14 @@ export default function MapScreen() {
   const pins: Pin[] = useMemo(() => {
     const rank = (sp: SpotCard) => { const st = states.get(sp.id)!; return sp.id === selected ? 0 : st.short ? 3.5 : RANK[st.f.tone]; };
     return [...shown].sort((a, b) => rank(a) - rank(b)).map((sp) => {
-      const { v, f, short } = states.get(sp.id)!;
+      const { v, f, short, rule } = states.get(sp.id)!;
       const p = paint(short ? 'soon' : f.tone);
       const sel = sp.id === selected;
       return {
         id: String(sp.id), lat: sp.lat, lng: sp.lng,
-        label: short && v.canPark && v.until ? `Only ${duration(v.until, new Date(fAtKey))}` : f.tone === 'no' ? pinLabel(v, new Date(fAtKey)) : f.unknown ? 'P' : f.label, // unknown: you may park, no claim of room
+        label: short && v.canPark && v.until ? `Only ${duration(v.until, new Date(fAtKey))}` : f.tone === 'no' ? pinLabel(v, new Date(fAtKey)) : f.unknown ? mapLabel(sp.rules, v, new Date(fAtKey)) : f.label, // unknown: the sign's rule, no claim of room
         plate: sel ? p.fill : PAINT.ink, text: sel ? p.text : p.ink, kerb: p.fill,
-        lines: sp.kerb, selected: sel, rank: rank(sp),
+        lines: sp.kerb, selected: sel, rank: rank(sp), rule,
       };
     });
   }, [shown, states, selected, fAtKey]);
@@ -234,16 +243,18 @@ export default function MapScreen() {
   }, [panelShown, rowFade]);
 
   // Toast hides after 5 s or on tap; a new message shows again.
-  const toast = searchError ?? locError ?? (offline && !savedAt ? "Couldn't load spots. Check your connection." : null);
+  // The bare-map note outranks an older error, and is cleared (not hidden) so the next tap can show it again.
+  const toast = noRules ? NO_RULES : searchError ?? locError ?? (offline && !savedAt ? "Couldn't load spots. Check your connection." : null);
+  const dismissToast = () => (noRules ? setNoRules(false) : setHiddenToast(toast));
   const [hiddenToast, setHiddenToast] = useState<string | null>(null);
   const [lastToast, setLastToast] = useState(toast); // kept while the toast fades out after its error clears
-  if (toast && toast !== lastToast) setLastToast(toast);
+  if (toast && toast !== hiddenToast && toast !== lastToast) setLastToast(toast);
   if (!toast && hiddenToast) setHiddenToast(null); // the same error later (offline again) shows again
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setHiddenToast(toast), 5000);
+    const t = setTimeout(dismissToast, 5000);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [toast]); // eslint-disable-line react-hooks/exhaustive-deps -- one timer per message
 
   const streets = useStreetSearch(query, center);
   const suggestions = [
@@ -266,16 +277,18 @@ export default function MapScreen() {
     const q = query.trim();
     setSearchError(null);
     setHiddenToast(null);
+    setNoRules(false);
     if (!q) return;
-    if (suggestions[0]) { pick(suggestions[0]); return; } // Enter takes the top match, like autofill
+    if (suggestions[0] && !cityNamed(q)) { pick(suggestions[0]); return; } // Enter takes the top match, like autofill; a city's own name goes to the city
     try {
-      const [[hit], [city]] = await Promise.all([Location.geocodeAsync(`${q}, Melbourne VIC`), Location.geocodeAsync('Melbourne VIC')]);
-      // Unknown text falls back to the city itself: that's no match, not a jump to the CBD.
-      const cityOnly = hit && city && !/melbourne/i.test(q) && distanceM({ lat: hit.latitude, lng: hit.longitude }, { lat: city.latitude, lng: city.longitude }) < 50;
-      if (!hit || cityOnly) { setSearchError(`No match for "${q}".`); return; }
-      found.current = { at: { lat: hit.latitude, lng: hit.longitude }, there: false };
+      const at = await findPlace(q, center, async (address) => {
+        const [hit] = await Location.geocodeAsync(address);
+        return hit && { lat: hit.latitude, lng: hit.longitude };
+      });
+      if (!at) { setSearchError(`No match for "${q}".`); return; }
+      found.current = { at, there: false };
       setTouched(true);
-      map.current?.moveTo({ lat: hit.latitude, lng: hit.longitude });
+      map.current?.moveTo(at);
     } catch {
       setSearchError("Couldn't search. Check your connection.");
     }
@@ -324,8 +337,18 @@ export default function MapScreen() {
     }
     setListOpen(false);
     setTouched(true);
-    map.current?.moveTo({ lat: best.lat, lng: best.lng }, 17);
+    map.current?.moveTo({ lat: best.lat, lng: best.lng });
     setSelected(best.id);
+  }
+
+  // A tap on bare map closes what's open. With nothing open, say that no rules here isn't the same as free, but only
+  // where that's known: street zoom (kerbs painted), this view's spots loaded, and no spot by the tap.
+  function onMapPress(tap: LatLng, zoom: number) {
+    if (filterOpen || selected !== null || searchFocused) { setFilterOpen(false); setSelected(null); return; }
+    if (zoom < DOT_ZOOM || !bbox || !spots.data || spots.isPlaceholderData || offline || !spots.data.length) return;
+    if (!bareMap(tap, spots.data, bbox)) return;
+    if (!noRules) setHiddenToast(toast); // an older error must not come back when the note clears
+    setNoRules(true);
   }
 
   async function onLocate() {
@@ -348,10 +371,10 @@ export default function MapScreen() {
         onRegion={onRegion}
         onMoving={onMoving}
         onPinPress={(id) => {
-          haptic.select(); setFilterOpen(false);
+          haptic.select(); setFilterOpen(false); setNoRules(false);
           setSelected(Number(id));
         }}
-        onPress={() => { setFilterOpen(false); setSelected(null); }}
+        onPress={onMapPress}
         topInset={searchBottom}
         // Google logo sits in the bottom-left corner, beside the centred Post pill. With the sheet up, pad by the
         // sheet instead, so the padded centre (where a tapped pin lands) sits above it and the logo stays visible.
@@ -495,8 +518,8 @@ export default function MapScreen() {
           </View>
         </Appear>
         <Appear show={!!toast && toast !== hiddenToast} y={-8} style={{ alignSelf: 'stretch' }}>
-          <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityHint="Tap to dismiss"
-            onPress={() => setHiddenToast(toast)} style={[shared.edge, s.toast]}>
+          <Pressable accessibilityRole={noRules ? undefined : 'alert'} accessibilityLiveRegion="polite" accessibilityHint="Tap to dismiss"
+            onPress={dismissToast} style={[shared.edge, s.toast]}>
             <T size="sm">{lastToast}</T>
           </Pressable>
         </Appear>
@@ -543,6 +566,7 @@ export default function MapScreen() {
             onRules={() => router.push({ pathname: '/spot/[id]', params: { id: String(sheetSpot.id) } })}
             onCheckIn={onCheckIn}
             onClose={() => setSelected(null)}
+            onWrong={() => { if (requireAuth('fix')) router.push({ pathname: '/report', params: { spotId: String(sheetSpot.id), poster: sheetSpot.official || sheetSpot.mine ? undefined : '1' } }); }}
           />
         </Animated.View>
       )}
@@ -574,7 +598,7 @@ const LEGEND: { tone: Tone; sample: string; text: string }[] = [
   // getter: follows the 12/24h clock setting, which can change after import
   { tone: 'soon', get sample() { const d = new Date(2000, 0, 1, 14, 30); return `FREE ${formatUntil(d, d).toUpperCase()}`; }, text: 'Free soon, or only for a short stay' },
   { tone: 'full', sample: 'FULL', text: 'Full for now' },
-  { tone: 'unknown', sample: 'P', text: 'Can park but no recent count' },
+  { tone: 'unknown', sample: '2P', text: 'Can park but no recent count' },
   { tone: 'no', sample: 'NO STOPPING', text: "Can't park now" },
 ];
 

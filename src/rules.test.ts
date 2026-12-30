@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, time12, towAlertAt, typedTime, nextAt, nextTow, stayNotes, stepArrival, stepsFor, timelineAdds, verdictRule, verdictText, type Rule, type Step } from './rules.ts'
+import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, importSource, mapLabel, dataDateText, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, time12, towAlertAt, typedTime, nextAt, nextTow, stayNotes, stepArrival, stepsFor, timelineAdds, verdictRule, verdictText, type Rule, type Step } from './rules.ts'
 
 setClock24(true) // most labels below are pinned to 24-hour; '12-hour clock' covers the default
 
@@ -376,4 +376,24 @@ test('holiday lists run at least 60 days ahead (add next year from business.vic.
   const { VIC_PUBLIC_HOLIDAYS, QLD_PUBLIC_HOLIDAYS } = await import('./holidays.ts')
   const soon = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10)
   for (const [name, s] of [['VIC', VIC_PUBLIC_HOLIDAYS], ['QLD', QLD_PUBLIC_HOLIDAYS]] as const) assert.ok([...s].sort().at(-1)! >= soon, name)
+})
+
+test('mapLabel: no sign on file is never "No limit"', () => {
+  const at = AEDT('2026-11-30T10:00')
+  assert.equal(mapLabel([], evaluate([], at), at), 'P')
+  const r = [rule({})]
+  assert.equal(mapLabel(r, evaluate(r, at), at), '2P')
+  const night = AEDT('2026-11-30T23:00') // rule on file but off now: the sign does say no limit until it starts
+  assert.equal(mapLabel(r, evaluate(r, night), night), pinLabel(evaluate(r, night), night))
+})
+
+test('council data date: says imported, only on official kerbs, from the spot\'s own council', () => {
+  const day = new Date(2026, 11, 3)
+  assert.match(dataDateText({ official: true, kind: 'kerb' }, day)!, /^Council data imported 3 Dec/)
+  assert.equal(dataDateText({ official: true, kind: 'kerb' }, null), null)
+  assert.equal(dataDateText({ official: false, kind: 'kerb' }, day), null)
+  assert.equal(dataDateText({ official: true, kind: 'car_park' }, day), null)
+  assert.equal(importSource({ lat: -37.81, lng: 144.96 }), 'com')
+  assert.equal(importSource({ lat: -27.47, lng: 153.02 }), 'bne')
+  assert.equal(importSource({ lat: -28.0, lng: 153.43 }), 'gc')
 })

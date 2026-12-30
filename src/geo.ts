@@ -153,3 +153,67 @@ export function shareKerbs(spots: { id: string; lines: Line[] }[]): Map<string, 
   }
   return out
 }
+
+const CITIES = [
+  { name: 'Melbourne', state: 'VIC', lat: -37.8136, lng: 144.9631 },
+  { name: 'Brisbane', state: 'QLD', lat: -27.4698, lng: 153.0251 },
+  { name: 'Gold Coast', state: 'QLD', lat: -28.0167, lng: 153.4 },
+]
+
+/** The areas with data: import-pnr's boxes, with SEQ taken east to the coast and south to regionAt's state line. */
+const covered = ({ lat, lng }: LatLng) =>
+  (lat >= -38.4 && lat <= -37.35 && lng >= 144.3 && lng <= 145.8) || (lat >= -28.175 && lat <= -26.95 && lng >= 152.6 && lng <= 153.6)
+
+const plain = (q: string) => q.trim().toLowerCase().replace(/,? (vic|qld)$/, '')
+/** The text is one of the three cities' own names: it goes to the city, not to a street named after it. */
+export const cityNamed = (q: string) => CITIES.some((c) => c.name.toLowerCase() === plain(q))
+
+/**
+ * Where a typed search goes: the city nearest the map first, then the others, one geocode at a time.
+ * A city named at the end of the text is the only one tried. The geocoder answers unknown text with the city itself:
+ * that is no match unless the text is the city's name. null = nothing found where there is data.
+ */
+export async function findPlace(q: string, near: LatLng, geocode: (address: string) => Promise<LatLng | null | undefined>): Promise<LatLng | null> {
+  const t = plain(q)
+  const named = CITIES.find((c) => new RegExp(`(^|[ ,])${c.name.toLowerCase()}$`).test(t))
+  for (const city of named ? [named] : [...CITIES].sort((a, b) => distanceM(near, a) - distanceM(near, b))) {
+    const address = `${city.name} ${city.state}`
+    const isCity = t === city.name.toLowerCase()
+    const hit = await geocode(isCity ? address : `${q}, ${address}`)
+    if (!hit || !covered(hit)) continue
+    // Only a hit near the city centre can be that fallback, so only then is the second call worth it.
+    if (!isCity && distanceM(hit, city) < 10_000) {
+      const fallback = await geocode(address)
+      if (fallback && distanceM(hit, fallback) < 50) continue
+    }
+    return hit
+  }
+  return null
+}
+
+/** Map labels to draw from `pins` (in priority order): counts capped at `max`, sign-rule labels at `maxRule`. */
+export function pickLabels<T extends { rule?: boolean }>(pins: T[], max: number, maxRule: number): T[] {
+  let counts = 0, rules = 0
+  return pins.filter((p) => (p.rule ? rules++ < maxRule : counts++ < max))
+}
+
+// Calibration knob: a tap this close to a spot or its kerb was aimed at it, so say nothing.
+const NEAR_M = 25
+
+/**
+ * True only when a tap is on map with no spot on file: none within NEAR_M (point or kerb line), and inside what was
+ * loaded. spots_in_bbox returns the `cap` nearest the box centre, so past the furthest of a full load we don't know.
+ */
+export function bareMap(tap: LatLng, spots: (LatLng & { kerb?: [number, number][][] | null })[], bbox: Bbox, cap = 300): boolean {
+  if (spots.length >= cap) {
+    const mid = { lat: (bbox.minLat + bbox.maxLat) / 2, lng: (bbox.minLng + bbox.maxLng) / 2 }
+    if (distanceM(mid, tap) >= spots.reduce((m, s) => Math.max(m, distanceM(mid, s)), 0)) return false
+  }
+  const ky = 111_320, kx = ky * Math.cos((tap.lat * Math.PI) / 180) // metres per degree, the tap as origin
+  const near = ([aLat, aLng]: [number, number], [bLat, bLng]: [number, number]) => {
+    const ax = (aLng - tap.lng) * kx, ay = (aLat - tap.lat) * ky, dx = (bLng - aLng) * kx, dy = (bLat - aLat) * ky
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
+    return Math.hypot(ax + t * dx, ay + t * dy) < NEAR_M
+  }
+  return !spots.some((s) => near([s.lat, s.lng], [s.lat, s.lng]) || s.kerb?.some((l) => near(l[0], l[l.length - 1])))
+}

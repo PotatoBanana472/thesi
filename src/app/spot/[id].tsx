@@ -11,11 +11,11 @@ import { freeState, reportChoices, sizeUnknown } from '../../free.ts';
 import { useLocation } from '../../hooks/useLocation.ts';
 import { useSwapFade } from '../../hooks/motion.ts';
 import { useNow } from '../../hooks/useNow.ts';
-import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useDeleteSpot, useSpot, useStaleDataDate, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
+import { signPhotoUrl, useEstimateCapacity, useMyCheckIn, useMyVote, useReportPrice, useSavedIds, useSession, useDeleteSpot, useSpot, useDataDate, useToggleSave, useVote, type SpotCard } from '../../queries.ts';
 import { confirmedLabel, endsLabel, evaluate, formatPrice, meterPrice, parsePrice, regionAt, isPayApp, METER_PAY } from '../../rules.ts';
 import { colors, PAINT, radius, space, themed, useScheme } from '../../theme.ts';
 import { allowFor, setPermit, usePermits } from '../../permits.ts';
-import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, Header, IconButton, Input, ICONS, PayAppSelect, PayButton, Row, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
+import { Button, Card, ErrorText, Chip, Disclaimer, fineprint, spotSource, Header, IconButton, Input, ICONS, PayAppSelect, PayButton, Row, RuleRow, shared, SpotName, StateView, T } from '../../ui/index.tsx';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 
@@ -25,7 +25,6 @@ export default function SpotScreen() {
   const insets = useSafeAreaInsets();
   const now = useNow();
   const permits = usePermits();
-  const stale = useStaleDataDate(now);
   const { userId } = useSession();
   const spot = useSpot(id);
   const vote = useMyVote(id, userId).data ?? null;
@@ -40,6 +39,7 @@ export default function SpotScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const sp = spot.data;
+  const imported = useDataDate(sp ?? undefined);
   const share = SHARE_BASE && sp
     ? <IconButton icon="share" label="Share" onPress={() => Share.share({ message: `${sp.label}: ${SHARE_BASE}${sp.id}` })} />
     : undefined;
@@ -101,7 +101,8 @@ export default function SpotScreen() {
               loading={checkIn.busy} disabled={!here && !stays.length} onPress={() => { if (here) router.push('/parked'); else setAsking(true); }} />
           </View>
         )}
-        {!here && <Disclaimer text={fineprint(sp, stale)} />}
+        {/* Parked here: the sign has been read, but the data date still shows. */}
+        {(!here || spotSource(sp, imported)) && <Disclaimer text={here ? spotSource(sp, imported)! : fineprint(sp, imported)} />}
       </Animated.View>
 
       {photo && (

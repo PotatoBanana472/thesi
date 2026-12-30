@@ -8,7 +8,7 @@ import { SymbolView } from 'expo-symbols';
 import { notificationStatus } from '../hooks/useNotifications.ts';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { agoLabel, countAge, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
-import { useStaleDataDate, type SpotCard } from '../queries.ts';
+import { useDataDate, type SpotCard } from '../queries.ts';
 import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, stepsFor, timelineAdds, verdictRule, verdictText, type RuleType, type Step, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space, themed } from '../theme.ts';
 import { Appear, Button, Chip, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, spotSource, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
@@ -24,6 +24,7 @@ type Props = {
   onRules: () => void;
   onCheckIn: (minutes: number) => void;
   onClose: () => void;
+  onWrong: () => void; // report this spot
   checkingIn: boolean;
   error: string | null;
   allow?: readonly RuleType[]; // the bay filter's rule type the verdict was computed with (permit / disabled), so the timeline agrees with it
@@ -43,9 +44,9 @@ const toneTint = (f: Free) =>
 const stayLabel = (m: number, now: Date) =>
   m % 60 === 0 ? `${m / 60} h` : m === 30 ? '30 min' : `Until ${formatUntil(new Date(now.getTime() + m * 60_000), now)}`;
 
-export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn, onClose, checkingIn, error, allow }: Props) {
+export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn, onClose, onWrong, checkingIn, error, allow }: Props) {
   const bottom = useSafeAreaInsets().bottom;
-  const stale = useStaleDataDate(now);
+  const imported = useDataDate(spot);
   const [asking, setAsking] = useState(false);
   const swap = useSwapFade(spot.id, 0.6);  // a new pin swaps the text in place: ease it in, no hard cut (the surface stays opaque)
   // A height change while open: the top edge glides from its old place instead of jumping. Not on first mount (the map slides it in).
@@ -89,12 +90,12 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
     metered ? apart : null, // the stat line shows the price, so distance goes here
     spot.kind === 'car_park' ? 'Car park' : null,
     spot.last_confirmed_at ? confirmedLabel(new Date(spot.last_confirmed_at), now) : null,
-    spotSource(spot, stale),
+    spotSource(spot, imported),
   ].filter(Boolean).join(' · ');
 
   return (
     <Animated.View ref={ref} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (h > 0) height.current = h; }} // also catches changes inside HereNow and StayPicker
-      style={[shared.sheet, { transform: [{ translateY: grow }], paddingTop: space(1.5), paddingBottom: bottom + space(2), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
+      style={[shared.sheet, { transform: [{ translateY: grow }], paddingTop: space(1.5), paddingBottom: bottom + space(0.5), borderLeftWidth: 0, borderRightWidth: 0, borderTopWidth: space(0.5), borderTopColor: f.tone === 'full' ? colors.text : paint(f.tone).fill }]}>
       {/* Surface colour below the bottom edge: a shrinking sheet rides above its resting place and must not show a gap. */}
       <View style={s.under} />
       <Animated.View style={{ opacity: swap, gap: space(1) }}>
@@ -139,8 +140,14 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
             )}
           </View>
         )}
-        {/* Fix path ("Wrong?") and the reminder note live on the detail screen, one tap away via the name. */}
-        <T size="sm" color={colors.textMuted}>{foot ? `${foot} · ` : ''}<T size="sm" bold color={colors.text}>Check the sign</T></T>
+        {/* "Wrong?" reports from here; the reminder note lives on the detail screen, one tap away via the name. */}
+        <View style={s.foot}>
+          <T size="sm" color={colors.textMuted} style={{ flex: 1 }}>{foot ? `${foot} · ` : ''}<T size="sm" bold color={colors.text}>Check the sign</T></T>
+          <Pressable accessibilityRole="link" accessibilityLabel="Wrong? Report a problem with this spot" onPress={onWrong}
+            style={({ pressed }) => [s.wrong, pressedStyle(pressed)]}>
+            <T size="sm" bold color={colors.accentInk}>Wrong?</T>
+          </Pressable>
+        </View>
       </Animated.View>
     </Animated.View>
   );
@@ -285,6 +292,9 @@ const s = themed(() => StyleSheet.create({
   under: { position: 'absolute', left: 0, right: 0, top: '100%', height: 1000, backgroundColor: colors.surface },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: space(0.5), minHeight: 44 },
   actions: { flexDirection: 'row', gap: space(1) },
+  // The 48 dp link takes the gap above and most of the sheet's bottom padding, so the sheet stays the same height.
+  foot: { flexDirection: 'row', alignItems: 'center', gap: space(1), marginTop: -space(1) },
+  wrong: { minWidth: 48, minHeight: 48, alignItems: 'flex-end', justifyContent: 'center' },
   step: { flexDirection: 'row', gap: space(1.5), minHeight: 28 },
   stepTime: { width: 104, flexShrink: 0, paddingTop: 2 },
   rail: { width: 14, alignItems: 'center' },

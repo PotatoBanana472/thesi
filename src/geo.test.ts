@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bboxOf, declutter, directionsUrl, distanceLabel, distanceM, matchPlaces, parsePoint, shareKerbs, splitLabel, stretch, walkMin } from './geo.ts'
+import { bareMap, cityNamed, findPlace, pickLabels, bboxOf, declutter, directionsUrl, distanceLabel, distanceM, matchPlaces, parsePoint, shareKerbs, splitLabel, stretch, walkMin } from './geo.ts'
 
 test('matchPlaces: word-start match, nearest first, 2+ chars', () => {
   const p = [
@@ -89,4 +89,69 @@ test('shareKerbs: spots on one kerb get separate stretches; the other side and e
 test('parsePoint: only a real saved point opens the map there', () => {
   assert.deepEqual(parsePoint('-27.47,153.026'), { lat: -27.47, lng: 153.026 })
   for (const bad of [null, '', ',', '-27.47', '-27.47,', '1,2,3', 'x,y', '91,0', '0,181']) assert.equal(parsePoint(bad), null)
+})
+
+test('pickLabels: counts and rule labels have their own caps, input order is priority', () => {
+  const p = [{ id: 1 }, { id: 2, rule: true }, { id: 3 }, { id: 4, rule: true }, { id: 5 }, { id: 6, rule: true }]
+  assert.deepEqual(pickLabels(p, 2, 2).map((x) => x.id), [1, 2, 3, 4])
+})
+
+const MEL = { lat: -37.8136, lng: 144.9631 }, BNE = { lat: -27.4698, lng: 153.0251 }, GC = { lat: -28.0167, lng: 153.4 }
+const AU = { lat: -25.27, lng: 133.77 }
+/** A geocoder that knows `known` addresses and otherwise falls back to the city named last, like Android's. */
+function fake(known: Record<string, { lat: number; lng: number }> = {}) {
+  const calls: string[] = []
+  const geocode = async (a: string) => {
+    calls.push(a)
+    return known[a] ?? (a.endsWith('Melbourne VIC') ? MEL : a.endsWith('Brisbane QLD') ? BNE : a.endsWith('Gold Coast QLD') ? GC : AU)
+  }
+  return { calls, geocode }
+}
+
+test('findPlace: nearest city first, one call when it hits away from the CBD', async () => {
+  const at = { lat: -27.48, lng: 153.2 }
+  const g = fake({ 'Old Cleveland Rd, Brisbane QLD': at })
+  assert.deepEqual(await findPlace('Old Cleveland Rd', BNE, g.geocode), at)
+  assert.deepEqual(g.calls, ['Old Cleveland Rd, Brisbane QLD'])
+})
+
+test('findPlace: moves on to the other cities, never takes a city fallback as a match', async () => {
+  const at = { lat: -28.0023, lng: 153.4295 } // Surfers Paradise, east of 153.4
+  assert.deepEqual(await findPlace('Cavill Ave', MEL, fake({ 'Cavill Ave, Gold Coast QLD': at }).geocode), at)
+  assert.equal(await findPlace('xyzzy', MEL, fake().geocode), null)
+  assert.equal(await findPlace('xyzzy brisbane', MEL, fake().geocode), null)
+})
+
+test('findPlace: a city name goes to that city, a street named after one stays local', async () => {
+  assert.deepEqual(await findPlace('Brisbane', MEL, fake().geocode), BNE)
+  assert.deepEqual(await findPlace('gold coast', MEL, fake().geocode), GC)
+  assert.deepEqual(await findPlace('Melbourne', BNE, fake().geocode), MEL)
+  const g = fake({ 'Melbourne St, Brisbane QLD': { lat: -27.475, lng: 153.012 } })
+  assert.deepEqual(await findPlace('Melbourne St', BNE, g.geocode), { lat: -27.475, lng: 153.012 })
+  const n = fake()
+  await findPlace('Queen St Brisbane', MEL, n.geocode)
+  assert.ok(n.calls.every((c) => c.endsWith('Brisbane QLD'))) // a named city: no answer from another one
+})
+
+test('cityNamed: a city name is the whole text, not a street or station named after it', () => {
+  assert.equal(cityNamed(' brisbane QLD '), true)
+  assert.equal(cityNamed('Gold Coast'), true)
+  assert.equal(cityNamed('Melbourne St'), false)
+  assert.equal(cityNamed('Melbourne Central'), false)
+})
+
+test('findPlace: far outside the covered areas is no match', async () => {
+  const far = { lat: -33.87, lng: 151.21 } // Sydney
+  const g = fake({ 'George St, Melbourne VIC': far, 'George St, Brisbane QLD': far, 'George St, Gold Coast QLD': far })
+  assert.equal(await findPlace('George St', MEL, g.geocode), null)
+})
+
+test('bareMap: false beside a spot or its kerb, and beyond a capped load', () => {
+  const bbox = { minLat: -37.82, maxLat: -37.8, minLng: 144.95, maxLng: 144.97 }
+  const spot = { lat: -37.81, lng: 144.96, kerb: [[[-37.81, 144.96], [-37.81, 144.962]]] as [number, number][][] }
+  assert.equal(bareMap({ lat: -37.81001, lng: 144.961953 }, [spot], bbox), false) // on the kerb, far from the point
+  assert.equal(bareMap({ lat: -37.8101, lng: 144.96 }, [spot], bbox), false) // ~11 m from the point
+  assert.equal(bareMap({ lat: -37.815, lng: 144.96 }, [spot], bbox), true)
+  const full = Array.from({ length: 300 }, () => ({ lat: -37.81, lng: 144.96 }))
+  assert.equal(bareMap({ lat: -37.815, lng: 144.96 }, full, bbox), false) // further than the furthest loaded: unknown
 })

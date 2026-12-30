@@ -3,7 +3,7 @@ import { createContext, createElement, useContext, useEffect, useMemo, useState,
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { RuleSchema, type Rule } from './rules.ts';
+import { importSource, RuleSchema, type Rule } from './rules.ts';
 import 'expo-sqlite/localStorage/install';
 import { activeGuestStay, extendGuestStay, newGuestStay } from './guestStay.ts';
 import { must, supabase } from './supabase.ts';
@@ -127,16 +127,16 @@ export function useStreetSearch(q: string, near: { lat: number; lng: number }) {
   });
 }
 
-/** Oldest official import date, only once it's over 14 days old (else null: no need to mention it). */
-export function useStaleDataDate(now: Date) {
+/** When this spot's council data was imported; null if not known. */
+export function useDataDate(at: { lat: number; lng: number } | undefined) {
   const q = useQuery({
     queryKey: ['officialImports'],
     staleTime: 6 * 3600_000,
     retry: false, // table missing (0020 not applied) = say nothing
-    queryFn: async () => z.array(z.object({ imported_at: z.string() })).parse(must(await supabase.from('official_imports').select('imported_at'))),
+    queryFn: async () => z.array(z.object({ source: z.string(), imported_at: z.string() })).parse(must(await supabase.from('official_imports').select('source, imported_at'))),
   });
-  const oldest = Math.min(...(q.data ?? []).map((r) => Date.parse(r.imported_at)));
-  return Number.isFinite(oldest) && now.getTime() - oldest > 14 * 86400_000 ? new Date(oldest) : null;
+  const row = at && q.data?.find((r) => r.source === importSource(at));
+  return row ? new Date(row.imported_at) : null;
 }
 
 export function useSpot(id: number) {
