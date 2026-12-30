@@ -165,6 +165,14 @@ test('public holidays excepted: Christmas + Boxing Day substitute skipped', () =
   assert.equal(until([TWO_P], AEDT('2026-12-24T17:00')), AEDT('2026-12-25T10:00').toISOString())
 })
 
+test('day 8 = also on public holidays', () => {
+  const AEST = (s: string) => new Date(`${s}+10:00`)
+  const r = [rule({ days: [6, 7, 8], start_time: '09:00', end_time: '17:00', max_stay_min: 180 })]
+  assert.equal(evaluate(r, AEST('2027-01-01T11:00'), 'QLD').until?.toISOString(), AEST('2027-01-01T14:00').toISOString()) // Fri, New Year's Day
+  assert.equal(evaluate(r, AEST('2027-01-08T11:00'), 'QLD').until?.toISOString(), AEST('2027-01-09T12:00').toISOString()) // an ordinary Friday
+  assert.match(formatRule(r[0]), /Sat Sun & public hols$/)
+})
+
 test('Queensland spot: sign read in Brisbane time (no DST) with QLD holidays', () => {
   const AEST = (s: string) => new Date(`${s}+10:00`)
   // Mon 30 Nov 07:00 Brisbane: 2P 08-18 starts at 08:00 Brisbane -> until 10:00 Brisbane, an hour later in UTC than Melbourne's

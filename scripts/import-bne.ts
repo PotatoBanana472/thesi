@@ -8,7 +8,7 @@ import { chunkDays, hhmm } from './import-gc.ts'
 
 const EXPORT = 'https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/parking-sign-locations/exports/json'
 
-export type BneSign = { type: string; times: string | null; street: string | null; suburb: string | null; lat: number; lng: number }
+export type BneSign = { type: string; times: string | null; dir?: string | null; street: string | null; suburb: string | null; lat: number; lng: number }
 type Window = { days: number[]; start: string; end: string }
 
 const ALL = [1, 2, 3, 4, 5, 6, 7]
@@ -54,11 +54,11 @@ const STAY: Record<string, number> = { '1/4': 15, '1/2': 30 }
 
 /**
  * One sign -> what it says. park: a sign you can park under (rules may be [] = no limit). overlay: a part-time
- * no stopping / no parking / clearway on the same stretch. null: can't read it. 'ignore': not about free kerb parking.
+ * no stopping / no parking / clearway on the same stretch. zone: a taxi, bus or loading zone (null = times we can't read). null: can't read it. 'ignore': not about free kerb parking.
  * ponytail: "any time" no-stopping and clearway signs are ignored (they mark corners and driveways, and would wipe out whole stretches);
  * use parking-line-locations geometry to place them if a spot shows parking where it shouldn't.
  */
-export function parseSign(type: string, times: string | null): { park: Rule[] } | { overlay: Rule[] } | null | 'ignore' {
+export function parseSign(type: string, times: string | null): { park: Rule[] } | { overlay: Rule[] } | { zone: Rule[] | null } | null | 'ignore' {
   const t = type.trim()
   const make = (rule: Omit<Rule, 'days' | 'start_time' | 'end_time' | 'public_holidays_excepted'>, overlay: boolean) => {
     const ws = parseTimes(times, overlay)
@@ -89,6 +89,8 @@ export function parseSign(type: string, times: string | null): { park: Rule[] } 
     const rules = make({ type: block, max_stay_min: null }, true)
     return rules && { overlay: rules }
   }
+  const zone = /^(Taxi|Bus) Zone/.test(t) ? 'no_stopping' : /^Loading Zone/.test(t) ? 'loading' : null
+  if (zone) return { zone: make({ type: zone, max_stay_min: null }, true) }
   return 'ignore'
 }
 
@@ -96,19 +98,28 @@ const title = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCa
 // Calibration knobs: one spot per ~200 m stretch (as Gold Coast); ~6 m of kerb per car; a lone sign guesses a few cars.
 const CELL_DEG = 0.002, M_PER_CAR = 6, LONE_SIGN_CARS = 4
 
+// Signs on one post are drawn up to ~0.4 m apart; the next nearest pairs are metres away. Opposite arrows are different bays.
+const SAME_POST_M = 1
+const sameBays = (a: BneSign, b: BneSign) =>
+  a.street === b.street && distanceM(a, b) <= SAME_POST_M && ![a.dir, b.dir].sort().join().startsWith('Left,Right')
+
 const kerbLength = (k: [number, number][][]) => k.reduce((s, [a, b]) => s + distanceM({ lat: a[0], lng: a[1] }, { lat: b[0], lng: b[1] }), 0)
 
-/** One spot per (street, suburb, ~200 m cell, rules); part-time overlays in the same cell join every spot there. */
+/** One spot per (street, suburb, ~200 m cell, rules); part-time overlays in the same cell join every spot there, zones only the parking on their own post. */
 export function transform(signs: BneSign[]): { spots: OfficialSpot[]; skipped: Map<string, number> } {
   const skipped = new Map<string, number>()
   const skip = (why: string) => skipped.set(why, (skipped.get(why) ?? 0) + 1)
   const overlays = new Map<string, { rules: Rule[]; unreadable: boolean }>()
   const groups = new Map<string, { cell: string; street: string; suburb: string; signs: BneSign[]; rules: Rule[] }>()
+  const zones = signs.flatMap((sign) => {
+    const r = parseSign(sign.type, sign.times)
+    return r && r !== 'ignore' && 'zone' in r ? [{ sign, rules: r.zone }] : []
+  })
   for (const s of signs) {
     if (!s.street || !s.suburb) continue
     const cell = [s.street, s.suburb, Math.floor(s.lat / CELL_DEG), Math.floor(s.lng / CELL_DEG)].join('|')
     const r = parseSign(s.type, s.times)
-    if (r === 'ignore') continue
+    if (r === 'ignore' || (r && 'zone' in r)) continue
     if (r === null || 'overlay' in r) {
       const o = overlays.get(cell) ?? { rules: [], unreadable: false }
       if (r === null && !/^(\d|1\/|P )/.test(s.type)) o.unreadable = true // an overlay we can't read taints its stretch
@@ -117,8 +128,11 @@ export function transform(signs: BneSign[]): { spots: OfficialSpot[]; skipped: M
       if (r === null) skip(`${s.type} | ${s.times ?? ''}`)
       continue
     }
-    const key = `${cell}|${JSON.stringify(r.park)}`
-    const g = groups.get(key) ?? { cell, street: s.street, suburb: s.suburb, signs: [], rules: r.park }
+    const shared = zones.filter((z) => sameBays(s, z.sign))
+    if (shared.some((z) => !z.rules)) { skip("shares its post with a zone we can't read"); continue }
+    const park = [...r.park, ...shared.flatMap((z) => z.rules ?? [])]
+    const key = `${cell}|${JSON.stringify(park)}`
+    const g = groups.get(key) ?? { cell, street: s.street, suburb: s.suburb, signs: [], rules: park }
     g.signs.push(s)
     groups.set(key, g)
   }
@@ -144,7 +158,7 @@ export function transform(signs: BneSign[]): { spots: OfficialSpot[]; skipped: M
 
 type Row = {
   parkingrestrictiontype: string | null; parkingrestrictiondaysandtimes: string | null
-  street: string | null; suburb: string | null; geo_point_2d: { lat: number; lon: number } | null
+  street: string | null; suburb: string | null; signdirection: string | null; geo_point_2d: { lat: number; lon: number } | null
 }
 
 async function fetchSigns(): Promise<BneSign[]> {
@@ -152,7 +166,7 @@ async function fetchSigns(): Promise<BneSign[]> {
   if (!res.ok) throw new Error(`Brisbane signs: HTTP ${res.status}`)
   const rows = (await res.json()) as Row[]
   return rows.filter((r) => r.geo_point_2d && r.parkingrestrictiontype).map((r) => ({
-    type: r.parkingrestrictiontype!, times: r.parkingrestrictiondaysandtimes,
+    type: r.parkingrestrictiontype!, times: r.parkingrestrictiondaysandtimes, dir: r.signdirection,
     street: r.street, suburb: r.suburb, lat: r.geo_point_2d!.lat, lng: r.geo_point_2d!.lon,
   }))
 }

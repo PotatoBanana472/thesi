@@ -9,6 +9,7 @@ const TYPE_LABEL = {
 };
 
 function formatDays(days) {
+  if (days.includes(8)) return `${formatDays(days.filter((x) => x !== 8))} & public hols`;
   const d = [...new Set(days)].sort((a, b) => a - b);
   if (d.length === 7) return 'Every day';
   const contiguous = d.length > 2 && d.every((x, i) => i === 0 || x === d[i - 1] + 1);

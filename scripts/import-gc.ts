@@ -4,7 +4,8 @@
 import { RuleSchema, type Rule } from '../src/rules.ts'
 import { centroid, kerbLines, type OfficialSpot } from './import-com.ts'
 
-const LAYER = 'https://services.arcgis.com/3vStCH7NDoBOZ5zn/arcgis/rest/services/ParkingBays/FeatureServer/0'
+const SERVICES = 'https://services.arcgis.com/3vStCH7NDoBOZ5zn/arcgis/rest/services'
+const LAYER = `${SERVICES}/ParkingBays/FeatureServer/0`
 
 export type GcBay = { type: string; desc: string | null; street: string | null; suburb: string | null; lat: number; lng: number }
 
@@ -42,8 +43,7 @@ export function chunkDays(s: string): number[] | null {
 
 /**
  * One bay's type + sign text -> rules. [] = unrestricted. null = can't read it, skip the spot.
- * ponytail: "SAT, SUN & PUBLIC HOLS" keeps Sat/Sun only (a weekday public holiday reads as unrestricted);
- * the rule schema can't say "also on holidays". Model it if Gold Coast drivers report it.
+ * "SAT, SUN & PUBLIC HOLS" -> days 6, 7, 8 (8 = public holidays).
  */
 export function parseBay(type: string, desc: string | null): Rule[] | null {
   const d = (desc ?? '').toUpperCase().replace(/\s+/g, ' ').trim()
@@ -64,6 +64,7 @@ export function parseBay(type: string, desc: string | null): Rule[] | null {
     const start = allDay ? '00:00' : range && hhmm(range[1]), end = allDay ? '00:00' : range && hhmm(range[2])
     const days = chunkDays(c.replace(/PUBLIC HOL\w*|INCLUDING/g, ' '))
     if (!start || !end || !days) return null
+    if (days.length < 7 && /PUBLIC HOL/.test(c)) days.push(8)
     const r = RuleSchema.safeParse({
       type: 'timed', days, start_time: start, end_time: end,
       max_stay_min: +hours[1] * 60, public_holidays_excepted: false, // cautious: the sign applies
@@ -74,16 +75,37 @@ export function parseBay(type: string, desc: string | null): Rule[] | null {
   return rules
 }
 
+/** A council Traffic Area: its limit applies on every street inside, signed or not, unless a sign says otherwise. */
+export type TrafficArea = { rule: Rule; ring: number[][] }
+
+/** "3P 9-5 MF" -> rule, "4P 9-5" -> every day. null = event days only, or not in force. */
+export function areaRule(name: string, interval: string): Rule | null {
+  if (/MERMAID BEACH TO BURLEIGH/.test(name)) return null // in the layer, but the City postponed it (checked 30 Dec 2026)
+  const m = /^(\d)P 9-5( MF)?$/.exec(interval.trim())
+  return m && RuleSchema.parse({
+    type: 'timed', days: m[2] ? [1, 2, 3, 4, 5] : ALL, start_time: '09:00', end_time: '17:00',
+    max_stay_min: +m[1] * 60, public_holidays_excepted: false,
+  })
+}
+
+const inRing = ({ lat, lng }: { lat: number; lng: number }, ring: number[][]) =>
+  ring.reduce((inside, [x, y], i) => {
+    const [px, py] = ring[(i || ring.length) - 1]
+    return (y > lat) !== (py > lat) && lng < ((px - x) * (lat - y)) / (py - y) + x ? !inside : inside
+  }, false)
+
 const title = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 // Calibration knob: one spot per ~200 m stretch of a street, so a long road isn't one pin in its middle.
 const CELL_DEG = 0.002
 
 /** One spot per (street, suburb, rules, ~200 m cell). Bays we can't read are skipped. */
-export function transform(bays: GcBay[]): { spots: OfficialSpot[]; skipped: Map<string, number> } {
+export function transform(bays: GcBay[], areas: TrafficArea[] = []): { spots: OfficialSpot[]; skipped: Map<string, number> } {
   const skipped = new Map<string, number>()
   const groups = new Map<string, { bays: GcBay[]; rules: Rule[] }>()
   for (const b of bays) {
-    const rules = parseBay(b.type, b.desc)
+    let rules = parseBay(b.type, b.desc)
+    // Even a bay listed as "Unrestricted": the area's limit is the cautious reading.
+    if (rules && !rules.length) rules = areas.filter((a) => inRing(b, a.ring)).slice(0, 1).map((a) => a.rule)
     if (!rules || !b.street) {
       const why = `${b.type} | ${b.desc ?? ''}`
       skipped.set(why, (skipped.get(why) ?? 0) + 1)
@@ -135,9 +157,22 @@ async function fetchBays(): Promise<GcBay[]> {
   }
 }
 
+async function fetchAreas(): Promise<TrafficArea[]> {
+  const res = await fetch(`${SERVICES}/Traffic_Area/FeatureServer/0/query?where=1%3D1&outFields=TRAFFIC_AREA,PARKING_INTERVAL&outSR=4326&f=geojson`)
+  if (!res.ok) throw new Error(`Gold Coast traffic areas: HTTP ${res.status}`)
+  const { features } = (await res.json()) as { features: { properties: { TRAFFIC_AREA: string; PARKING_INTERVAL: string }; geometry: { coordinates: number[][][] } }[] }
+  const areas = features.flatMap(({ properties: p, geometry }) => {
+    const rule = areaRule(p.TRAFFIC_AREA, p.PARKING_INTERVAL)
+    console.log(`  area ${rule ? p.PARKING_INTERVAL : 'not used'}: ${p.TRAFFIC_AREA}`)
+    return rule ? [{ rule, ring: geometry.coordinates[0] }] : []
+  })
+  if (areas.length < 6) throw new Error(`Only ${areas.length} traffic areas; feed looks changed, not importing`) // six in force, Dec 2026
+  return areas
+}
+
 async function main() {
-  const bays = await fetchBays()
-  const { spots, skipped } = transform(bays)
+  const [bays, areas] = await Promise.all([fetchBays(), fetchAreas()])
+  const { spots, skipped } = transform(bays, areas)
   const nSkipped = [...skipped.values()].reduce((a, b) => a + b, 0)
   console.log(`${bays.length} bays -> ${spots.length} spots, ${spots.filter((s) => s.kerb).length} with kerb lines; skipped ${nSkipped} bays`)
   for (const [why, n] of [...skipped].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${n} skipped: ${why}`)
