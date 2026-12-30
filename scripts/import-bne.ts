@@ -105,11 +105,15 @@ const sameBays = (a: BneSign, b: BneSign) =>
 
 const kerbLength = (k: [number, number][][]) => k.reduce((s, [a, b]) => s + distanceM({ lat: a[0], lng: a[1] }, { lat: b[0], lng: b[1] }), 0)
 
-/** One spot per (street, suburb, ~200 m cell, rules); part-time overlays in the same cell join every spot there, zones only the parking on their own post. */
+// A part-time restriction this close along the street joins the parking even across a cell edge.
+const NEAR_M = 50
+
+/** One spot per (street, suburb, ~200 m cell, rules); part-time overlays in the same cell, or on the same street within NEAR_M of its signs,
+ *  join every spot there, zones only the parking on their own post. */
 export function transform(signs: BneSign[]): { spots: OfficialSpot[]; skipped: Map<string, number> } {
   const skipped = new Map<string, number>()
   const skip = (why: string) => skipped.set(why, (skipped.get(why) ?? 0) + 1)
-  const overlays = new Map<string, { rules: Rule[]; unreadable: boolean }>()
+  const overlays = new Map<string, { cell: string; sign: BneSign; rules: Rule[] | null }[]>() // by street; null = can't read it
   const groups = new Map<string, { cell: string; street: string; suburb: string; signs: BneSign[]; rules: Rule[] }>()
   const zones = signs.flatMap((sign) => {
     const r = parseSign(sign.type, sign.times)
@@ -121,10 +125,11 @@ export function transform(signs: BneSign[]): { spots: OfficialSpot[]; skipped: M
     const r = parseSign(s.type, s.times)
     if (r === 'ignore' || (r && 'zone' in r)) continue
     if (r === null || 'overlay' in r) {
-      const o = overlays.get(cell) ?? { rules: [], unreadable: false }
-      if (r === null && !/^(\d|1\/|P )/.test(s.type)) o.unreadable = true // an overlay we can't read taints its stretch
-      if (r) o.rules.push(...r.overlay)
-      overlays.set(cell, o)
+      if (r || !/^(\d|1\/|P )/.test(s.type)) { // an overlay we can't read taints its stretch
+        const o = overlays.get(s.street) ?? []
+        o.push({ cell, sign: s, rules: r && r.overlay })
+        overlays.set(s.street, o)
+      }
       if (r === null) skip(`${s.type} | ${s.times ?? ''}`)
       continue
     }
@@ -138,10 +143,10 @@ export function transform(signs: BneSign[]): { spots: OfficialSpot[]; skipped: M
   }
   const spots: OfficialSpot[] = []
   for (const [key, g] of groups) {
-    const o = overlays.get(g.cell)
-    if (o?.unreadable) { skip('stretch has an unreadable part-time restriction'); continue }
+    const near = (overlays.get(g.street) ?? []).filter((o) => o.cell === g.cell || g.signs.some((s) => distanceM(s, o.sign) <= NEAR_M))
+    if (near.some((o) => !o.rules)) { skip('stretch has an unreadable part-time restriction'); continue }
     const seen = new Set<string>()
-    const rules = [...g.rules, ...(o?.rules ?? [])].filter((r) => { const k = JSON.stringify(r); return !seen.has(k) && !!seen.add(k) })
+    const rules = [...g.rules, ...near.flatMap((o) => o.rules ?? [])].filter((r) => { const k = JSON.stringify(r); return !seen.has(k) && !!seen.add(k) })
     const pts = g.signs.map((s) => ({ lat: s.lat, lng: s.lng }))
     const kerb = kerbLines(pts)
     spots.push({
