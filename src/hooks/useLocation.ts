@@ -9,16 +9,18 @@ const toCoords = (l: Location.LocationObject): Coords =>
 
 /** `locate()` asks for permission if needed and resolves to the fresh fix (or null if denied/failed). */
 export function useLocation() {
-  const [permission, requestPermission] = Location.useForegroundPermissions();
+  const [permission, requestPermission, getPermission] = Location.useForegroundPermissions();
   const [coords, setCoords] = useState<Coords | null>(null);
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const locate = useCallback(async (): Promise<Coords | null> => {
     setError(null);
-    let granted = permission?.granted;
+    // The hook reads the permission once, on mount: ask again, it may have been turned on in Settings since.
+    const current = permission?.granted ? permission : await getPermission();
+    let granted = current.granted;
     if (!granted) {
-      if (permission && !permission.canAskAgain) { setError('Location is off for this app. Turn it on in Settings.'); return null; }
+      if (!current.canAskAgain) { setError('Location is off for this app. Turn it on in Settings.'); return null; }
       granted = (await requestPermission()).granted;
       if (!granted) { setError('Location permission denied.'); return null; }
     }
@@ -37,7 +39,7 @@ export function useLocation() {
     } finally {
       setLocating(false);
     }
-  }, [permission, requestPermission]);
+  }, [permission, requestPermission, getPermission]);
 
   // Already granted from a previous run: show the user dot without prompting. Fetching a fix is the external sync this effect exists for.
   // First open: ask once, so the map can open on the driver instead of the CBD.
