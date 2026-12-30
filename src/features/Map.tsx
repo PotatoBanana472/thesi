@@ -3,7 +3,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } f
 import { PixelRatio, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { Image, type ImageRef } from 'expo-image';
-import { bboxOf, declutter, DOT, pillWidth, PILL_H, shareKerbs } from '../geo.ts';
+import { bboxOf, declutter, DOT, pickLabels, pillWidth, PILL_H, shareKerbs } from '../geo.ts';
 import type { Bbox } from '../queries.ts';
 import { colors, scheme, space } from '../theme.ts';
 import { T } from '../ui/index.tsx';
@@ -16,6 +16,8 @@ export type Pin = LatLng & {
   lines?: [number, number][][] | null; selected?: boolean;
   /** Lower = better (0 = selected). Zoomed in, only the best few nearest the centre get a label. */
   rank?: number;
+  /** The label is the sign's rule, not a count: it has its own, higher cap. */
+  rule?: boolean;
 };
 export type MapHandle = { moveTo: (c: LatLng, zoom?: number) => void };
 
@@ -31,7 +33,8 @@ type Props = {
   onRegion?: (bbox: Bbox, center: LatLng) => void;
   /** True while the camera moves, false once it settles (same 300 ms debounce as onRegion). */
   onMoving?: (moving: boolean) => void;
-  onPress?: (c: LatLng) => void;
+  /** A tap on bare map, with the settled zoom. */
+  onPress?: (c: LatLng, zoom: number) => void;
   /** Height covered by controls at the top: Google's compass sits below it. */
   topInset?: number;
   /** Height covered at the bottom: Google's logo sits above it, and a centred pin stays clear of it. */
@@ -48,9 +51,12 @@ const iconKey = (p: Pin) => `${scheme}|${p.plate}|${p.text}|${p.kerb}|${p.label}
 // Calibration knob: if pins look 3x too big/small on the phone, set this to 1 (or raise it).
 const PIN_SCALE = PixelRatio.get();
 // Calibration knob: below this zoom pins drop their labels and become dots.
-const DOT_ZOOM = 16;
+export const DOT_ZOOM = 16;
 // Calibration knob: labels only from this zoom (a few blocks on screen), and at most this many: a wall of "~N FREE" is noise.
 const LABEL_ZOOM = 17.5, MAX_LABELS = 3;
+// Calibration knob: sign-rule labels ("2P", "Meter") on top of those. They're short and read before tapping; 8 keeps
+// the native marker count low (kerb-lined spots get a marker only when labelled).
+const MAX_RULE_LABELS = 8;
 // Calibration knob: kerb line width in dp (Google takes pixels, Apple points), plus a dark casing each side.
 const KERB_DP = 4, CASING_DP = 1;
 const px = (dp: number) => (Platform.OS === 'android' ? dp * PixelRatio.get() : dp);
@@ -150,7 +156,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   // Zoomed out, labels are a wall of identical "2P": show colour-only dots until the driver zooms in.
   // Hidden spots aren't labelled ("+5" read as more free spaces); tapping a stacked pin zooms in to split it.
   // At street zoom a spot with kerb lines is its painted kerb: no plate unless selected (it carries the count).
-  // Below LABEL_ZOOM it's paint only (kerb lines + dots); from it, the MAX_LABELS best on screen, nearest the centre first.
+  // Below LABEL_ZOOM it's paint only (kerb lines + dots); from it, the best on screen (MAX_LABELS counts, MAX_RULE_LABELS rules), nearest the centre first.
   const street = zoomNow >= DOT_ZOOM;
   const [view, setView] = useState<{ c: LatLng; lat: number; lng: number } | null>(null);
   const labelView = zoomNow >= LABEL_ZOOM ? view : null; // zoomed out, panning doesn't change what's drawn
@@ -158,11 +164,12 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
     const view = labelView;
     const near = (p: Pin) => (view ? Math.hypot(p.lat - view.c.lat, p.lng - view.c.lng) : 0);
     const onScreen = (p: Pin) => !view || (Math.abs(p.lat - view.c.lat) < view.lat * 0.4 && Math.abs(p.lng - view.c.lng) < view.lng * 0.4); // not at the very edge
-    const labelled = new Set(zoomNow < LABEL_ZOOM ? [] : allPins.filter((p) => p.label && onScreen(p))
-      .sort((a, b) => (a.rank ?? 9) - (b.rank ?? 9) || near(a) - near(b)).slice(0, MAX_LABELS));
-    const show = allPins.flatMap((p) => p.selected || labelled.has(p) ? [p] : street && p.lines ? [] : [{ ...p, label: '' }]);
-    // Labels go first so a dot never hides one.
-    return declutter([...show.filter((p) => p.label), ...show.filter((p) => !p.label)], zoomNow);
+    const picked = zoomNow < LABEL_ZOOM ? [] : pickLabels(allPins.filter((p) => p.label && onScreen(p))
+      .sort((a, b) => (a.rank ?? 9) - (b.rank ?? 9) || near(a) - near(b)), MAX_LABELS, MAX_RULE_LABELS);
+    const labelled = new Set(picked);
+    const rest = allPins.flatMap((p) => labelled.has(p) || p.selected || (street && p.lines) ? [] : [{ ...p, label: '' }]);
+    // The selected pin, then labels in pick order (the nearest wins an overlap), then dots so a dot never hides one.
+    return declutter([...allPins.filter((p) => p.selected && !labelled.has(p)), ...picked, ...rest], zoomNow);
   }, [allPins, zoomNow, street, labelView, scheme]); // eslint-disable-line react-hooks/exhaustive-deps -- pin art depends on the theme
   // Each line is a dark casing under the paint, so white reads on the light map.
   // Base kerbs depend only on geometry, paint and zoom (the 60 s tick and pin taps leave them alone); the selected
@@ -267,7 +274,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   };
 
   useImperativeHandle(ref, () => ({
-    moveTo: (c, z = 17) => {
+    moveTo: (c, z = LABEL_ZOOM) => { // close enough to read the rules on arrival
       centre({ coordinates: toCoords(c), zoom: z });
     },
   }), []);
@@ -289,7 +296,7 @@ export function Map({ ref, pins: allPins = [], center = MELBOURNE, zoom = 16, sh
   const onMapClick = (e: { coordinates: Coordinates }) => {
     pending.current = null; // closing the sheet must not re-centre on the pin
     const { latitude, longitude } = e.coordinates;
-    if (onPress && latitude !== undefined && longitude !== undefined) onPress({ lat: latitude, lng: longitude });
+    if (onPress && latitude !== undefined && longitude !== undefined) onPress({ lat: latitude, lng: longitude }, zoomNow);
   };
 
   if (Platform.OS === 'ios') {

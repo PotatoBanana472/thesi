@@ -14,6 +14,15 @@ export type Region = keyof typeof REGIONS
 export const regionAt = ({ lat, lng }: { lat: number; lng: number }): Region =>
   lat > -28.175 && lng > 138 ? 'QLD' : 'VIC'
 
+/** Which council import a kerb spot came from (official_imports.source); cards don't carry it. Assumes Brisbane City's
+ *  spots are all north of -27.7 and Gold Coast's all south of it. */
+export const importSource = (p: { lat: number; lng: number }) =>
+  regionAt(p) === 'VIC' ? 'com' : p.lat > -27.7 ? 'bne' : 'gc'
+
+/** "Council data imported 3 Dec": when ParkTill copied it, not when anyone checked the sign. Council kerbs only. */
+export const dataDateText = (sp: { official: boolean; kind: string }, imported?: Date | null) =>
+  imported && sp.official && sp.kind !== 'car_park' ? `Council data imported ${imported.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : null
+
 export const RULE_TYPES = [
   'timed', 'metered', 'permit', 'loading', 'disabled', 'no_parking', 'no_stopping', 'clearway',
 ] as const
@@ -268,6 +277,9 @@ export function pinLabel(v: Verdict, now: Date = new Date()): string {
   if (r?.max_stay_min && v.until.getTime() - now.getTime() === r.max_stay_min * 60_000) return stayLabel(r)
   return formatUntil(v.until, now)
 }
+
+/** The map's label from the sign. Nothing on file = a plain "P", never "No limit" (same test as the sheet's "No sign on file"). */
+export const mapLabel = (rules: Rule[], v: Verdict, now: Date) => (rules.length ? pinLabel(v, now) : 'P')
 
 /** Time left until `until`, floored at 0: "2h", "1h52", "8m". */
 export function duration(until: Date, now: Date = new Date()): string {
