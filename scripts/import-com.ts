@@ -11,7 +11,8 @@ type Sensor = { zone_number: number | null; kerbsideid: number | null; location:
 type Bay = { roadsegmentid: number; kerbsideid: string | null; latitude: number; longitude: number }
 /** Road corridor outline per street segment (seg_id = roadsegmentid): the street's true direction. */
 type Corridor = { seg_id: string | number; geo_shape: { geometry: { type: string; coordinates: number[][][][] } } | null }
-export type Feed = { plates: Plate[]; links: Link[]; sensors: Sensor[]; bays: Bay[]; corridors?: Corridor[] }
+type Meter = { latitude: number; longitude: number }
+export type Feed = { plates: Plate[]; links: Link[]; sensors: Sensor[]; bays: Bay[]; corridors?: Corridor[]; meters?: Meter[] }
 
 /**
  * Street direction (radians, x east / y north) = the corridor outline's longest edge: a corridor is a long thin
@@ -77,6 +78,8 @@ export const centroid = (pts: { lat: number; lng: number }[]) => ({
 })
 
 const M_PER_DEG = 111320
+// A council meter this close (median over the spot's bays) means a plain "2P" there is probably paid. Errol St: 15 m.
+const METER_M = 30
 // Calibration knobs: lines shorter than this are hard to see and tap, so those spots keep their plate;
 // bays spread wider than this across the street sit on both kerbs (a road is ~8 m+ kerb to kerb);
 // one kerb's bays sit within ONE_KERB_M of its line, wider means a corner or bend (the fit cuts diagonally across the road).
@@ -116,6 +119,13 @@ export function kerbLines(pts: { lat: number; lng: number }[], axisPts = pts, ax
   return lines.length ? lines : null
 }
 
+/** Do council meters stand beside these bays? */
+function byMeter(pts: { lat: number; lng: number }[], meters: Meter[]) {
+  const d = pts.map((p) => Math.min(...meters.map((m) =>
+    Math.hypot((p.lng - m.longitude) * M_PER_DEG * Math.cos((p.lat * Math.PI) / 180), (p.lat - m.latitude) * M_PER_DEG))))
+  return d.sort((a, b) => a - b)[d.length >> 1] <= METER_M
+}
+
 const group = <T, K>(xs: T[], key: (x: T) => K) => {
   const m = new Map<K, T[]>()
   for (const x of xs) m.set(key(x), [...(m.get(key(x)) ?? []), x])
@@ -124,15 +134,18 @@ const group = <T, K>(xs: T[], key: (x: T) => K) => {
 
 /** One spot per (zone, street segment). Zones with any unreadable plate are skipped whole, so no spot shows half its rules. */
 /** Also returns which spot each sensor belongs to (by ref), for live counts (migration 0015). */
-export function transform({ plates, links, sensors, bays, corridors = [] }: Feed): { spots: OfficialSpot[]; skipped: string[]; sensorRefs: { kerbsideid: number; ref: string }[] } {
+export function transform({ plates, links, sensors, bays, corridors = [], meters = [] }: Feed): { spots: OfficialSpot[]; skipped: string[]; sensorRefs: { kerbsideid: number; ref: string }[] } {
   const skipped: string[] = []
   const sensorRefs: { kerbsideid: number; ref: string }[] = []
   const rulesByZone = new Map<number, Rule[]>()
+  const plain = new Set<Rule>() // from a bare "nP" plate: the feed doesn't say whether it's paid
+  const meterZones = new Set(plates.filter((p) => p.restriction_display.trim().startsWith('MP')).map((p) => p.parkingzone))
   for (const [zone, ps] of group(plates, (p) => p.parkingzone)) {
     const rules = ps.map(parsePlate)
     const bad = ps.filter((_, i) => !rules[i]).map((p) => p.restriction_display)
     if (bad.length) skipped.push(`zone ${zone}: unreadable ${[...new Set(bad)].join(', ')}`)
     else rulesByZone.set(zone, rules as Rule[])
+    ps.forEach((p, i) => { if (rules[i] && /^\d+P$/.test(p.restriction_display.trim())) plain.add(rules[i]) })
   }
 
   const segOfKerb = new Map(bays.filter((b) => b.kerbsideid).map((b) => [Number(b.kerbsideid), b.roadsegmentid]))
@@ -158,13 +171,15 @@ export function transform({ plates, links, sensors, bays, corridors = [] }: Feed
     if (!pts.length) { skipped.push(`zone ${l.parkingzone} segment ${l.segment_id}: no bay locations`); continue }
     const bayCount = sensed.length || Math.round(segBays.length / zonesBySeg.get(l.segment_id)!.length)
     const ref = `com:${l.parkingzone}:${l.segment_id}`
+    // Meters on a block with an MP zone are already explained by it; otherwise a meter beside the bays is theirs.
+    const paid = !zonesBySeg.get(l.segment_id)!.some((z) => meterZones.has(z.parkingzone)) && byMeter(pts, meters)
     for (const x of sensed) if (x.kerbsideid != null) sensorRefs.push({ kerbsideid: x.kerbsideid, ref })
     spots.push({
       ref,
       label: (l.streetfrom && l.streetto ? `${l.onstreet} between ${l.streetfrom} and ${l.streetto}` : l.onstreet).slice(0, 120),
       ...centroid(pts),
       approx_bays: Math.min(50, Math.max(1, bayCount)),
-      rules,
+      rules: paid ? rules.map((r): Rule => (plain.has(r) ? { ...r, type: 'metered' } : r)) : rules,
       kerb: kerbLines(pts, segBays.length >= 2 ? segBays.map((b) => ({ lat: b.latitude, lng: b.longitude })) : pts, angleOfSeg.get(l.segment_id) ?? null),
     })
   }
@@ -178,18 +193,20 @@ async function fetchDataset<T>(id: string): Promise<T[]> {
 }
 
 async function main() {
-  const [plates, links, sensors, bays, corridors] = await Promise.all([
+  const [plates, links, sensors, bays, corridors, meters] = await Promise.all([
     fetchDataset<Plate>('sign-plates-located-in-each-parking-zone'),
     fetchDataset<Link>('parking-zones-linked-to-street-segments'),
     fetchDataset<Sensor>('on-street-parking-bay-sensors'),
     fetchDataset<Bay>('on-street-parking-bays'),
     fetchDataset<Corridor>('road-corridors'),
+    fetchDataset<Meter>('on-street-car-parking-meters-with-location'),
   ])
-  const { spots, skipped, sensorRefs } = transform({ plates, links, sensors, bays, corridors })
+  const { spots, skipped, sensorRefs } = transform({ plates, links, sensors, bays, corridors, meters })
   console.log(`${spots.length} spots, ${spots.reduce((n, s) => n + s.rules.length, 0)} rules, ${spots.filter((s) => s.kerb).length} with kerb lines; skipped ${skipped.length}`)
   for (const s of skipped) console.log(`  skipped ${s}`)
   // A broken or half-empty feed would otherwise mark every official spot removed.
   if (spots.length < 500) throw new Error(`Only ${spots.length} spots; feed looks broken, not importing`)
+  if (meters.length < 500) throw new Error(`Only ${meters.length} meters; paid bays would import as free, not importing`)
   if (process.argv.includes('--dry-run')) return
 
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
