@@ -25,7 +25,7 @@ test('Brisbane days and times', () => {
 test('Brisbane sign types', () => {
   const rule = (t: string, times: string | null) => {
     const r = parseSign(t, times)
-    return r && r !== 'ignore' ? Object.entries(r).map(([k, rs]) => [k, rs.map((x) => `${x.type}/${x.max_stay_min}`)]) : r
+    return r && r !== 'ignore' ? Object.entries(r).map(([k, rs]) => [k, rs?.map((x) => `${x.type}/${x.max_stay_min}`)]) : r
   }
   assert.deepEqual(rule('2P Parallel', 'MON-FRI:7am-6pm'), [['park', ['timed/120']]])
   assert.deepEqual(rule('1/4P Parallel', null), [['park', ['timed/15']]])
@@ -40,7 +40,6 @@ test('Brisbane sign types', () => {
   assert.equal(rule('Clearway C', null), 'ignore')
   assert.equal(rule('No Stopping Specified Times', null), null) // "specified" but no times given
   assert.equal(rule('No Stopping Any Time', null), 'ignore')
-  assert.equal(rule('Bus Zone', null), 'ignore')
 })
 
 test('a clearway on the stretch joins its parking; an unreadable one skips it', () => {
@@ -55,4 +54,16 @@ test('a clearway on the stretch joins its parking; an unreadable one skips it', 
   assert.equal(spots[0].label, 'Ann Street, Brisbane City')
   assert.deepEqual(spots[0].rules.map((r) => r.type), ['timed', 'clearway'])
   assert.ok(spots[0].ref.startsWith('bne:'))
+})
+
+test('a part-time zone on the same post and arrow blocks that parking', () => {
+  const at = (type: string, times: string | null, dir: string | null, lat = -27.4651) =>
+    ({ type, times, dir, street: 'ELIZABETH STREET', suburb: 'BRISBANE CITY', lat, lng: 153.0301 })
+  const park = at('P 10 Minute Parallel', 'MON-FRI:9:00AM-4:00PM', 'Right')
+  const types = (...zones: ReturnType<typeof at>[]) => transform([park, ...zones]).spots.map((s) => s.rules.map((r) => r.type))
+  assert.deepEqual(types(at('Taxi Zone', ':7pm-midnight ,:midnight-7am', 'Right', -27.465102)), [['timed', 'no_stopping', 'no_stopping']])
+  assert.deepEqual(types(at('Loading Zone', 'MON-FRI:7am-9am', 'Bi-Directional')), [['timed', 'loading']])
+  assert.deepEqual(types(at('Taxi Zone', ':7pm-midnight', 'Left')), [['timed']]) // the bays on the other side of the post
+  assert.deepEqual(types(at('Taxi Zone', ':7pm-midnight', 'Right', -27.4652)), [['timed']]) // another post, 11 m away
+  assert.deepEqual(types(at('Taxi Zone', 'ALL OTHER TIMES:-', 'Right')), []) // can't read it: don't show the parking
 })

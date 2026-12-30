@@ -27,7 +27,7 @@ const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, 'Use HH:MM') //
 export const RuleSchema = z
   .object({
     type: z.enum(RULE_TYPES),
-    days: z.array(z.number().int().min(1).max(7)).min(1), // ISO weekday, 1 = Mon
+    days: z.array(z.number().int().min(1).max(8)).min(1), // ISO weekday, 1 = Mon; 8 = also on public holidays
     start_time: hhmm,
     end_time: hhmm, // end <= start means it runs past midnight; equal means all day
     max_stay_min: z.number().int().min(1).max(24 * 60).nullable(),
@@ -117,8 +117,9 @@ function windows(rules: Rule[], from: number, region: Region): Window[] {
     let last: Window | null = null
     for (let i = -1; i <= LOOKAHEAD_DAYS; i++) { // -1 catches overnight windows that started yesterday
       const day = addDays(today, i)
-      if (!rule.days.includes(isoDow(day))) continue
-      if (rule.public_holidays_excepted && holidays.has(dateKey(day))) continue
+      const holiday = holidays.has(dateKey(day))
+      if (!rule.days.includes(isoDow(day)) && !(holiday && rule.days.includes(8))) continue
+      if (rule.public_holidays_excepted && holiday) continue
       const start = fromWall({ ...day, h: sh, min: sm }, tz)
       const end = fromWall({ ...(overnight ? addDays(day, 1) : day), h: eh, min: em }, tz)
       if (end <= from) continue
@@ -197,6 +198,7 @@ export const TYPE_LABEL: Record<RuleType, string> = {
 
 /** "Mon–Fri", "Sat Sun", "Mon Wed Fri" */
 export function formatDays(days: number[]): string {
+  if (days.includes(8)) return `${formatDays(days.filter((x) => x !== 8))} & public hols`
   const d = [...new Set(days)].sort((a, b) => a - b)
   if (d.length === 7) return 'Every day'
   const contiguous = d.length > 2 && d.every((x, i) => i === 0 || x === d[i - 1] + 1)
