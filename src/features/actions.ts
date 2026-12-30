@@ -135,11 +135,11 @@ export function useAuthLink() {
 }
 
 export async function signOut() {
+  must(await supabase.auth.signOut()); // throws offline: still signed in, so the stay, timer and reminders below must survive
+  clearGuestStay(); // before any await: the signed-out screens re-read the kept stay on their next render
   await cancelMoveCarReminder();
   await cancelTowAlert();
   hideParkTimer();
-  clearGuestStay();
-  must(await supabase.auth.signOut());
 }
 
 /** Sign photos first (SQL can't delete storage objects), then the account, then this device's data. */
