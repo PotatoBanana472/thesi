@@ -9,7 +9,7 @@ import { notificationStatus } from '../hooks/useNotifications.ts';
 import { distanceLabel, distanceM } from '../geo.ts';
 import { agoLabel, countAge, freeState, reportChoices, stayOptions, type Free } from '../free.ts';
 import { useDataDate, type SpotCard } from '../queries.ts';
-import { confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, stepsFor, timelineAdds, verdictRule, verdictText, type RuleType, type Step, type Verdict } from '../rules.ts';
+import { clearwayNote, confirmedLabel, formatPrice, formatUntil, meterPrice, regionAt, stepsFor, timelineAdds, verdictRule, verdictText, type RuleType, type Step, type Verdict } from '../rules.ts';
 import { colors, font, paint, PAINT, radius, rule, space, themed } from '../theme.ts';
 import { Appear, Button, Chip, IconButton, ICONS, pressedStyle, shared, SignGlyph, SpotName, spotSource, T, ErrorText, verdictHead, verdictInk } from '../ui/index.tsx';
 import type { LatLng } from './Map.tsx';
@@ -76,6 +76,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
   const steps = unknown ? [] : stepsFor(spot.rules, verdict, regionAt(spot), allow, spot.kind === 'car_park');
   const apart = here && distanceM(here, spot) < 50_000 ? distanceLabel(distanceM(here, spot)) : null; // far away: noise, not help
   const count = f.tone !== 'no' && f.count !== null && f.count > 0 ? f.count : null;
+  const note = clearwayNote(spot, verdict.canPark);
   // One compact stat line under the street: the count (tone colour), then the meter price, or the distance when there's no price.
   const metered = verdict.canPark && verdict.metered && price;
   const countText = f.tone === 'no' ? null : count ? `~${count} free` : f.label;
@@ -107,6 +108,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
         <View style={{ marginTop: -space(1) }} accessible accessibilityLabel={`${hero.label} ${hero.big}`}>
           <T size="xxl" fit numberOfLines={1}>{hero.big}</T>
         </View>
+        {note && <T size="sm" bold style={{ marginTop: -space(1) }}>{note}</T>}
         {/* Can't park: when it opens again, or "all week", and the tow warning. */}
         {!verdict.canPark && !unknown && <T color={colors.textMuted} style={{ marginTop: -space(1) }}>{verdictText(verdict, now).sub}</T>}
 
@@ -142,7 +144,7 @@ export function SpotSheet({ spot, verdict, now, here, locate, onRules, onCheckIn
         )}
         {/* "Wrong?" reports from here; the reminder note lives on the detail screen, one tap away via the name. */}
         <View style={s.foot}>
-          <T size="sm" color={colors.textMuted} style={{ flex: 1 }}>{foot ? `${foot} · ` : ''}<T size="sm" bold color={colors.text}>Check the sign</T></T>
+          <T size="sm" color={colors.textMuted} style={{ flex: 1 }}>{foot}{!note && <>{foot ? ' · ' : ''}<T size="sm" bold color={colors.text}>Check the sign</T></>}</T>
           <Pressable accessibilityRole="link" accessibilityLabel="Wrong? Report a problem with this spot" onPress={onWrong}
             style={({ pressed }) => [s.wrong, pressedStyle(pressed)]}>
             <T size="sm" bold color={colors.accentInk}>Wrong?</T>
@@ -271,13 +273,17 @@ export function VerdictRow({ spot, verdict, now }: { spot: SpotCard; verdict: Ve
   const unknown = spot.rules.length === 0; // nothing on file: neutral, never a green "park here"
   const { sub } = verdictText(verdict, now);
   const tone = unknown ? { bg: colors.sunken, edge: colors.line, ink: colors.text, muted: colors.textMuted } : verdictInk(verdict.canPark);
+  const note = clearwayNote(spot, verdict.canPark);
   return (
-    <View style={s.top}>
-      <SignGlyph rule={verdictRule(verdict, spot.rules, now, regionAt(spot))} />
-      <View style={[s.verdict, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
-        <T size="lg" bold color={tone.ink}>{unknown ? 'No sign on file' : verdictHead(verdict, now)}</T>
-        {!unknown && <T color={tone.muted}>{sub}</T>}
+    <View style={{ gap: space(0.5) }}>
+      <View style={s.top}>
+        <SignGlyph rule={verdictRule(verdict, spot.rules, now, regionAt(spot))} />
+        <View style={[s.verdict, { backgroundColor: tone.bg, borderColor: tone.edge }]}>
+          <T size="lg" bold color={tone.ink}>{unknown ? 'No sign on file' : verdictHead(verdict, now)}</T>
+          {!unknown && <T color={tone.muted}>{sub}</T>}
+        </View>
       </View>
+      {note && <T size="sm" bold>{note}</T>}
     </View>
   );
 }

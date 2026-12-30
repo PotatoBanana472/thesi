@@ -23,6 +23,11 @@ export const importSource = (p: { lat: number; lng: number }) =>
 export const dataDateText = (sp: { official: boolean; kind: string }, imported?: Date | null) =>
   imported && sp.official && sp.kind !== 'car_park' ? `Council data imported ${imported.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : null
 
+/** The City of Melbourne feed has no clearway or no-stopping signs, so an OK verdict on its kerbs needs this next to it.
+ *  Replaces the other "Check the sign" on the same screen. */
+export const clearwayNote = (sp: { official: boolean; kind: string; lat: number; lng: number }, canPark: boolean) =>
+  canPark && sp.official && sp.kind !== 'car_park' && importSource(sp) === 'com' ? "Clearways aren't in council data. Check the sign." : null
+
 export const RULE_TYPES = [
   'timed', 'metered', 'permit', 'loading', 'disabled', 'no_parking', 'no_stopping', 'clearway',
 ] as const

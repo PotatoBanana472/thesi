@@ -1,7 +1,7 @@
 // Run: npm test   (Node's built-in runner; Node 24 strips the types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, importSource, mapLabel, dataDateText, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, time12, towAlertAt, typedTime, nextAt, nextTow, stayNotes, stepArrival, stepsFor, timelineAdds, verdictRule, verdictText, type Rule, type Step } from './rules.ts'
+import { setClock24, comRate, confirmedLabel, isPayApp, meterPrice, duration, endsLabel, importSource, mapLabel, dataDateText, clearwayNote, evaluate, formatPrice, formatRule, moveBy, parsePrice, pinLabel, regionAt, reminderAt, RuleSchema, sortRules, time12, towAlertAt, typedTime, nextAt, nextTow, stayNotes, stepArrival, stepsFor, timelineAdds, verdictRule, verdictText, type Rule, type Step } from './rules.ts'
 
 setClock24(true) // most labels below are pinned to 24-hour; '12-hour clock' covers the default
 
@@ -396,4 +396,14 @@ test('council data date: says imported, only on official kerbs, from the spot\'s
   assert.equal(importSource({ lat: -37.81, lng: 144.96 }), 'com')
   assert.equal(importSource({ lat: -27.47, lng: 153.02 }), 'bne')
   assert.equal(importSource({ lat: -28.0, lng: 153.43 }), 'gc')
+})
+
+test('clearway note: only an OK verdict on a City of Melbourne council kerb', () => {
+  const com = { official: true, kind: 'kerb', lat: -37.81, lng: 144.96 }
+  assert.match(clearwayNote(com, true)!, /Check the sign/)
+  assert.equal(clearwayNote(com, false), null)
+  assert.equal(clearwayNote({ ...com, official: false }, true), null) // driver-posted
+  assert.equal(clearwayNote({ ...com, kind: 'car_park' }, true), null) // station car parks come from OpenStreetMap
+  assert.equal(clearwayNote({ ...com, lat: -27.47, lng: 153.02 }, true), null) // Brisbane
+  assert.equal(clearwayNote({ ...com, lat: -28.0, lng: 153.43 }, true), null) // Gold Coast
 })
