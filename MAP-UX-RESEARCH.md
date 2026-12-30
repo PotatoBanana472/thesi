@@ -1,4 +1,4 @@
-# Map UX research for Thesi
+# Map UX research for ParkTill
 
 Scope note: web search surfaced few real teardowns of Waze, Citymapper, Strava, AllTrails, EasyPark or CellOPark. The claims below are marked **sourced** (a URL backs them) or **common practice** (widely seen in these apps, not verified this pass). Check the common-practice items by opening the apps before building on them.
 
@@ -8,7 +8,7 @@ Scope note: web search surfaced few real teardowns of Waze, Citymapper, Strava, 
 - ParkMobile replaced a wall of zone pins with grouped pins showing a count in a circle. Self-reported. https://parkmobile.io/?p=10931
 - Zillow, Redfin and Rightmove cluster with counts at low zoom and split on zoom. https://raw.studio/blog/using-maps-as-the-core-ux-in-real-estate-platforms/ and https://support.perchwell.com/en/articles/10535900-using-the-map-on-the-search-page
 - Airbnb ranks pins in two tiers. The top listings get full price ovals and the rest get smaller marks. The ranking is by booking likelihood. https://arxiv.org/html/2407.00091v1
-- Thesi lesson: when pins have to be cut, cut by usefulness, not by position.
+- ParkTill lesson: when pins have to be cut, cut by usefulness, not by position.
 - SpotAngels users complain that overlapping permit areas don't all show. https://apps.apple.com/us/app/id897809583 Stacked pins that hide a spot's rules are the same risk.
 
 **Tap-to-select and camera**
@@ -52,7 +52,7 @@ Scope note: web search surfaced few real teardowns of Waze, Citymapper, Strava, 
 **Dark mode**
 - Common practice: Google, Apple and Waze switch map style by system theme or time of day. Pins keep their saturation but lower their glow.
 
-## 2. Recommendations for Thesi (priority order)
+## 2. Recommendations for ParkTill (priority order)
 
 | # | Change | Why | Who does it | Effort |
 |---|--------|-----|-------------|--------|
@@ -69,7 +69,7 @@ Scope note: web search surfaced few real teardowns of Waze, Citymapper, Strava, 
 | 11 | Add screen-reader labels to pins ("Clearway until 09:30, 2P") and the sheet. Don't depend on colour: the verdict glyph already helps. | Pins are the whole app. | NN/g | M |
 | 12 | Consider moving the map/list toggle to a bottom-centre pill. | Top bar is the hardest place to reach one-handed. | Airbnb, Zillow (common practice) | M |
 
-## 3. What Thesi already does well
+## 3. What ParkTill already does well
 
 - Quiet near-monochrome base map so the pins own the colour. This is the single biggest map UX win and matches how Airbnb and Google Maps keep the base calm.
 - Pills that show the answer (time you can park) rather than a price or a number the user has to decode. Better than SpotAngels and ParkMobile, which make you open a zone.

@@ -93,7 +93,7 @@ Colour is never the only signal: card carries a leading word ("Park here" / "Don
 **Now.** Already good: check-in schedules the reminder automatically (`actions.ts:169, 195`), the Parked screen shows "We'll nudge you at 15:30" (`parked.tsx:149`) and a "Still parked? reminder" `Switch` (`parked.tsx:233-257`). The gap is failure: `scheduleMoveCarReminder` returns `false` when notifications are off (`useNotifications.ts:52-56`), and both `actions.ts` call sites swallow it with `.catch(() => false)`, so the "Celebrate" banner can claim "We'll nudge you" when nothing was scheduled. The Switch shows an error only after a manual toggle (`parked.tsx:244`).
 
 **Proposal.**
-- Source of truth: show the reminder line only if a reminder really exists (`hasMoveCarReminder`). If scheduling failed: "Reminder is off. Notifications are blocked for Thesi." with an "Open Settings" button (`Linking.openSettings()`), in the Celebrate card and the Reminder row. No nag modal, no repeat prompts.
+- Source of truth: show the reminder line only if a reminder really exists (`hasMoveCarReminder`). If scheduling failed: "Reminder is off. Notifications are blocked for ParkTill." with an "Open Settings" button (`Linking.openSettings()`), in the Celebrate card and the Reminder row. No nag modal, no repeat prompts.
 - Copy when on: "We'll remind you at 4:20pm, 10 minutes before." Say "free" nowhere; just don't charge or tease.
 - Where a clearway is next (#4), remind before the clearway starts ("Clearway starts in 10 min"). `reminderAt` already takes `until`, which is the restriction time.
 - First-run: ask for notification permission at the first "Log my park", with a one-line reason above the system prompt ("So we can remind you before you must move"), not at launch.
@@ -115,7 +115,7 @@ Colour is never the only signal: card carries a leading word ("Park here" / "Don
 
 ## 7. Sort and filter by how long you can stay (R#5, R3)
 
-**Problem.** AltSide-style ranking by stay length is loved (R3); Thesi is a differentiator only if it leads with this (R5).
+**Problem.** AltSide-style ranking by stay length is loved (R3); ParkTill is a differentiator only if it leads with this (R5).
 
 **Now.** A "Need N h" filter exists (`index.tsx:30-31`, chips `index.tsx:351-353`): shorter spots go yellow on the map ("Only 1h20") and disappear from the list. The list itself sorts by distance only (`index.tsx:151-152`, `nearby`), and a driver who doesn't pick a filter never sees stay length in a row.
 
@@ -129,7 +129,7 @@ Colour is never the only signal: card carries a leading word ("Park here" / "Don
 
 ## 8. Trust line (R#6, R4)
 
-**Problem.** Parking apps are known for fees, wallets and sign-in walls (R4). Thesi has none; say so quietly.
+**Problem.** Parking apps are known for fees, wallets and sign-in walls (R4). ParkTill has none; say so quietly.
 
 **Now.** Copy exists only in settings/menu fragments; the sheet disclaimer is a caution, not a promise.
 

@@ -28,12 +28,12 @@ Sources: r/melbourne and other city subreddits, Play/App Store and ProductReview
 - Silent subscriptions (CellOPark Premium, EasyPark business cold calls) that can only be cancelled by phone or on the website.
 - Asking for an account, phone number or 24/7 location just to look at the rules: "I just want to check parking restrictions… doesn't allow me to log in when I don't want to share my location 24/7." "I can't even try it out without signing in."
 - Repeated data breaches (SpotAngels) make people wary of parking apps that hold personal data.
-- Takeaway: Thesi's lack of payments and fees is a selling point. Usable without an account, location only while the app is in use, and no paywall on rules or reminders. Say so plainly.
+- Takeaway: ParkTill's lack of payments and fees is a selling point. Usable without an account, location only while the app is in use, and no paywall on rules or reminders. Say so plainly.
 
 ## 5. Availability: wanted, but nobody trusts it
 - INRIX survey: 94% want real-time availability. In practice drivers doubt it: "that free spot might be gone in a few minutes", and stale sensors.
 - Melbourne already has several apps built on the City of Melbourne sensors: ParkThere (live sensors, community reports, reminders, ads plus Pro), Kerby (beta, lock a bay, Expo), ParkWhere, MelbPark and On-Street Parking CBD. All of them are CBD-only, show one pin per bay and are mostly small and new.
-- Takeaway: Thesi's "~N free per street" plus "how long can I stay" is the difference. It leads with what the driver can do rather than with a sensor dot. Don't promise a specific bay will still be free.
+- Takeaway: ParkTill's "~N free per street" plus "how long can I stay" is the difference. It leads with what the driver can do rather than with a sensor dot. Don't promise a specific bay will still be free.
 
 ## 6. General app UX complaints
 - Confusing, cramped interfaces. Zone codes that don't match the signs. Tiny text ("letters too small, impossible to read"). Time sliders that jump from 5 minutes to 40 hours. After paying, the app returns to the same screen, so people pay twice.
@@ -42,7 +42,7 @@ Sources: r/melbourne and other city subreddits, Play/App Store and ProductReview
 - Battery drain from background location. Car-Bluetooth auto-save asks every time ("just silently save in the background!").
 - Survey (UK): 35% dislike needing several apps, 27% find interfaces confusing or clunky, and 19% hit hidden fees.
 
-## What this suggests for Thesi (input for the design pass)
+## What this suggests for ParkTill (input for the design pass)
 1. **Answer first:** the spot sheet or map tap leads with a big verdict, e.g. "Park here — free until 6:30pm (2P)", "No — clearway 4:30–6:30pm, towing", or "Permit only". The rule detail comes second.
 2. **Am/pm and day spelled out** in plain words ("until 4:30 this afternoon", "tomorrow 7am"). Never show the sign's shorthand on its own.
 3. **Tow vs fine:** clearway and tow-away get their own colour and wording, separate from an ordinary fine.

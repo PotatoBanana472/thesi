@@ -95,17 +95,17 @@ Biggest and most upvoted theme. Apps add 7.5% to 11.5% on top of the council rat
 
 ---
 
-## 4. Does Thesi fix each pain point?
+## 4. Does ParkTill fix each pain point?
 
-| # | Pain point | Thesi today | Smallest change |
+| # | Pain point | ParkTill today | Smallest change |
 |---|---|---|---|
-| 1 | Service fees | Partial. Thesi is free and "Pay with" only hands off, but the fee still happens in the other app. | On the Pay button show "EasyPark adds up to ~11.5%. Meter here? Pay at the meter." |
+| 1 | Service fees | Partial. ParkTill is free and "Pay with" only hands off, but the fee still happens in the other app. | On the Pay button show "EasyPark adds up to ~11.5%. Meter here? Pay at the meter." |
 | 2 | Hunting for a spot | Partial. "~N free" plus CBD sensors; outside CBD relies on reports. | Show "updated X min ago" or "no data"; a "nearest street with free spots" button. |
 | 3 | Confusing signs | Mostly. Rules per street exist. | One plain line computed from current time: "Now: 2P until 6pm, then free. Tow-away after 4pm." Flag "panels conflict, check the pole". |
 | 4 | Clearway tow/fine | Partial. Clearways shown; no warning. | Banner and notification when parked in or near a clearway window. Reuse the park timer. |
-| 5 | Paid but fined | No (Thesi is not the payer). | After Pay hand-off, prompt "Screenshot your receipt, check your rego" and store a time/place note. |
+| 5 | Paid but fined | No (ParkTill is not the payer). | After Pay hand-off, prompt "Screenshot your receipt, check your rego" and store a time/place note. |
 | 6 | Too many apps | Partial. Pay button opens the right app. | Pick the app by council; say "Pay at meter" where no app is needed. |
-| 7 | Billing friction | N/A. | One onboarding line: "Thesi never takes payment or holds a balance." |
+| 7 | Billing friction | N/A. | One onboarding line: "ParkTill never takes payment or holds a balance." |
 | 8 | Stale data | Partial. Sensors live; rules static; reports expire. | Label every count: sensor / recent report / rules only. One-tap "this rule is wrong". |
 | 9 | Timer anxiety | Mostly. Park timer with reminders. | Keep reminders free and reliable (benchmark: a phone alarm); add one-tap "I moved the car". |
 | 10 | Supply, hoggers | Not fixable. | Show "free after 6:30pm / free Sunday" windows as a filter. |
@@ -114,5 +114,5 @@ Biggest and most upvoted theme. Apps add 7.5% to 11.5% on top of the council rat
 1. **Plain-English "right now" verdict per street**, computed from time of day ("Park 2h until 6pm, then free. Tow-away after 4pm"). Covers pain points 3 and 4 and what users and a rival app are asking for.
 2. **Clearway / tow-away warning notification** using the timer and rules. Fine plus tow runs $470 to $650 in the threads, the most emotional story.
 3. **Freshness and confidence on every count** ("live sensor 3 min ago" / "driver report 40 min ago" / "rules only"). Distrust of crowdsourced data is the main reason apps get dropped.
-4. **Fee transparency on "Pay with" plus a proof prompt** (screenshot receipt, check rego). Turns the number one complaint into a trust feature without Thesi handling money.
+4. **Fee transparency on "Pay with" plus a proof prompt** (screenshot receipt, check rego). Turns the number one complaint into a trust feature without ParkTill handling money.
 5. **"Free after X" / "free Sunday" filter and a "nearest street with free spots" button**, so the free-parking hunt is one tap.
