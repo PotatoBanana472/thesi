@@ -25,13 +25,15 @@ test('freeState: counts, full, freeing soon, car-park reports, can\'t park', () 
   assert.equal(freeState({ ...kerb, fullness: { level: 0, at: '2026-12-11T02:55:00Z' } }, false, now).tone, 'no') // the sign still wins
 })
 
-test('freeState: a count 3 hours old is unknown, not free', () => {
-  const at = '2026-12-10T23:40:00Z'
-  for (const old of [{ sensors: { free: 2, total: 8, at } }, { fullness: { level: 0, at } }]) {
-    const f = freeState({ ...kerb, ...old }, true, now)
-    assert.deepEqual([f.tone, f.unknown, f.count, f.label], ['unknown', true, null, '~6 spaces'])
+test('freeState: a report or sensor reading says free until it is 3 hours old, then unknown', () => {
+  const state = (min: number, k: 'fullness' | 'sensors') => {
+    const at = new Date(now.getTime() - min * 60_000).toISOString()
+    const f = freeState({ ...kerb, ...(k === 'sensors' ? { sensors: { free: 2, total: 8, at } } : { fullness: { level: 0, at } }) }, true, now)
+    return [f.tone, f.unknown, f.count, f.label]
   }
-  assert.equal(freeState({ ...kerb, sensors: { free: 2, total: 8, at: '2026-12-11T02:50:00Z' } }, true, now).unknown, undefined)
+  assert.deepEqual(state(179, 'sensors'), ['free', undefined, 2, '~2 free'])
+  assert.deepEqual(state(179, 'fullness'), ['free', undefined, null, 'Spaces free'])
+  for (const k of ['sensors', 'fullness'] as const) assert.deepEqual(state(180, k), ['unknown', true, null, '~6 spaces'], k)
 })
 
 test('freeState: logged stays never prove room, only that a kerb is filling up', () => {
@@ -41,17 +43,6 @@ test('freeState: logged stays never prove room, only that a kerb is filling up',
   assert.equal(freeState({ ...kerb, approx_bays: 1, occupied: 0 }, true, now).label, '~1 space')
   const full = freeState({ ...kerb, occupied: 6 }, true, now) // all bays logged
   assert.deepEqual([full.tone, full.label, full.count], ['full', 'Full', 0])
-})
-
-test('freeState: fresh reports and sensors still say free, stale ones do not', () => {
-  const state = (min: number, k: 'fullness' | 'sensors') => {
-    const at = new Date(now.getTime() - min * 60_000).toISOString()
-    return freeState({ ...kerb, ...(k === 'sensors' ? { sensors: { free: 2, total: 8, at } } : { fullness: { level: 0, at } }) }, true, now)
-  }
-  assert.deepEqual([state(10, 'sensors').tone, state(10, 'sensors').label], ['free', '~2 free'])
-  assert.deepEqual([state(10, 'fullness').tone, state(10, 'fullness').label], ['free', 'Spaces free'])
-  assert.deepEqual([state(200, 'sensors').tone, state(200, 'sensors').label], ['unknown', '~6 spaces'])
-  assert.deepEqual([state(200, 'fullness').tone, state(200, 'fullness').label], ['unknown', '~6 spaces'])
 })
 
 test('freeState: an imported car park of unknown size prints no invented number', () => {
