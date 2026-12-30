@@ -16,7 +16,7 @@
 - In a field game built on StreetComplete (40 players, Heidelberg), players whose scores clustered by area played longer, walked further and took more detours than players with random scores. [MDPI](https://www.mdpi.com/2220-9964/9/2/129)
 - Interviewed OpenStreetMap contributors didn't find its existing game elements effective. Improving the data and helping their own community were among their main motives. [Waterloo thesis](https://uwspace.uwaterloo.ca/handle/10012/11770) (abstract only)
 
-## What that means for Thesi
+## What that means for ParkTill
 
 A Duolingo lesson can happen any day, anywhere. A new parking spot can't: you need to be parked at one that isn't logged. So copy the principles, not the mechanics.
 
